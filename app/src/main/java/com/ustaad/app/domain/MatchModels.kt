@@ -10,6 +10,7 @@ data class Player(
     val name: String,
     val score: Int = 0,
     val currentBreak: Int = 0,
+    val highestBreak: Int = 0,
     val framesWon: Int = 0
 )
 
