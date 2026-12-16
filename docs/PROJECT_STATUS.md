@@ -15,13 +15,15 @@
 - Avatar state resolver.
 - Completed-frame scorecard and archive aggregation.
 - SharedPreferences JSON persistence for completed-frame archive.
+- SharedPreferences JSON persistence for the active frame and complete undo snapshots.
+- JUnit source tests added for core scoring and rivalry calculations.
 - Period aggregation for daily, weekly, monthly and yearly rivalry views.
 - Highest break tracked independently from current break.
 - Tied frame completion rejected by the domain engine.
 
 ## Outstanding work, in priority order
 1. Commit the original logo and avatar image resources from the working project folder. The current MainActivity references these Android drawable resources, so their absence from the remote repository blocks a complete compile.
-2. Persist and restore the in-progress frame and undo stack after app restart.
+2. Run the new unit tests and verify active-frame recovery on a device.
 3. Decide and implement tied-frame handling (for example, a respotted black flow).
 4. Add unit tests for scoring, fouls, undo, avatar resolution, highest break and rivalry period boundaries.
 5. Add/verify Gradle wrapper and run a clean Android build.
