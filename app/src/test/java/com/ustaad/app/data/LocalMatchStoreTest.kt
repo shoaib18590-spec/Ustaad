@@ -1,6 +1,5 @@
 package com.ustaad.app.data
 
-import android.app.Application
 import com.ustaad.app.domain.*
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -12,7 +11,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class LocalMatchStoreTest {
     @Test fun sessionRoundTripPreservesBreakerRespotEventsAndUndoSnapshots() {
-        val context = org.robolectric.RuntimeEnvironment.getApplication<Application>()
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
         val store = LocalMatchStore(context)
 
