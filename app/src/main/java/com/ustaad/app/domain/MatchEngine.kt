@@ -68,7 +68,16 @@ object MatchEngine {
     fun potRespottedBlack(session: MatchSession): MatchSession {
         val s = session.state
         if (!s.respottedBlack || s.frameFinished || s.matchFinished) return session
-        return awardFrame(session, s.activePlayer, "Respotted black potted: frame to ${s.player(s.activePlayer).name}")
+        val scorer = s.activePlayer
+        val updated = s.players.toMutableMap()
+        val player = updated.getValue(scorer)
+        updated[scorer] = player.copy(
+            score = player.score + 7,
+            currentBreak = player.currentBreak + 7,
+            highestBreak = maxOf(player.highestBreak, player.currentBreak + 7)
+        )
+        val scored = save(session, s.copy(players = updated), "Respotted black potted: 7 points to ${player.name}")
+        return awardFrame(scored, scorer, "Frame won on respotted black by ${player.name}")
     }
 
     fun switchTurn(session: MatchSession): MatchSession {
