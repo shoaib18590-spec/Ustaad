@@ -2,7 +2,7 @@
     <application
         android:theme="@style/AppTheme"
         android:label="Ustaad"
-        android:icon="@drawable/ustaad_logo_original"
+        android:icon="@mipmap/ustaad_launcher"
         android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
