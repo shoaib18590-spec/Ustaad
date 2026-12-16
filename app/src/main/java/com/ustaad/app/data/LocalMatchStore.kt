@@ -78,6 +78,7 @@ class LocalMatchStore(context: Context) {
 
     private fun writeState(state: MatchState) = JSONObject().apply {
         put("activePlayer", state.activePlayer.name)
+        put("frameBreaker", state.frameBreaker.name)
         put("frameNumber", state.frameNumber)
         put("frameFinished", state.frameFinished)
         put("frameWinner", state.frameWinner?.name ?: JSONObject.NULL)
@@ -115,6 +116,9 @@ class LocalMatchStore(context: Context) {
         return MatchState(
             players = players,
             activePlayer = PlayerId.valueOf(json.getString("activePlayer")),
+            frameBreaker = json.optString("frameBreaker").takeIf { it == PlayerId.ONE.name || it == PlayerId.TWO.name }
+                ?.let(PlayerId::valueOf)
+                ?: if (json.optInt("frameNumber", 1) % 2 == 1) PlayerId.ONE else PlayerId.TWO,
             frameNumber = json.getInt("frameNumber"),
             frameFinished = json.getBoolean("frameFinished"),
             frameWinner = winnerName?.let(PlayerId::valueOf),
