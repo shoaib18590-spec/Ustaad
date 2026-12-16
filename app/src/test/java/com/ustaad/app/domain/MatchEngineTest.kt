@@ -20,6 +20,20 @@ class MatchEngineTest {
         assertEquals(27, result.highestBreak)
     }
 
+    @Test fun completedVisitAddsPointsResetsBreakAndAutomaticallyPassesTurn() {
+        val result = MatchEngine.addVisitPoints(session(), 24).state
+        assertEquals(24, result.player(PlayerId.ONE).score)
+        assertEquals(0, result.player(PlayerId.ONE).currentBreak)
+        assertEquals(24, result.player(PlayerId.ONE).highestBreak)
+        assertEquals(PlayerId.TWO, result.activePlayer)
+    }
+
+    @Test fun undoCompletedVisitRestoresScoreAndTurnTogether() {
+        val original = session()
+        val completedVisit = MatchEngine.addVisitPoints(original, 18)
+        val undone = MatchEngine.undo(completedVisit)
+        assertEquals(original.state, undone.state)
+    }
     @Test fun highestBreakSurvivesTurnSwitch() {
         val afterBreak = MatchEngine.addManualPoints(session(), 42)
         val afterSwitch = MatchEngine.switchTurn(afterBreak)
