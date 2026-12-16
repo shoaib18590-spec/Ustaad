@@ -1,0 +1,109 @@
+package com.ustaad.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+class MatchEngineTest {
+    private fun session() = MatchSession(MatchState(mapOf(
+        PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+        PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+    )))
+
+    @Test fun manualPointsIncreaseScoreAndBreak() {
+        val result = MatchEngine.addManualPoints(session(), 27).state.player(PlayerId.ONE)
+        assertEquals(27, result.score)
+        assertEquals(27, result.currentBreak)
+        assertEquals(27, result.highestBreak)
+    }
+
+    @Test fun highestBreakSurvivesTurnSwitch() {
+        val afterBreak = MatchEngine.addManualPoints(session(), 42)
+        val afterSwitch = MatchEngine.switchTurn(afterBreak)
+        val player = afterSwitch.state.player(PlayerId.ONE)
+        assertEquals(0, player.currentBreak)
+        assertEquals(42, player.highestBreak)
+    }
+
+    @Test fun foulAwardsOpponentAndEndsOffendersBreak() {
+        val scoring = MatchEngine.addManualPoints(session(), 18)
+        val result = MatchEngine.foul(scoring, 6).state
+        assertEquals(6, result.player(PlayerId.TWO).score)
+        assertEquals(0, result.player(PlayerId.ONE).currentBreak)
+    }
+
+    @Test fun undoRestoresPreviousState() {
+        val original = session()
+        val changed = MatchEngine.addManualPoints(original, 15)
+        val undone = MatchEngine.undo(changed)
+        assertEquals(original.state, undone.state)
+        assertEquals(0, undone.undo.size)
+    }
+
+    @Test fun tiedFrameCannotBeFinished() {
+        val tied = MatchEngine.addManualPoints(session(), 10)
+        val equal = MatchEngine.addManualPoints(MatchEngine.switchTurn(tied), 10)
+        val result = MatchEngine.finishFrame(equal, PlayerId.ONE)
+        assertEquals(false, result.state.frameFinished)
+        assertEquals(null, result.state.frameWinner)
+    }
+
+    @Test fun correctPlayerWinsFrame() {
+        val scoring = MatchEngine.addManualPoints(session(), 35)
+        val result = MatchEngine.finishFrame(scoring, PlayerId.ONE)
+        assertEquals(true, result.state.frameFinished)
+        assertEquals(1, result.state.player(PlayerId.ONE).framesWon)
+    }
+
+    @Test fun avatarStatesFollowScoreAndTurn() {
+        var state = session().state
+        assertEquals(AvatarState.ACTIVE, AvatarResolver.resolve(state, PlayerId.ONE))
+        state = MatchEngine.addManualPoints(MatchSession(state), 25).state
+        assertEquals(AvatarState.GRINNING, AvatarResolver.resolve(state, PlayerId.ONE))
+        assertEquals(AvatarState.CRYING, AvatarResolver.resolve(state, PlayerId.TWO))
+    }
+}
+
+class RivalryStatsTest {
+    private val zone = ZoneId.of("Europe/London")
+    private val today = LocalDate.of(2026, 12, 16)
+
+    private fun frame(day: Int, winner: PlayerId) = FrameRecord(
+        frameNumber = day,
+        completedAtMillis = today.withDayOfMonth(day).atStartOfDay(zone).toInstant().toEpochMilli(),
+        shoaibScore = 40,
+        naeemScore = 20,
+        winner = winner,
+        events = emptyList(),
+        highestBreak = 20
+    )
+
+    @Test fun dailyCountsOnlyToday() {
+        val result = RivalryStats.calculate(
+            listOf(frame(15, PlayerId.ONE), frame(16, PlayerId.TWO)),
+            RivalryPeriod.DAILY, today, zone
+        )
+        assertEquals(0, result.shoaib)
+        assertEquals(1, result.naeem)
+    }
+
+    @Test fun weeklyStartsOnMonday() {
+        val result = RivalryStats.calculate(
+            listOf(frame(14, PlayerId.ONE), frame(15, PlayerId.TWO), frame(16, PlayerId.ONE)),
+            RivalryPeriod.WEEKLY, today, zone
+        )
+        assertEquals(1, result.shoaib)
+        assertEquals(1, result.naeem)
+    }
+
+    @Test fun tiedWinsHaveNoLeader() {
+        val result = RivalryStats.calculate(
+            listOf(frame(16, PlayerId.ONE), frame(16, PlayerId.TWO)),
+            RivalryPeriod.DAILY, today, zone
+        )
+        assertEquals(null, result.leader())
+    }
+}
