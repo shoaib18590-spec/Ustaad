@@ -17,6 +17,7 @@ data class Player(
 data class MatchState(
     val players: Map<PlayerId, Player>,
     val activePlayer: PlayerId = PlayerId.ONE,
+    val frameBreaker: PlayerId = PlayerId.ONE,
     val frameNumber: Int = 1,
     val frameFinished: Boolean = false,
     val frameWinner: PlayerId? = null,
