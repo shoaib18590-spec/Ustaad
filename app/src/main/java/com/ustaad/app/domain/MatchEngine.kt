@@ -32,12 +32,9 @@ object MatchEngine {
     /** Opponent may take the visit or require the player who fouled to play again. */
     fun foul(session: MatchSession, value: Int, offenderPlaysAgain: Boolean = false): MatchSession {
         val s = session.state
-        if (s.frameFinished || s.matchFinished || value !in 4..7) return session
+        if (s.frameFinished || s.matchFinished || s.respottedBlack || value !in 4..7) return session
         val offenderId = s.activePlayer
         val recipientId = offenderId.other()
-        if (s.respottedBlack) {
-            return awardFrame(session, recipientId, "Foul on respotted black: frame to ${s.player(recipientId).name}")
-        }
         val updated = s.players.toMutableMap()
         val recipient = updated.getValue(recipientId)
         updated[recipientId] = recipient.copy(score = recipient.score + value)
@@ -59,6 +56,13 @@ object MatchEngine {
         val updated = s.players.mapValues { (_, p) -> p.copy(currentBreak = 0) }
         return save(session, s.copy(players = updated, activePlayer = firstPlayer,
             respottedBlack = true), "Respotted black: ${s.player(firstPlayer).name} to play first")
+    }
+
+    fun foulOnRespottedBlack(session: MatchSession): MatchSession {
+        val s = session.state
+        if (!s.respottedBlack || s.frameFinished || s.matchFinished) return session
+        val winner = s.activePlayer.other()
+        return awardFrame(session, winner, "Foul on respotted black: frame to ${s.player(winner).name}")
     }
 
     fun potRespottedBlack(session: MatchSession): MatchSession {
