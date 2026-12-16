@@ -73,7 +73,7 @@ fun UstaadApp(store: LocalMatchStore) {
                 shoaibScore = next.state.player(PlayerId.ONE).score,
                 naeemScore = next.state.player(PlayerId.TWO).score,
                 winner = winner,
-                events = next.undo.map { it.label },
+                events = next.state.frameEvents,
                 highestBreak = maxOf(
                     next.state.player(PlayerId.ONE).highestBreak,
                     next.state.player(PlayerId.TWO).highestBreak
