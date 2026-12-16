@@ -6,7 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,7 +20,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ustaad.app.data.LocalMatchStore
 import com.ustaad.app.domain.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private val Baize = Color(0xFF082D20)
 private val CardGreen = Color(0xFF12432F)
@@ -32,51 +38,74 @@ private enum class AppTab(val label: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { UstaadApp() }
+        setContent { UstaadApp(LocalMatchStore(applicationContext)) }
     }
 }
 
 @Composable
-fun UstaadApp() {
+fun UstaadApp(store: LocalMatchStore) {
+    var archive by remember { mutableStateOf(store.loadArchive()) }
+    var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
     var session by remember {
         mutableStateOf(MatchSession(MatchState(mapOf(
             PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
             PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
         ))))
     }
-    var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
     var pointsText by remember { mutableStateOf("") }
+    var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
     var showEndFrame by remember { mutableStateOf(false) }
     val state = session.state
+
+    fun update(next: MatchSession) { session = next }
+    fun finishFrame() {
+        val a = state.player(PlayerId.ONE)
+        val b = state.player(PlayerId.TWO)
+        if (a.score == b.score) return
+        val winner = if (a.score > b.score) PlayerId.ONE else PlayerId.TWO
+        val finished = MatchEngine.finishFrame(session, winner)
+        if (finished === session) return
+        val record = FrameRecord(
+            frameNumber = state.frameNumber,
+            completedAtMillis = System.currentTimeMillis(),
+            shoaibScore = a.score,
+            naeemScore = b.score,
+            winner = winner,
+            events = session.undo.map { it.label } + "Frame finished",
+            highestBreak = maxOf(a.currentBreak, b.currentBreak)
+        )
+        archive = MatchArchive(archive.frames + record)
+        store.saveArchive(archive)
+        session = finished
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
         Column(Modifier.fillMaxSize().background(Baize)) {
-            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Image(painterResource(R.drawable.ustaad_logo_original), null,
-                    Modifier.fillMaxWidth().height(92.dp))
+                    Modifier.fillMaxWidth().height(76.dp))
                 when (selectedTab) {
                     AppTab.SCOREBOARD -> ScoreboardScreen(
                         session, pointsText, { pointsText = it },
-                        onAdd = { n -> session = MatchEngine.addManualPoints(session, n); pointsText = "" },
-                        onFoul = { n -> session = MatchEngine.foul(session, n) },
-                        onSwitch = { session = MatchEngine.switchTurn(session) },
-                        onUndo = { session = MatchEngine.undo(session) },
+                        onAdd = { n -> update(MatchEngine.addManualPoints(session, n)); pointsText = "" },
+                        onFoul = { n -> update(MatchEngine.foul(session, n)) },
+                        onSwitch = { update(MatchEngine.switchTurn(session)) },
+                        onUndo = { update(MatchEngine.undo(session)) },
                         onEnd = { showEndFrame = true },
-                        onNewFrame = { session = MatchEngine.newFrame(session) }
+                        onNewFrame = { update(MatchEngine.newFrame(session)) }
                     )
-                    AppTab.RIVALRY -> InfoScreen("THE RIVALRY", "Period statistics require completed, timestamped frame records.")
-                    AppTab.HISTORY -> InfoScreen("MATCH HISTORY", "Completed frame scorecards are not yet implemented.")
-                    AppTab.RECORDS -> InfoScreen("RECORDS", "Lifetime records are not yet implemented.")
+                    AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
+                    AppTab.HISTORY -> HistoryScreen(archive)
+                    AppTab.RECORDS -> RecordsScreen(archive)
                 }
             }
             NavigationBar(containerColor = Color(0xFF041D15), contentColor = Cream) {
                 AppTab.values().forEach { tab ->
                     NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab },
-                        icon = {}, label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) },
+                        icon = {}, label = { Text(tab.label, fontSize = 10.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = Gold, indicatorColor = CardGreen, unselectedTextColor = Muted
                         ))
@@ -86,16 +115,10 @@ fun UstaadApp() {
     }
     if (showEndFrame) {
         AlertDialog(onDismissRequest = { showEndFrame = false },
-            title = { Text("Confirm frame winner") },
-            text = { Text("The higher score wins. A tied frame must be resolved manually before ending.") },
+            title = { Text("End frame?") },
+            text = { Text("The player with the higher score will be recorded as the winner. Tied frames cannot be ended yet.") },
             confirmButton = {
-                TextButton(onClick = {
-                    val a = state.player(PlayerId.ONE).score
-                    val b = state.player(PlayerId.TWO).score
-                    if (a != b) session = MatchEngine.finishFrame(session,
-                        if (a > b) PlayerId.ONE else PlayerId.TWO)
-                    showEndFrame = false
-                }) { Text("Confirm") }
+                TextButton(onClick = { finishFrame(); showEndFrame = false }) { Text("Confirm") }
             },
             dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
     }
@@ -110,21 +133,24 @@ private fun ScoreboardScreen(
     val state = session.state
     val active = state.player(state.activePlayer)
     val waiting = state.player(state.activePlayer.other())
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    val activeAvatar = avatarResource(state.activePlayer, AvatarResolver.resolve(state, state.activePlayer))
+    val waitingAvatar = avatarResource(state.activePlayer.other(), AvatarResolver.resolve(state, state.activePlayer.other()))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardGreen)) {
-            Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("AT THE TABLE", color = Gold, fontWeight = FontWeight.Bold)
-                Text(active.name, color = Cream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(active.score.toString(), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Black)
-                Text("CURRENT BREAK  ${active.currentBreak}", color = Cream)
-                Text("FRAMES WON  ${active.framesWon}", color = Muted)
+                Image(painterResource(activeAvatar), null, Modifier.size(112.dp))
+                Text(active.name, color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(active.score.toString(), color = Gold, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                Text("CURRENT BREAK  ${active.currentBreak}     FRAMES  ${active.framesWon}", color = Cream)
             }
         }
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3828))) {
-            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("${waiting.name}  •  WAITING", color = Cream, fontWeight = FontWeight.Bold)
+            Row(Modifier.padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(waitingAvatar), null, Modifier.size(58.dp))
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text("${waiting.name} • WAITING", color = Cream, fontWeight = FontWeight.Bold)
                     Text("Score ${waiting.score}  |  Frames ${waiting.framesWon}", color = Gold)
                 }
             }
@@ -150,9 +176,90 @@ private fun ScoreboardScreen(
 }
 
 @Composable
-private fun InfoScreen(title: String, message: String) {
+private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod: (RivalryPeriod) -> Unit) {
+    val wins = RivalryStats.calculate(archive.frames, period)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("THE RIVALRY", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            RivalryPeriod.values().forEachIndexed { i, p ->
+                SegmentedButton(selected = period == p, onClick = { onPeriod(p) },
+                    shape = SegmentedButtonDefaults.itemShape(i, RivalryPeriod.values().size)) {
+                    Text(p.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 9.sp, maxLines = 1)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            RivalryPlayer("Shoaib", wins.shoaib, wins.leader() == PlayerId.ONE)
+            RivalryPlayer("Naeem", wins.naeem, wins.leader() == PlayerId.TWO)
+        }
+    }
+}
+
+@Composable
+private fun RivalryPlayer(name: String, wins: Int, leader: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(if (leader) "👑" else " ", fontSize = 30.sp)
+        Text(name, color = Cream, fontWeight = FontWeight.Bold)
+        Text(wins.toString(), color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+private fun HistoryScreen(archive: MatchArchive) {
+    Column(Modifier.fillMaxWidth()) {
+        Text("HISTORY", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        if (archive.frames.isEmpty()) Text("Completed frames will appear here.", color = Muted)
+        LazyColumn {
+            items(archive.frames.reversed()) { frame ->
+                val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("dd MMM yyyy • HH:mm"))
+                Card(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardGreen)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Frame ${frame.frameNumber} • $date", color = Gold, fontWeight = FontWeight.Bold)
+                        Text("Shoaib ${frame.shoaibScore}  -  ${frame.naeemScore} Naeem", color = Cream)
+                        Text("Winner: ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"}", color = Muted)
+                        Text("Highest break: ${frame.highestBreak}", color = Muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordsScreen(archive: MatchArchive) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text(message, color = Cream)
+        Text("RECORDS", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        RecordRow("Frames played", archive.totalFrames.toString())
+        RecordRow("Shoaib frames won", archive.shoaibWins.toString())
+        RecordRow("Naeem frames won", archive.naeemWins.toString())
+        RecordRow("Shoaib points", archive.shoaibPoints.toString())
+        RecordRow("Naeem points", archive.naeemPoints.toString())
+        RecordRow("Highest recorded break", archive.highestBreak.toString())
+    }
+}
+
+@Composable
+private fun RecordRow(label: String, value: String) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardGreen)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Cream); Text(value, color = Gold, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
+    PlayerId.ONE -> when (state) {
+        AvatarState.ACTIVE -> R.drawable.shoaib_active
+        AvatarState.SEATED -> R.drawable.shoaib_seated
+        AvatarState.CRYING -> R.drawable.shoaib_crying
+        AvatarState.GRINNING -> R.drawable.shoaib_grinning
+    }
+    PlayerId.TWO -> when (state) {
+        AvatarState.ACTIVE -> R.drawable.naeem_active
+        AvatarState.SEATED -> R.drawable.naeem_seated
+        AvatarState.CRYING -> R.drawable.naeem_crying
+        AvatarState.GRINNING -> R.drawable.naeem_grinning
     }
 }
