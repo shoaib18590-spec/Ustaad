@@ -321,17 +321,21 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RivalryPlayer("Shoaib", wins.shoaib, wins.leader() == PlayerId.ONE)
-            RivalryPlayer("Naeem", wins.naeem, wins.leader() == PlayerId.TWO)
+            RivalryPlayer(PlayerId.ONE, wins.shoaib, wins.leader() == PlayerId.ONE)
+            RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
     }
 }
 
 @Composable
-private fun RivalryPlayer(name: String, wins: Int, leader: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(if (leader) "👑" else " ", fontSize = 30.sp)
-        Text(name, color = Cream, fontWeight = FontWeight.Bold)
+        Image(
+            painterResource(avatarResource(player, if (leader) AvatarState.GRINNING else AvatarState.SEATED)),
+            contentDescription = null,
+            modifier = Modifier.size(116.dp)
+        )
         Text(wins.toString(), color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black)
     }
 }
@@ -353,6 +357,9 @@ private fun HistoryScreen(archive: MatchArchive) {
                         Text("Shoaib ${frame.shoaibScore}  -  ${frame.naeemScore} Naeem", color = Cream)
                         Text("Winner: ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"}", color = Muted)
                         Text("Highest break: ${frame.highestBreak}", color = Muted)
+                        if (frame.events.isNotEmpty()) {
+                            Text(frame.events.joinToString(separator = "\n"), color = Muted, fontSize = 11.sp)
+                        }
                     }
                 }
             }
