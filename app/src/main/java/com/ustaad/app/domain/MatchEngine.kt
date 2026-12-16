@@ -2,7 +2,7 @@ package com.ustaad.app.domain
 
 object MatchEngine {
     private fun save(session: MatchSession, next: MatchState, label: String) =
-        MatchSession(next, session.undo + MatchEvent(label, session.state))
+        MatchSession(next.copy(frameEvents = next.frameEvents + label), session.undo + MatchEvent(label, session.state))
 
     private fun awardFrame(session: MatchSession, winner: PlayerId, label: String): MatchSession {
         val s = session.state
@@ -112,6 +112,6 @@ object MatchEngine {
         }
         return save(session, s.copy(players = updated, activePlayer = s.activePlayer.other(),
             frameNumber = s.frameNumber + 1, frameFinished = false, frameWinner = null,
-            matchFinished = false, respottedBlack = false), "New frame")
+            matchFinished = false, respottedBlack = false, frameEvents = emptyList()), "New frame")
     }
 }
