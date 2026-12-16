@@ -72,7 +72,7 @@ fun UstaadApp(store: LocalMatchStore) {
             naeemScore = b.score,
             winner = winner,
             events = session.undo.map { it.label } + "Frame finished",
-            highestBreak = maxOf(a.currentBreak, b.currentBreak)
+            highestBreak = maxOf(a.highestBreak, b.highestBreak)
         )
         archive = MatchArchive(archive.frames + record)
         store.saveArchive(archive)
