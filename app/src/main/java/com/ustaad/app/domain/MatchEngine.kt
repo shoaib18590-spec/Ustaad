@@ -110,8 +110,9 @@ object MatchEngine {
         val updated = s.players.mapValues { (_, p) ->
             p.copy(score = 0, currentBreak = 0, highestBreak = 0)
         }
-        return save(session, s.copy(players = updated, activePlayer = s.activePlayer.other(),
+        val next = s.copy(players = updated, activePlayer = s.activePlayer.other(),
             frameNumber = s.frameNumber + 1, frameFinished = false, frameWinner = null,
-            matchFinished = false, respottedBlack = false, frameEvents = emptyList()), "New frame")
+            matchFinished = false, respottedBlack = false, frameEvents = emptyList())
+        return MatchSession(next, session.undo + MatchEvent("New frame", s))
     }
 }
