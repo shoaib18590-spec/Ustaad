@@ -7,7 +7,9 @@ data class FrameRecord(
     val naeemScore: Int,
     val winner: PlayerId,
     val events: List<String>,
-    val highestBreak: Int
+    val highestBreak: Int,
+    val shoaibHighestBreak: Int = 0,
+    val naeemHighestBreak: Int = 0
 )
 
 data class MatchArchive(
