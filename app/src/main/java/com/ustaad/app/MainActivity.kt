@@ -57,12 +57,19 @@ fun UstaadApp(store: LocalMatchStore) {
     var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
 
-    fun update(next: MatchSession, recordFrameCompletion: Boolean = true) {
+    fun update(
+        next: MatchSession,
+        recordFrameCompletion: Boolean = true,
+        removeFrameRecordOnUndo: Boolean = false
+    ) {
         val previous = session
         session = next
         store.saveSession(next)
-        if (previous.state.frameFinished && !next.state.frameFinished) {
-            archive = MatchArchive(archive.frames.filterNot { it.frameNumber == previous.state.frameNumber }.also { store.saveArchive(MatchArchive(it)) })
+        if (removeFrameRecordOnUndo && previous.state.frameFinished && !next.state.frameFinished) {
+            archive = MatchArchive(
+                archive.frames.filterNot { it.frameNumber == previous.state.frameNumber }
+            )
+            store.saveArchive(archive)
         }
         if (recordFrameCompletion && !previous.state.frameFinished && next.state.frameFinished) {
             val winner = next.state.frameWinner ?: return
@@ -102,7 +109,13 @@ fun UstaadApp(store: LocalMatchStore) {
                         },
                         onPotBlack = { update(MatchEngine.potRespottedBlack(session)) },
                         onSwitch = { update(MatchEngine.switchTurn(session)) },
-                        onUndo = { update(MatchEngine.undo(session), recordFrameCompletion = false) },
+                        onUndo = {
+                            update(
+                                MatchEngine.undo(session),
+                                recordFrameCompletion = false,
+                                removeFrameRecordOnUndo = true
+                            )
+                        },
                         onEnd = { showEndFrame = true },
                         onNewFrame = { update(MatchEngine.newFrame(session)) }
                     )
