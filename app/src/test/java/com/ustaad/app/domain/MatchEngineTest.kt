@@ -35,6 +35,41 @@ class MatchEngineTest {
         assertEquals(0, result.player(PlayerId.ONE).currentBreak)
     }
 
+    @Test fun foulPassesTurnToOpponentByDefault() {
+        val result = MatchEngine.foul(MatchEngine.addManualPoints(session(), 18), 6).state
+        assertEquals(PlayerId.TWO, result.activePlayer)
+    }
+
+    @Test fun foulerCanBeRequiredToPlayAgain() {
+        val result = MatchEngine.foul(MatchEngine.addManualPoints(session(), 14), 4, true).state
+        assertEquals(4, result.player(PlayerId.TWO).score)
+        assertEquals(PlayerId.ONE, result.activePlayer)
+        assertEquals(0, result.player(PlayerId.ONE).currentBreak)
+    }
+
+    private fun tiedSession(): MatchSession {
+        val first = MatchEngine.addManualPoints(session(), 20)
+        return MatchEngine.addManualPoints(MatchEngine.switchTurn(first), 20)
+    }
+
+    @Test fun respottedBlackCanBeStartedAndPotted() {
+        val respot = MatchEngine.startRespottedBlack(tiedSession(), PlayerId.TWO)
+        assertEquals(true, respot.state.respottedBlack)
+        assertEquals(PlayerId.TWO, respot.state.activePlayer)
+        val finished = MatchEngine.potRespottedBlack(respot).state
+        assertEquals(true, finished.frameFinished)
+        assertEquals(PlayerId.TWO, finished.frameWinner)
+        assertEquals(1, finished.player(PlayerId.TWO).framesWon)
+    }
+
+    @Test fun foulOnRespottedBlackImmediatelyAwardsFrameToOpponent() {
+        val respot = MatchEngine.startRespottedBlack(tiedSession(), PlayerId.ONE)
+        val finished = MatchEngine.foulOnRespottedBlack(respot).state
+        assertEquals(true, finished.frameFinished)
+        assertEquals(PlayerId.TWO, finished.frameWinner)
+        assertEquals(1, finished.player(PlayerId.TWO).framesWon)
+    }
+
     @Test fun undoRestoresPreviousState() {
         val original = session()
         val changed = MatchEngine.addManualPoints(original, 15)
