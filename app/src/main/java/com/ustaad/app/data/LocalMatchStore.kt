@@ -24,7 +24,9 @@ class LocalMatchStore(context: Context) {
                     events = item.getJSONArray("events").let { a ->
                         (0 until a.length()).map(a::getString)
                     },
-                    highestBreak = item.optInt("highestBreak", 0)
+                    highestBreak = item.optInt("highestBreak", 0),
+                    shoaibHighestBreak = item.optInt("shoaibHighestBreak", 0),
+                    naeemHighestBreak = item.optInt("naeemHighestBreak", 0)
                 )
             }
             MatchArchive(records)
@@ -41,6 +43,8 @@ class LocalMatchStore(context: Context) {
                 put("naeemScore", frame.naeemScore)
                 put("winner", frame.winner.name)
                 put("highestBreak", frame.highestBreak)
+                put("shoaibHighestBreak", frame.shoaibHighestBreak)
+                put("naeemHighestBreak", frame.naeemHighestBreak)
                 put("events", JSONArray(frame.events))
             })
         }
