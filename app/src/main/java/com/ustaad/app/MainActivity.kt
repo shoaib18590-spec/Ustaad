@@ -46,18 +46,13 @@ class MainActivity : ComponentActivity() {
 fun UstaadApp(store: LocalMatchStore) {
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
-    var session by remember {
-        mutableStateOf(MatchSession(MatchState(mapOf(
-            PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
-            PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
-        ))))
-    }
+    var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
     var showEndFrame by remember { mutableStateOf(false) }
     val state = session.state
 
-    fun update(next: MatchSession) { session = next }
+    fun update(next: MatchSession) { session = next; store.saveSession(next) }
     fun finishFrame() {
         val a = state.player(PlayerId.ONE)
         val b = state.player(PlayerId.TWO)
