@@ -31,7 +31,10 @@
 - Fixed the scoreboard compile error caused by a stale reference to the former active-player variable.
 - Corrected the scoreboard to place the frame breaker on the left and keep both player panels in fixed positions for the frame.
 - Found and corrected an archive lifecycle bug: starting a new frame must not delete the frame that has just been completed. Archive removal is now explicitly tied to undoing a frame completion, rather than every transition from a finished frame to an unfinished one.
-- The archive lifecycle correction is newer than the last successful CI run and still needs verification.
+- The archive lifecycle correction has been extracted into a pure `FrameArchiveManager` so archive retention and undo behavior can be unit-tested directly.
+- Added regression tests for keeping completed frames when starting a new frame, removing a frame only when undoing its completion, and avoiding duplicate records when undoing a new frame.
+- Added Robolectric round-trip tests for persisted frame breaker, respotted-black state, frame event history, undo snapshots and completed-frame archive details.
+- These new tests and the latest source changes have not yet been run in GitHub Actions.
 
 ## Verification status
 
@@ -44,8 +47,7 @@
 
 ## Next review priorities
 
-1. Add a regression test for preserving completed-frame archive entries when starting a new frame and removing them only when undoing the frame finish.
-2. Add persistence round-trip tests for frame breaker, respotted-black state, event history and undo snapshots.
-3. Review the scoreboard and History/Records layouts on a small Android screen.
-4. Inspect original image resources and launcher icon behavior on device.
-5. Only then run the next controlled CI verification.
+1. Review the new archive and persistence regression tests, then run one controlled CI verification.
+2. Review the scoreboard and History/Records layouts on a small Android screen.
+3. Inspect original image resources and launcher icon behavior on device.
+4. Complete a physical-device install and interaction test. No emulator or Samsung-device test has been completed yet.
