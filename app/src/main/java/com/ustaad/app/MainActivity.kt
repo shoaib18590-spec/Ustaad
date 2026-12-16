@@ -234,7 +234,7 @@ private fun ScoreboardScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
             Button(onClick = { onAdd(pointsText.toIntOrNull() ?: 0) },
                 enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0,
-                modifier = Modifier.fillMaxWidth()) { Text("DONE • END VISIT") }
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087D3C), contentColor = Cream)) { Text("DONE • END VISIT", fontWeight = FontWeight.Bold) }
             Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (4..7).forEach { n -> Button(onClick = { onFoul(n) }, enabled = !state.frameFinished,
@@ -249,7 +249,7 @@ private fun ScoreboardScreen(
                 modifier = Modifier.weight(1f)) { Text("UNDO") }
         }
         if (state.frameFinished) Button(onClick = onNewFrame, modifier = Modifier.fillMaxWidth()) { Text("NEW FRAME") }
-        else if (!state.respottedBlack) OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("END FRAME") }
+        else if (!state.respottedBlack) OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) { Text("END FRAME") }
     }
 }
 
