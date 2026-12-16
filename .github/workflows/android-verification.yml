@@ -39,6 +39,11 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Prepare seamless avatar and launcher artwork
+        run: |
+          python -m pip install --quiet pillow
+          python scripts/process_avatar_assets.py
+
       - name: Run unit tests
         id: tests
         continue-on-error: true
