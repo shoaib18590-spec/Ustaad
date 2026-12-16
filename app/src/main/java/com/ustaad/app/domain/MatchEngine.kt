@@ -10,7 +10,12 @@ object MatchEngine {
         val id = s.activePlayer
         val updated = s.players.toMutableMap()
         val p = updated.getValue(id)
-        updated[id] = p.copy(score = p.score + points, currentBreak = p.currentBreak + points)
+        val nextBreak = p.currentBreak + points
+        updated[id] = p.copy(
+            score = p.score + points,
+            currentBreak = nextBreak,
+            highestBreak = maxOf(p.highestBreak, nextBreak)
+        )
         return save(session, s.copy(players = updated), "Added $points points to ${p.name}")
     }
 
@@ -44,7 +49,8 @@ object MatchEngine {
         val s = session.state
         if (s.frameFinished || s.matchFinished) return session
         val difference = s.player(PlayerId.ONE).score - s.player(PlayerId.TWO).score
-        if ((difference > 0 && winner != PlayerId.ONE) ||
+        if (difference == 0 ||
+            (difference > 0 && winner != PlayerId.ONE) ||
             (difference < 0 && winner != PlayerId.TWO)) return session
         val updated = s.players.toMutableMap()
         val p = updated.getValue(winner)
@@ -56,7 +62,9 @@ object MatchEngine {
     fun newFrame(session: MatchSession): MatchSession {
         val s = session.state
         if (!s.frameFinished) return session
-        val updated = s.players.mapValues { (_, p) -> p.copy(score = 0, currentBreak = 0) }
+        val updated = s.players.mapValues { (_, p) ->
+            p.copy(score = 0, currentBreak = 0, highestBreak = 0)
+        }
         return save(session, s.copy(players = updated, activePlayer = s.activePlayer.other(),
             frameNumber = s.frameNumber + 1, frameFinished = false, frameWinner = null,
             matchFinished = false), "New frame")
