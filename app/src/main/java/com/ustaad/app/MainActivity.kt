@@ -61,6 +61,9 @@ fun UstaadApp(store: LocalMatchStore) {
         val previous = session
         session = next
         store.saveSession(next)
+        if (previous.state.frameFinished && !next.state.frameFinished) {
+            archive = MatchArchive(archive.frames.filterNot { it.frameNumber == previous.state.frameNumber }.also { store.saveArchive(MatchArchive(it)) })
+        }
         if (!previous.state.frameFinished && next.state.frameFinished) {
             val winner = next.state.frameWinner ?: return
             val before = previous.state
