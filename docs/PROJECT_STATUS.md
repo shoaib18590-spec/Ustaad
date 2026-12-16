@@ -1,39 +1,51 @@
 # Ustaad project status
 
 ## Confirmed product decisions
+
 - Two fixed players: Shoaib and Naeem.
 - Manual points entry and dedicated 4, 5, 6 and 7-point foul controls.
 - Unlimited frames; no best-of format.
 - Tabs: Scoreboard, The Rivalry, History and Records.
-- Active player's portrait is larger and shown at the table.
+- The frame breaker is anchored on the left for that frame. Break order alternates between players independently of frame winner and last active player.
+- The active player's avatar is larger and marked as at the table.
 - Original user artwork is authoritative and must not be redesigned.
 - Offline-first local match records.
 
-## Source currently in the repository
+## Implemented source
+
 - Compose app shell with Scoreboard, Rivalry, History and Records screens.
 - Player/match models, scoring engine, turn switching and undo.
+- Ordinary foul points awarded to the opponent, with a choice of who takes the next turn.
+- Respotted-black tie resolution, including immediate frame loss on a foul.
+- Explicit frame-breaker state and alternating break order.
 - Avatar state resolver.
 - Completed-frame scorecard and archive aggregation.
-- SharedPreferences JSON persistence for completed-frame archive.
-- SharedPreferences JSON persistence for the active frame and complete undo snapshots.
-- JUnit source tests added for core scoring and rivalry calculations.
-- Period aggregation for daily, weekly, monthly and yearly rivalry views.
-- Highest break tracked independently from current break.
-- Tied frame completion rejected by the domain engine.
+- SharedPreferences JSON persistence for completed-frame archive, active frame and undo snapshots.
+- Backward-compatible reads for older state records.
+- Daily, weekly, monthly and yearly rivalry calculations.
+- Highest break tracked separately from current break.
+- JVM tests cover scoring, fouls, respotted black, undo, avatar rules, frame event reset, break alternation and rivalry date windows.
 
-## Outstanding work, in priority order
-1. Commit the original logo and avatar image resources from the working project folder. The current MainActivity references these Android drawable resources, so their absence from the remote repository blocks a complete compile.
-2. Run the new unit tests and verify active-frame recovery on a device.
-3. Decide and implement tied-frame handling (for example, a respotted black flow).
-4. Add unit tests for scoring, fouls, undo, avatar resolution, highest break and rivalry period boundaries.
-5. Add/verify Gradle wrapper and run a clean Android build.
-6. Run emulator/device checks for layout, persistence, frame history and records.
-7. Produce and install a signed APK only after the above checks pass.
+## Review findings and fixes
+
+- Fixed the scoreboard compile error caused by a stale reference to the former active-player variable.
+- Corrected the scoreboard to place the frame breaker on the left and keep both player panels in fixed positions for the frame.
+- Found and corrected an archive lifecycle bug: starting a new frame must not delete the frame that has just been completed. Archive removal is now explicitly tied to undoing a frame completion, rather than every transition from a finished frame to an unfinished one.
+- The archive lifecycle correction is newer than the last successful CI run and still needs verification.
 
 ## Verification status
-- No successful Android Gradle build has been recorded.
-- No unit or instrumentation test run has been recorded.
-- No emulator/device test has been recorded.
-- No APK has been generated or verified.
 
-GitHub Actions remain intentionally unconfigured until the project is prepared for its first controlled build.
+- GitHub Actions run `49914406490` passed on commit `bf54e3a9c4cb0db75123d9f0387b4533e5ea00ec`. Unit-test task, Android debug build, APK upload and final workflow report all succeeded.
+- That successful run predates the archive lifecycle correction.
+- No emulator, instrumentation, or Samsung-device test has been completed.
+- Persistence and recovery have not yet been runtime-tested on a physical device.
+- No signed release APK has been produced.
+- Workflow trigger is temporarily manual-only while review is underway. Do not run it until the review is complete.
+
+## Next review priorities
+
+1. Add a regression test for preserving completed-frame archive entries when starting a new frame and removing them only when undoing the frame finish.
+2. Add persistence round-trip tests for frame breaker, respotted-black state, event history and undo snapshots.
+3. Review the scoreboard and History/Records layouts on a small Android screen.
+4. Inspect original image resources and launcher icon behavior on device.
+5. Only then run the next controlled CI verification.
