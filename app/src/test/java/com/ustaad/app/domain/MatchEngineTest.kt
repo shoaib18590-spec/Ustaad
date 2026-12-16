@@ -60,6 +60,7 @@ class MatchEngineTest {
         assertEquals(true, finished.frameFinished)
         assertEquals(PlayerId.TWO, finished.frameWinner)
         assertEquals(1, finished.player(PlayerId.TWO).framesWon)
+        assertEquals(27, finished.player(PlayerId.TWO).score)
     }
 
     @Test fun foulOnRespottedBlackImmediatelyAwardsFrameToOpponent() {
