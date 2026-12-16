@@ -228,7 +228,7 @@ private fun ScoreboardScreen(
             }
         } else {
             OutlinedTextField(value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
-                modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${active.name}") },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${state.player(state.activePlayer).name}") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
             Button(onClick = { onAdd(pointsText.toIntOrNull() ?: 0) },
                 enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0,
