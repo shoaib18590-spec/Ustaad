@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -89,7 +91,7 @@ fun UstaadApp(store: LocalMatchStore) {
                 when (selectedTab) {
                     AppTab.SCOREBOARD -> ScoreboardScreen(
                         session, pointsText, { pointsText = it },
-                        onAdd = { n -> update(MatchEngine.addManualPoints(session, n)); pointsText = "" },
+                        onAdd = { n -> update(MatchEngine.addVisitPoints(session, n)); pointsText = "" },
                         onFoul = { n ->
                             if (session.state.respottedBlack) update(MatchEngine.foulOnRespottedBlack(session))
                             else { pendingFoul = n; showFoulDecision = true }
@@ -232,7 +234,7 @@ private fun ScoreboardScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
             Button(onClick = { onAdd(pointsText.toIntOrNull() ?: 0) },
                 enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0,
-                modifier = Modifier.fillMaxWidth()) { Text("ADD POINTS") }
+                modifier = Modifier.fillMaxWidth()) { Text("DONE • END VISIT") }
             Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (4..7).forEach { n -> Button(onClick = { onFoul(n) }, enabled = !state.frameFinished,
@@ -263,7 +265,10 @@ private fun PlayerScorePanel(
     Card(
         modifier,
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive) CardGreen else Color(0xFF0D3828)
+            containerColor = if (isActive) Color(0xFF104A32) else Color(0xFF0A3325)
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, if (isActive) Gold.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f)
         )
     ) {
         Column(
@@ -286,7 +291,7 @@ private fun PlayerScorePanel(
             Image(
                 painterResource(avatar),
                 null,
-                Modifier.size(if (isActive) 96.dp else 66.dp)
+                Modifier.size(if (isActive) 112.dp else 78.dp).clip(CircleShape)
             )
             Text(
                 player.name,
@@ -334,7 +339,7 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
         Image(
             painterResource(avatarResource(player, if (leader) AvatarState.GRINNING else AvatarState.SEATED)),
             contentDescription = null,
-            modifier = Modifier.size(116.dp)
+            modifier = Modifier.size(128.dp).clip(CircleShape)
         )
         Text(wins.toString(), color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black)
     }
@@ -376,7 +381,15 @@ private fun RecordsScreen(archive: MatchArchive) {
         RecordRow("Naeem frames won", archive.naeemWins.toString())
         RecordRow("Shoaib points", archive.shoaibPoints.toString())
         RecordRow("Naeem points", archive.naeemPoints.toString())
-        RecordRow("Highest recorded break", archive.highestBreak.toString())
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0A3828))) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("HIGHEST BREAK", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(archive.highestBreak.toString(), color = Gold, fontSize = 38.sp, fontWeight = FontWeight.Black)
+                HorizontalDivider(color = Gold.copy(alpha = 0.35f))
+                RecordRow("Shoaib's highest", archive.frames.maxOfOrNull { it.shoaibHighestBreak }?.toString() ?: "0")
+                RecordRow("Naeem's highest", archive.frames.maxOfOrNull { it.naeemHighestBreak }?.toString() ?: "0")
+            }
+        }
     }
 }
 
