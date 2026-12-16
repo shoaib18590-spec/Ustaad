@@ -5,7 +5,7 @@ import com.ustaad.app.domain.*
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Offline persistence for completed frames. No network or account required. */
+/** Offline persistence for completed frames and the recoverable live match. */
 class LocalMatchStore(context: Context) {
     private val prefs = context.getSharedPreferences("ustaad_local_match", Context.MODE_PRIVATE)
 
@@ -47,5 +47,86 @@ class LocalMatchStore(context: Context) {
         prefs.edit().putString(KEY_ARCHIVE, array.toString()).apply()
     }
 
-    companion object { private const val KEY_ARCHIVE = "completed_frames_v1" }
+    fun loadSession(): MatchSession {
+        val raw = prefs.getString(KEY_SESSION, null) ?: return newSession()
+        return runCatching {
+            val root = JSONObject(raw)
+            val state = readState(root.getJSONObject("state"))
+            val undoJson = root.getJSONArray("undo")
+            val undo = (0 until undoJson.length()).map { i ->
+                val event = undoJson.getJSONObject(i)
+                MatchEvent(event.getString("label"), readState(event.getJSONObject("before")))
+            }
+            MatchSession(state, undo)
+        }.getOrElse { newSession() }
+    }
+
+    fun saveSession(session: MatchSession) {
+        val undo = JSONArray()
+        session.undo.forEach { event ->
+            undo.put(JSONObject().apply {
+                put("label", event.label)
+                put("before", writeState(event.before))
+            })
+        }
+        val root = JSONObject().apply {
+            put("state", writeState(session.state))
+            put("undo", undo)
+        }
+        prefs.edit().putString(KEY_SESSION, root.toString()).apply()
+    }
+
+    private fun writeState(state: MatchState) = JSONObject().apply {
+        put("activePlayer", state.activePlayer.name)
+        put("frameNumber", state.frameNumber)
+        put("frameFinished", state.frameFinished)
+        put("frameWinner", state.frameWinner?.name ?: JSONObject.NULL)
+        put("matchFinished", state.matchFinished)
+        val players = JSONObject()
+        PlayerId.values().forEach { id ->
+            val p = state.player(id)
+            players.put(id.name, JSONObject().apply {
+                put("name", p.name)
+                put("score", p.score)
+                put("currentBreak", p.currentBreak)
+                put("highestBreak", p.highestBreak)
+                put("framesWon", p.framesWon)
+            })
+        }
+        put("players", players)
+    }
+
+    private fun readState(json: JSONObject): MatchState {
+        val playersJson = json.getJSONObject("players")
+        val players = PlayerId.values().associateWith { id ->
+            val p = playersJson.getJSONObject(id.name)
+            Player(
+                id = id,
+                name = p.getString("name"),
+                score = p.getInt("score"),
+                currentBreak = p.getInt("currentBreak"),
+                highestBreak = p.optInt("highestBreak", 0),
+                framesWon = p.getInt("framesWon")
+            )
+        }
+        val winnerName = json.optString("frameWinner").takeUnless { it.isBlank() || it == "null" }
+        return MatchState(
+            players = players,
+            activePlayer = PlayerId.valueOf(json.getString("activePlayer")),
+            frameNumber = json.getInt("frameNumber"),
+            frameFinished = json.getBoolean("frameFinished"),
+            frameWinner = winnerName?.let(PlayerId::valueOf),
+            matchFinished = json.getBoolean("matchFinished")
+        )
+    }
+
+    private fun newSession() = MatchSession(MatchState(mapOf(
+        PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+        PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+    )))
+
+    companion object {
+        private const val KEY_ARCHIVE = "completed_frames_v1"
+        private const val KEY_SESSION = "active_session_v1"
+    }
 }
