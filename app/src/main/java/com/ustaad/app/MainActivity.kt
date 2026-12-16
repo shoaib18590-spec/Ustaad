@@ -82,7 +82,7 @@ fun UstaadApp(store: LocalMatchStore) {
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
-        Column(Modifier.fillMaxSize().background(Baize)) {
+        Column(Modifier.fillMaxSize().background(Baize).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 Image(painterResource(R.drawable.ustaad_logo_original), null,
                     Modifier.fillMaxWidth().height(76.dp))
