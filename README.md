@@ -19,13 +19,15 @@ Native Android snooker match scoring app for Shoaib and Naeem.
 - Manual scoring, foul awards, turn switching and in-memory undo.
 - Avatar-state resolution from score, turn and frame result.
 - Completed-frame archive model and SharedPreferences JSON storage.
+- In-progress match and undo history persistence, restored when the app starts.
+- JUnit tests added for scoring, fouls, undo, avatars, tied frames and rivalry periods (not yet executed).
 - Daily, weekly, monthly and yearly rivalry aggregation.
 - Frame completion rejects tied scores until a tie-resolution rule is implemented.
 - Highest break is tracked separately from the current break for the active frame.
 
 ## Not yet complete or verified
 - Original image resources are present in the working project folder but have not yet been committed to this repository.
-- In-progress frame and undo history are not restored after app restart.
+- In-progress match persistence has been implemented but is not yet runtime-tested.
 - Respotted-black/tied-frame resolution is not implemented.
 - Android Gradle build, unit tests, emulator/device testing and APK generation have not been run successfully.
 - No GitHub Actions workflow is configured by design.
