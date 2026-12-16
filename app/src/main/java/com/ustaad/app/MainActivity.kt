@@ -65,28 +65,16 @@ fun UstaadApp(store: LocalMatchStore) {
         val previous = session
         session = next
         store.saveSession(next)
-        if (removeFrameRecordOnUndo && previous.state.frameFinished && !next.state.frameFinished) {
-            archive = MatchArchive(
-                archive.frames.filterNot { it.frameNumber == previous.state.frameNumber }
-            )
-            store.saveArchive(archive)
-        }
-        if (recordFrameCompletion && !previous.state.frameFinished && next.state.frameFinished) {
-            val winner = next.state.frameWinner ?: return
-            val before = previous.state
-            val record = FrameRecord(
-                frameNumber = before.frameNumber,
-                completedAtMillis = System.currentTimeMillis(),
-                shoaibScore = next.state.player(PlayerId.ONE).score,
-                naeemScore = next.state.player(PlayerId.TWO).score,
-                winner = winner,
-                events = next.state.frameEvents,
-                highestBreak = maxOf(
-                    next.state.player(PlayerId.ONE).highestBreak,
-                    next.state.player(PlayerId.TWO).highestBreak
-                )
-            )
-            archive = MatchArchive(archive.frames + record)
+        val updatedArchive = FrameArchiveManager.applyTransition(
+            archive = archive,
+            previous = previous.state,
+            next = next.state,
+            completedAtMillis = System.currentTimeMillis(),
+            recordFrameCompletion = recordFrameCompletion,
+            removeFrameRecordOnUndo = removeFrameRecordOnUndo
+        )
+        if (updatedArchive != archive) {
+            archive = updatedArchive
             store.saveArchive(archive)
         }
     }
