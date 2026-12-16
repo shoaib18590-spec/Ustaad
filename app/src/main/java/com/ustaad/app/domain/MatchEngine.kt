@@ -19,16 +19,22 @@ object MatchEngine {
         return save(session, s.copy(players = updated), "Added $points points to ${p.name}")
     }
 
+    /** A foul ends the offender's visit, awards the penalty to the opponent and passes the turn. */
     fun foul(session: MatchSession, value: Int): MatchSession {
         val s = session.state
         if (s.frameFinished || s.matchFinished || value !in 4..7) return session
-        val recipient = s.activePlayer.other()
+        val offenderId = s.activePlayer
+        val recipientId = offenderId.other()
         val updated = s.players.toMutableMap()
-        val p = updated.getValue(recipient)
-        updated[recipient] = p.copy(score = p.score + value)
-        val offender = updated.getValue(s.activePlayer)
-        updated[s.activePlayer] = offender.copy(currentBreak = 0)
-        return save(session, s.copy(players = updated), "Foul: $value points to ${p.name}")
+        val recipient = updated.getValue(recipientId)
+        updated[recipientId] = recipient.copy(score = recipient.score + value)
+        val offender = updated.getValue(offenderId)
+        updated[offenderId] = offender.copy(currentBreak = 0)
+        return save(
+            session,
+            s.copy(players = updated, activePlayer = recipientId),
+            "Foul: $value points to ${recipient.name}; turn passed"
+        )
     }
 
     fun switchTurn(session: MatchSession): MatchSession {
