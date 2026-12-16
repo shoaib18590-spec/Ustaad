@@ -52,29 +52,33 @@ fun UstaadApp(store: LocalMatchStore) {
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
     var showEndFrame by remember { mutableStateOf(false) }
+    var showFoulDecision by remember { mutableStateOf(false) }
+    var showRespottedBlackDialog by remember { mutableStateOf(false) }
+    var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
 
-    fun update(next: MatchSession) { session = next; store.saveSession(next) }
-    fun finishFrame() {
-        val a = state.player(PlayerId.ONE)
-        val b = state.player(PlayerId.TWO)
-        if (a.score == b.score) return
-        val winner = if (a.score > b.score) PlayerId.ONE else PlayerId.TWO
-        val finished = MatchEngine.finishFrame(session, winner)
-        if (finished === session) return
-        val record = FrameRecord(
-            frameNumber = state.frameNumber,
-            completedAtMillis = System.currentTimeMillis(),
-            shoaibScore = a.score,
-            naeemScore = b.score,
-            winner = winner,
-            events = session.undo.map { it.label } + "Frame finished",
-            highestBreak = maxOf(a.highestBreak, b.highestBreak)
-        )
-        archive = MatchArchive(archive.frames + record)
-        store.saveArchive(archive)
-        session = finished
-        store.saveSession(finished)
+    fun update(next: MatchSession) {
+        val previous = session
+        session = next
+        store.saveSession(next)
+        if (!previous.state.frameFinished && next.state.frameFinished) {
+            val winner = next.state.frameWinner ?: return
+            val before = previous.state
+            val record = FrameRecord(
+                frameNumber = before.frameNumber,
+                completedAtMillis = System.currentTimeMillis(),
+                shoaibScore = before.player(PlayerId.ONE).score,
+                naeemScore = before.player(PlayerId.TWO).score,
+                winner = winner,
+                events = next.undo.map { it.label },
+                highestBreak = maxOf(
+                    before.player(PlayerId.ONE).highestBreak,
+                    before.player(PlayerId.TWO).highestBreak
+                )
+            )
+            archive = MatchArchive(archive.frames + record)
+            store.saveArchive(archive)
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -89,7 +93,11 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.SCOREBOARD -> ScoreboardScreen(
                         session, pointsText, { pointsText = it },
                         onAdd = { n -> update(MatchEngine.addManualPoints(session, n)); pointsText = "" },
-                        onFoul = { n -> update(MatchEngine.foul(session, n)) },
+                        onFoul = { n ->
+                            if (session.state.respottedBlack) update(MatchEngine.foulOnRespottedBlack(session))
+                            else { pendingFoul = n; showFoulDecision = true }
+                        },
+                        onPotBlack = { update(MatchEngine.potRespottedBlack(session)) },
                         onSwitch = { update(MatchEngine.switchTurn(session)) },
                         onUndo = { update(MatchEngine.undo(session)) },
                         onEnd = { showEndFrame = true },
@@ -111,23 +119,71 @@ fun UstaadApp(store: LocalMatchStore) {
             }
         }
     }
+
     if (showEndFrame) {
+        val tied = state.player(PlayerId.ONE).score == state.player(PlayerId.TWO).score
         AlertDialog(onDismissRequest = { showEndFrame = false },
-            title = { Text("End frame?") },
-            text = { Text("The player with the higher score will be recorded as the winner. Tied frames cannot be ended yet.") },
+            title = { Text(if (tied) "Scores level" else "End frame?") },
+            text = { Text(if (tied) "The frame is tied. Start a respotted black to decide the winner." else "The player with the higher score will be recorded as the winner.") },
             confirmButton = {
-                val tied = state.player(PlayerId.ONE).score == state.player(PlayerId.TWO).score
-                TextButton(enabled = !tied, onClick = { finishFrame(); showEndFrame = false }) { Text("Confirm") }
+                TextButton(onClick = {
+                    showEndFrame = false
+                    if (tied) showRespottedBlackDialog = true
+                    else {
+                        val winner = if (state.player(PlayerId.ONE).score > state.player(PlayerId.TWO).score) PlayerId.ONE else PlayerId.TWO
+                        update(MatchEngine.finishFrame(session, winner))
+                    }
+                }) { Text(if (tied) "RESPOT BLACK" else "CONFIRM") }
             },
             dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
+    }
+
+    if (showRespottedBlackDialog) {
+        AlertDialog(onDismissRequest = { showRespottedBlackDialog = false },
+            title = { Text("Who plays the respotted black first?") },
+            text = { Text("Scores remain level. A successful black wins the frame. A foul loses the frame.") },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = {
+                        update(MatchEngine.startRespottedBlack(session, PlayerId.ONE))
+                        showRespottedBlackDialog = false
+                    }) { Text("Shoaib to play first") }
+                    TextButton(onClick = {
+                        update(MatchEngine.startRespottedBlack(session, PlayerId.TWO))
+                        showRespottedBlackDialog = false
+                    }) { Text("Naeem to play first") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showRespottedBlackDialog = false }) { Text("Cancel") } })
+    }
+
+    if (showFoulDecision) {
+        val offender = session.state.player(session.state.activePlayer).name
+        val opponent = session.state.player(session.state.activePlayer.other()).name
+        AlertDialog(onDismissRequest = { showFoulDecision = false },
+            title = { Text("Foul: $pendingFoul points") },
+            text = { Text("$opponent receives $pendingFoul points. Who takes the next turn?") },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = {
+                        update(MatchEngine.foul(session, pendingFoul, offenderPlaysAgain = false))
+                        showFoulDecision = false
+                    }) { Text("$opponent plays next") }
+                    TextButton(onClick = {
+                        update(MatchEngine.foul(session, pendingFoul, offenderPlaysAgain = true))
+                        showFoulDecision = false
+                    }) { Text("$offender plays again") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showFoulDecision = false }) { Text("Cancel") } })
     }
 }
 
 @Composable
 private fun ScoreboardScreen(
     session: MatchSession, pointsText: String, onPointsChange: (String) -> Unit,
-    onAdd: (Int) -> Unit, onFoul: (Int) -> Unit, onSwitch: () -> Unit,
-    onUndo: () -> Unit, onEnd: () -> Unit, onNewFrame: () -> Unit
+    onAdd: (Int) -> Unit, onFoul: (Int) -> Unit, onPotBlack: () -> Unit,
+    onSwitch: () -> Unit, onUndo: () -> Unit, onEnd: () -> Unit, onNewFrame: () -> Unit
 ) {
     val state = session.state
     val active = state.player(state.activePlayer)
@@ -136,9 +192,12 @@ private fun ScoreboardScreen(
     val waitingAvatar = avatarResource(state.activePlayer.other(), AvatarResolver.resolve(state, state.activePlayer.other()))
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
+        if (state.respottedBlack) {
+            Text("RESPOTTED BLACK • ${active.name} TO PLAY", color = Gold, fontWeight = FontWeight.Bold)
+        }
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardGreen)) {
             Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("AT THE TABLE", color = Gold, fontWeight = FontWeight.Bold)
+                Text(if (state.respottedBlack) "AT THE BLACK" else "AT THE TABLE", color = Gold, fontWeight = FontWeight.Bold)
                 Image(painterResource(activeAvatar), null, Modifier.size(112.dp))
                 Text(active.name, color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text(active.score.toString(), color = Gold, fontSize = 44.sp, fontWeight = FontWeight.Black)
@@ -154,23 +213,36 @@ private fun ScoreboardScreen(
                 }
             }
         }
-        OutlinedTextField(value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
-            modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${active.name}") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-        Button(onClick = { onAdd(pointsText.toIntOrNull() ?: 0) },
-            enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0,
-            modifier = Modifier.fillMaxWidth()) { Text("ADD POINTS") }
-        Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (4..7).forEach { n -> Button(onClick = { onFoul(n) }, enabled = !state.frameFinished,
-                modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("+$n") } }
+        if (state.respottedBlack) {
+            Button(onClick = onPotBlack, enabled = !state.frameFinished, modifier = Modifier.fillMaxWidth()) {
+                Text("POT BLACK • WIN FRAME")
+            }
+            Button(onClick = { onFoul(4) }, enabled = !state.frameFinished,
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B2929))) {
+                Text("FOUL • LOSE FRAME")
+            }
+        } else {
+            OutlinedTextField(value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${active.name}") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            Button(onClick = { onAdd(pointsText.toIntOrNull() ?: 0) },
+                enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0,
+                modifier = Modifier.fillMaxWidth()) { Text("ADD POINTS") }
+            Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (4..7).forEach { n -> Button(onClick = { onFoul(n) }, enabled = !state.frameFinished,
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("+$n") }
+                }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onSwitch, enabled = !state.frameFinished, modifier = Modifier.weight(1f)) { Text("SWITCH") }
-            OutlinedButton(onClick = onUndo, enabled = session.undo.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("UNDO") }
+            OutlinedButton(onClick = onSwitch, enabled = !state.frameFinished && !state.respottedBlack,
+                modifier = Modifier.weight(1f)) { Text("SWITCH") }
+            OutlinedButton(onClick = onUndo, enabled = session.undo.isNotEmpty(),
+                modifier = Modifier.weight(1f)) { Text("UNDO") }
         }
         if (state.frameFinished) Button(onClick = onNewFrame, modifier = Modifier.fillMaxWidth()) { Text("NEW FRAME") }
-        else OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("END FRAME") }
+        else if (!state.respottedBlack) OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("END FRAME") }
     }
 }
 
