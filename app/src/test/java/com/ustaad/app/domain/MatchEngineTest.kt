@@ -92,7 +92,7 @@ class RivalryStatsTest {
 
     @Test fun weeklyStartsOnMonday() {
         val result = RivalryStats.calculate(
-            listOf(frame(14, PlayerId.ONE), frame(15, PlayerId.TWO), frame(16, PlayerId.ONE)),
+            listOf(frame(13, PlayerId.ONE), frame(15, PlayerId.TWO), frame(16, PlayerId.ONE)),
             RivalryPeriod.WEEKLY, today, zone
         )
         assertEquals(1, result.shoaib)
