@@ -82,6 +82,7 @@ class LocalMatchStore(context: Context) {
         put("frameFinished", state.frameFinished)
         put("frameWinner", state.frameWinner?.name ?: JSONObject.NULL)
         put("matchFinished", state.matchFinished)
+        put("respottedBlack", state.respottedBlack)
         val players = JSONObject()
         PlayerId.values().forEach { id ->
             val p = state.player(id)
@@ -116,7 +117,8 @@ class LocalMatchStore(context: Context) {
             frameNumber = json.getInt("frameNumber"),
             frameFinished = json.getBoolean("frameFinished"),
             frameWinner = winnerName?.let(PlayerId::valueOf),
-            matchFinished = json.getBoolean("matchFinished")
+            matchFinished = json.getBoolean("matchFinished"),
+            respottedBlack = json.optBoolean("respottedBlack", false)
         )
     }
 
