@@ -99,6 +99,21 @@ class RivalryStatsTest {
         assertEquals(1, result.naeem)
     }
 
+    @Test fun monthlyAndYearlyPeriodsIncludeCurrentMonthAndYear() {
+        val result = RivalryStats.calculate(
+            listOf(frame(1, PlayerId.ONE), frame(16, PlayerId.TWO)),
+            RivalryPeriod.MONTHLY, today, zone
+        )
+        assertEquals(1, result.shoaib)
+        assertEquals(1, result.naeem)
+        val yearly = RivalryStats.calculate(
+            listOf(frame(1, PlayerId.ONE), frame(16, PlayerId.TWO)),
+            RivalryPeriod.YEARLY, today, zone
+        )
+        assertEquals(1, yearly.shoaib)
+        assertEquals(1, yearly.naeem)
+    }
+
     @Test fun tiedWinsHaveNoLeader() {
         val result = RivalryStats.calculate(
             listOf(frame(16, PlayerId.ONE), frame(16, PlayerId.TWO)),
