@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -72,6 +74,7 @@ fun UstaadApp(store: LocalMatchStore) {
         archive = MatchArchive(archive.frames + record)
         store.saveArchive(archive)
         session = finished
+        store.saveSession(finished)
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -131,7 +134,7 @@ private fun ScoreboardScreen(
     val waiting = state.player(state.activePlayer.other())
     val activeAvatar = avatarResource(state.activePlayer, AvatarResolver.resolve(state, state.activePlayer))
     val waitingAvatar = avatarResource(state.activePlayer.other(), AvatarResolver.resolve(state, state.activePlayer.other()))
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardGreen)) {
             Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
