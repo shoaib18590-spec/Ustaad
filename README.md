@@ -2,23 +2,33 @@
 
 Native Android snooker match scoring app for Shoaib and Naeem.
 
-> **Work in progress.** This repository currently contains an early Android scaffold, not a finished or verified release. Do not treat the current app as production-ready.
+> **Work in progress.** This repository is an early implementation, not a verified or installable release.
 
-## Product decisions
-- Android native app using Kotlin and Jetpack Compose.
-- Offline-first; no account or cloud backend required for match scoring.
+## Confirmed product decisions
+- Native Android app using Kotlin and Jetpack Compose.
+- Offline-first local match scoring.
 - Fixed players: Shoaib and Naeem.
-- Manual point entry, plus dedicated 4, 5, 6 and 7-point foul buttons.
-- Unlimited frames; no best-of limit.
+- Manual point entry and dedicated 4, 5, 6 and 7-point foul controls.
+- Unlimited frames, with no best-of limit.
 - Four tabs: Scoreboard, The Rivalry, History and Records.
-- The active player's avatar is larger and shown at the table.
-- Original user-supplied Ustaad logo and avatar illustrations must be preserved without redesign.
+- The active player's avatar is shown at the table and larger than the waiting player's avatar.
+- Original user-supplied logo and avatar artwork must be used without redesign.
 
-## Current implementation status
-- Basic scoreboard UI and in-memory scoring engine exist.
-- Manual points, foul awards, switch turn and in-memory undo are present.
-- History, persistent storage, period-based rivalry statistics and complete records are not yet implemented.
-- Android build and device testing have not yet been verified.
+## Implemented in source
+- Compose app shell and four screen entry points.
+- Manual scoring, foul awards, turn switching and in-memory undo.
+- Avatar-state resolution from score, turn and frame result.
+- Completed-frame archive model and SharedPreferences JSON storage.
+- Daily, weekly, monthly and yearly rivalry aggregation.
+- Frame completion rejects tied scores until a tie-resolution rule is implemented.
+- Highest break is tracked separately from the current break for the active frame.
+
+## Not yet complete or verified
+- Original image resources are present in the working project folder but have not yet been committed to this repository.
+- In-progress frame and undo history are not restored after app restart.
+- Respotted-black/tied-frame resolution is not implemented.
+- Android Gradle build, unit tests, emulator/device testing and APK generation have not been run successfully.
+- No GitHub Actions workflow is configured by design.
 
 ## Build configuration
 - Package: `com.ustaad.app`
@@ -28,4 +38,4 @@ Native Android snooker match scoring app for Shoaib and Naeem.
 - Kotlin: 2.0.21
 
 ## Development rule
-Only mark a feature complete after its implementation and relevant tests have been run. GitHub Actions are intentionally not configured yet.
+Do not describe a feature or build as verified until the relevant implementation and tests have actually run. Keep credentials, signing keys and personal information out of this public repository.
