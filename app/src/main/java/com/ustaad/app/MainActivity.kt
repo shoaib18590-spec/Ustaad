@@ -70,13 +70,13 @@ fun UstaadApp(store: LocalMatchStore) {
             val record = FrameRecord(
                 frameNumber = before.frameNumber,
                 completedAtMillis = System.currentTimeMillis(),
-                shoaibScore = before.player(PlayerId.ONE).score,
-                naeemScore = before.player(PlayerId.TWO).score,
+                shoaibScore = next.state.player(PlayerId.ONE).score,
+                naeemScore = next.state.player(PlayerId.TWO).score,
                 winner = winner,
                 events = next.undo.map { it.label },
                 highestBreak = maxOf(
-                    before.player(PlayerId.ONE).highestBreak,
-                    before.player(PlayerId.TWO).highestBreak
+                    next.state.player(PlayerId.ONE).highestBreak,
+                    next.state.player(PlayerId.TWO).highestBreak
                 )
             )
             archive = MatchArchive(archive.frames + record)
