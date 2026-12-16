@@ -29,7 +29,9 @@ object FrameArchiveManager {
                 highestBreak = maxOf(
                     next.player(PlayerId.ONE).highestBreak,
                     next.player(PlayerId.TWO).highestBreak
-                )
+                ),
+                shoaibHighestBreak = next.player(PlayerId.ONE).highestBreak,
+                naeemHighestBreak = next.player(PlayerId.TWO).highestBreak
             ))
         }
         return result
