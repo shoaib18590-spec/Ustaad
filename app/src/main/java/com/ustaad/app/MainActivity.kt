@@ -404,15 +404,15 @@ private fun RecordRow(label: String, value: String) {
 
 private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
     PlayerId.ONE -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.shoaib_active
-        AvatarState.SEATED -> R.drawable.shoaib_seated
-        AvatarState.CRYING -> R.drawable.shoaib_crying
-        AvatarState.GRINNING -> R.drawable.shoaib_grinning
+        AvatarState.ACTIVE -> R.drawable.shoaib_active_blend
+        AvatarState.SEATED -> R.drawable.shoaib_seated_blend
+        AvatarState.CRYING -> R.drawable.shoaib_crying_blend
+        AvatarState.GRINNING -> R.drawable.shoaib_grinning_blend
     }
     PlayerId.TWO -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.naeem_active
-        AvatarState.SEATED -> R.drawable.naeem_seated
-        AvatarState.CRYING -> R.drawable.naeem_crying
-        AvatarState.GRINNING -> R.drawable.naeem_grinning
+        AvatarState.ACTIVE -> R.drawable.naeem_active_blend
+        AvatarState.SEATED -> R.drawable.naeem_seated_blend
+        AvatarState.CRYING -> R.drawable.naeem_crying_blend
+        AvatarState.GRINNING -> R.drawable.naeem_grinning_blend
     }
 }
