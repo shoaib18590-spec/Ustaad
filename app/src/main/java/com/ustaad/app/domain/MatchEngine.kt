@@ -29,6 +29,19 @@ object MatchEngine {
         return save(session, s.copy(players = updated), "Added $points points to ${p.name}")
     }
 
+    /** Records a completed visit and automatically passes play to the opponent. */
+    fun addVisitPoints(session: MatchSession, points: Int): MatchSession {
+        val s = session.state
+        if (s.frameFinished || s.matchFinished || s.respottedBlack || points <= 0) return session
+        val scorerId = s.activePlayer
+        val players = s.players.toMutableMap()
+        val scorer = players.getValue(scorerId)
+        val completedBreak = scorer.currentBreak + points
+        players[scorerId] = scorer.copy(score = scorer.score + points, currentBreak = 0, highestBreak = maxOf(scorer.highestBreak, completedBreak))
+        val next = s.copy(players = players, activePlayer = scorerId.other())
+        return save(session, next, scorer.name + " scored " + points + " points; " + next.player(next.activePlayer).name + " to play")
+    }
+
     /** Opponent may take the visit or require the player who fouled to play again. */
     fun foul(session: MatchSession, value: Int, offenderPlaysAgain: Boolean = false): MatchSession {
         val s = session.state
