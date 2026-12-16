@@ -40,7 +40,7 @@ class LocalMatchStoreTest {
     }
 
     @Test fun archiveRoundTripPreservesCompletedFrameDetails() {
-        val context = org.robolectric.RuntimeEnvironment.getApplication<Application>()
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
         val store = LocalMatchStore(context)
         val archive = MatchArchive(listOf(FrameRecord(
