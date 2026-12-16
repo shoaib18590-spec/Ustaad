@@ -189,32 +189,34 @@ private fun ScoreboardScreen(
     onSwitch: () -> Unit, onUndo: () -> Unit, onEnd: () -> Unit, onNewFrame: () -> Unit
 ) {
     val state = session.state
-    val active = state.player(state.activePlayer)
-    val waiting = state.player(state.activePlayer.other())
-    val activeAvatar = avatarResource(state.activePlayer, AvatarResolver.resolve(state, state.activePlayer))
-    val waitingAvatar = avatarResource(state.activePlayer.other(), AvatarResolver.resolve(state, state.activePlayer.other()))
+    val leftId = state.frameBreaker
+    val rightId = leftId.other()
+    val leftPlayer = state.player(leftId)
+    val rightPlayer = state.player(rightId)
+    val leftAvatar = avatarResource(leftId, AvatarResolver.resolve(state, leftId))
+    val rightAvatar = avatarResource(rightId, AvatarResolver.resolve(state, rightId))
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
         if (state.respottedBlack) {
-            Text("RESPOTTED BLACK • ${active.name} TO PLAY", color = Gold, fontWeight = FontWeight.Bold)
+            Text("RESPOTTED BLACK • ${state.player(state.activePlayer).name} TO PLAY", color = Gold, fontWeight = FontWeight.Bold)
         }
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardGreen)) {
-            Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (state.respottedBlack) "AT THE BLACK" else "AT THE TABLE", color = Gold, fontWeight = FontWeight.Bold)
-                Image(painterResource(activeAvatar), null, Modifier.size(112.dp))
-                Text(active.name, color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(active.score.toString(), color = Gold, fontSize = 44.sp, fontWeight = FontWeight.Black)
-                Text("CURRENT BREAK  ${active.currentBreak}     FRAMES  ${active.framesWon}", color = Cream)
-            }
-        }
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3828))) {
-            Row(Modifier.padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(waitingAvatar), null, Modifier.size(58.dp))
-                Column(Modifier.padding(start = 10.dp)) {
-                    Text("${waiting.name} • WAITING", color = Cream, fontWeight = FontWeight.Bold)
-                    Text("Score ${waiting.score}  |  Frames ${waiting.framesWon}", color = Gold)
-                }
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayerScorePanel(
+                player = leftPlayer,
+                avatar = leftAvatar,
+                isActive = state.activePlayer == leftId,
+                isBreaker = true,
+                respottedBlack = state.respottedBlack,
+                modifier = Modifier.weight(1f)
+            )
+            PlayerScorePanel(
+                player = rightPlayer,
+                avatar = rightAvatar,
+                isActive = state.activePlayer == rightId,
+                isBreaker = false,
+                respottedBlack = state.respottedBlack,
+                modifier = Modifier.weight(1f)
+            )
         }
         if (state.respottedBlack) {
             Button(onClick = onPotBlack, enabled = !state.frameFinished, modifier = Modifier.fillMaxWidth()) {
@@ -246,6 +248,62 @@ private fun ScoreboardScreen(
         }
         if (state.frameFinished) Button(onClick = onNewFrame, modifier = Modifier.fillMaxWidth()) { Text("NEW FRAME") }
         else if (!state.respottedBlack) OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("END FRAME") }
+    }
+}
+
+@Composable
+private fun PlayerScorePanel(
+    player: Player,
+    avatar: Int,
+    isActive: Boolean,
+    isBreaker: Boolean,
+    respottedBlack: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive) CardGreen else Color(0xFF0D3828)
+        )
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                when {
+                    isActive && respottedBlack -> "AT BLACK"
+                    isActive -> "AT TABLE"
+                    isBreaker -> "BREAK"
+                    else -> "WAITING"
+                },
+                color = Gold,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Image(
+                painterResource(avatar),
+                null,
+                Modifier.size(if (isActive) 96.dp else 66.dp)
+            )
+            Text(
+                player.name,
+                color = Cream,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Text(
+                player.score.toString(),
+                color = Gold,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Black
+            )
+            Text("Break ${player.currentBreak}", color = Cream, fontSize = 11.sp)
+            Text("Frames ${player.framesWon}", color = Muted, fontSize = 11.sp)
+        }
     }
 }
 
