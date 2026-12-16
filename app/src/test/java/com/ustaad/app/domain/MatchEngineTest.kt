@@ -71,6 +71,15 @@ class MatchEngineTest {
         assertEquals(1, finished.player(PlayerId.TWO).framesWon)
     }
 
+    @Test fun frameEventHistoryResetsForEachNewFrame() {
+        val firstFrame = MatchEngine.addManualPoints(session(), 18)
+        val finished = MatchEngine.finishFrame(firstFrame, PlayerId.ONE)
+        val nextFrame = MatchEngine.newFrame(finished)
+        assertEquals(emptyList<String>(), nextFrame.state.frameEvents)
+        val secondFrame = MatchEngine.addManualPoints(nextFrame, 7)
+        assertEquals(listOf("Added 7 points to Shoaib"), secondFrame.state.frameEvents)
+    }
+
     @Test fun undoRestoresPreviousState() {
         val original = session()
         val changed = MatchEngine.addManualPoints(original, 15)
