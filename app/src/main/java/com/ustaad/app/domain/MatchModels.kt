@@ -20,7 +20,8 @@ data class MatchState(
     val frameNumber: Int = 1,
     val frameFinished: Boolean = false,
     val frameWinner: PlayerId? = null,
-    val matchFinished: Boolean = false
+    val matchFinished: Boolean = false,
+    val respottedBlack: Boolean = false
 ) {
     fun player(id: PlayerId) = players.getValue(id)
 }
