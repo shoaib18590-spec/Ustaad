@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -311,7 +310,7 @@ private fun PlayerScorePanel(
 @Composable
 private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod: (RivalryPeriod) -> Unit) {
     val wins = RivalryStats.calculate(archive.frames, period)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("THE RIVALRY", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             RivalryPeriod.values().forEachIndexed { i, p ->
@@ -339,10 +338,11 @@ private fun RivalryPlayer(name: String, wins: Int, leader: Boolean) {
 
 @Composable
 private fun HistoryScreen(archive: MatchArchive) {
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxSize()) {
         Text("HISTORY", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        if (archive.frames.isEmpty()) Text("Completed frames will appear here.", color = Muted)
-        LazyColumn {
+        if (archive.frames.isEmpty()) {
+            Text("Completed frames will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+        } else LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(archive.frames.reversed()) { frame ->
                 val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
                     .format(DateTimeFormatter.ofPattern("dd MMM yyyy • HH:mm"))
@@ -362,7 +362,7 @@ private fun HistoryScreen(archive: MatchArchive) {
 
 @Composable
 private fun RecordsScreen(archive: MatchArchive) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("RECORDS", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         RecordRow("Frames played", archive.totalFrames.toString())
         RecordRow("Shoaib frames won", archive.shoaibWins.toString())
