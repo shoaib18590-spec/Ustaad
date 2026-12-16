@@ -34,20 +34,22 @@
 - The archive lifecycle correction has been extracted into a pure `FrameArchiveManager` so archive retention and undo behavior can be unit-tested directly.
 - Added regression tests for keeping completed frames when starting a new frame, removing a frame only when undoing its completion, and avoiding duplicate records when undoing a new frame.
 - Added Robolectric round-trip tests for persisted frame breaker, respotted-black state, frame event history, undo snapshots and completed-frame archive details.
-- These new tests and the latest source changes have not yet been run in GitHub Actions.
+- The new archive and persistence regression tests passed in GitHub Actions run #32.
 
 ## Verification status
 
-- GitHub Actions run `49914406490` passed on commit `bf54e3a9c4cb0db75123d9f0387b4533e5ea00ec`. Unit-test task, Android debug build, APK upload and final workflow report all succeeded.
-- That successful run predates the archive lifecycle correction.
+- GitHub Actions run `49925441648` (#32) passed on commit `286853223a1f3a0e9f0ae25f65aea12a36d0ef47`. Unit-test task, Android debug build, APK upload and final workflow report all succeeded.
+- APK artifact: 9.72 MB, SHA-256 `1e92ab7544b6a428c037fc2cd8604e589609a67eec4eaa307c02101ac5fa0839`, expires 30 December 2026.
 - No emulator, instrumentation, or Samsung-device test has been completed.
 - Persistence and recovery have not yet been runtime-tested on a physical device.
 - No signed release APK has been produced.
-- Workflow trigger is temporarily manual-only while review is underway. Do not run it until the review is complete.
+- Follow-up UI polish makes Rivalry and Records scroll on short displays and gives History a bounded scroll list. These changes are awaiting the next verification run.
+- Android automatic backup is disabled so match data remains local to the device.
+- Workflow is currently enabled for pushes to `main` and manual dispatch while final review continues.
 
 ## Next review priorities
 
-1. Review the new archive and persistence regression tests, then run one controlled CI verification.
-2. Review the scoreboard and History/Records layouts on a small Android screen.
-3. Inspect original image resources and launcher icon behavior on device.
-4. Complete a physical-device install and interaction test. No emulator or Samsung-device test has been completed yet.
+1. Verify the latest small-screen layout and local-data changes in CI.
+2. Inspect original image resources and launcher icon behavior on device.
+3. Complete a physical-device install and interaction test, including match recovery after force-close. No emulator or Samsung-device test has been completed yet.
+4. Produce a signed release build only after device testing and release checks.
