@@ -76,8 +76,20 @@ class MatchEngineTest {
         val finished = MatchEngine.finishFrame(firstFrame, PlayerId.ONE)
         val nextFrame = MatchEngine.newFrame(finished)
         assertEquals(emptyList<String>(), nextFrame.state.frameEvents)
+        assertEquals(PlayerId.TWO, nextFrame.state.frameBreaker)
+        assertEquals(PlayerId.TWO, nextFrame.state.activePlayer)
         val secondFrame = MatchEngine.addManualPoints(nextFrame, 7)
-        assertEquals(listOf("Added 7 points to Shoaib"), secondFrame.state.frameEvents)
+        assertEquals(listOf("Added 7 points to Naeem"), secondFrame.state.frameEvents)
+    }
+
+    @Test fun nextFrameBreakerAlternatesEvenWhenPreviousBreakerWinsAfterOpponentTakesTurn() {
+        val openingBreak = MatchEngine.addManualPoints(session(), 20)
+        val opponentVisit = MatchEngine.addManualPoints(MatchEngine.switchTurn(openingBreak), 10)
+        val finished = MatchEngine.finishFrame(opponentVisit, PlayerId.ONE)
+        val nextFrame = MatchEngine.newFrame(finished)
+        assertEquals(PlayerId.ONE, finished.state.frameWinner)
+        assertEquals(PlayerId.TWO, nextFrame.state.frameBreaker)
+        assertEquals(PlayerId.TWO, nextFrame.state.activePlayer)
     }
 
     @Test fun undoRestoresPreviousState() {
