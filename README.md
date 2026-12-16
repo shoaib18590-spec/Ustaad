@@ -2,7 +2,7 @@
 
 Native Android snooker scoring and rivalry tracker for Shoaib and Naeem.
 
-> **Development status:** Core scoring, frame rotation, local persistence, history, rivalry and records are implemented. A GitHub Actions run successfully built the debug APK and passed the JVM unit-test task on commit `bf54e3a9c4cb0db75123d9f0387b4533e5ea00ec`. The subsequent archive-retention correction is committed separately and has not yet been verified. No real-device or emulator test has been completed.
+> **Development status:** The latest GitHub Actions verification (run #32, commit `286853223a1f3a0e9f0ae25f65aea12a36d0ef47`) passed the JVM unit-test task, Android debug APK assembly, artifact upload and final verification step. The archive-retention and persistence regression tests are included in this successful run. This is a verified debug build, not yet a signed release or a physical-device-tested app.
 
 ## Confirmed product decisions
 
@@ -35,11 +35,12 @@ Native Android snooker scoring and rivalry tracker for Shoaib and Naeem.
 
 - GitHub Actions run `49914406490` completed successfully on commit `bf54e3a9c4cb0db75123d9f0387b4533e5ea00ec`: unit-test task, Android debug APK assembly and artifact upload all passed.
 - The APK artifact from that run is retained in GitHub Actions until 30 December 2026.
-- The archive-retention correction committed after that run is not yet verified.
+- The archive-retention and persistence regression tests passed in run #32.
 - No emulator, instrumentation, or Samsung-device interaction test has been completed.
+- Follow-up UI polish for shorter displays and the local-only backup setting are awaiting a fresh verification run.
 - Local persistence and recovery have not yet been exercised on a real device.
 - No signed release APK has been produced.
-- The verification workflow is temporarily set to manual dispatch only while the repository is reviewed. Do not start another run until the review is complete.
+- The verification workflow currently runs on pushes to `main` and manual dispatch while final review continues.
 
 ## Build configuration
 
