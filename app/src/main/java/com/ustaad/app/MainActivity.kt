@@ -118,7 +118,8 @@ fun UstaadApp(store: LocalMatchStore) {
             title = { Text("End frame?") },
             text = { Text("The player with the higher score will be recorded as the winner. Tied frames cannot be ended yet.") },
             confirmButton = {
-                TextButton(onClick = { finishFrame(); showEndFrame = false }) { Text("Confirm") }
+                val tied = state.player(PlayerId.ONE).score == state.player(PlayerId.TWO).score
+                TextButton(enabled = !tied, onClick = { finishFrame(); showEndFrame = false }) { Text("Confirm") }
             },
             dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
     }
