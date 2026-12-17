@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -47,8 +46,6 @@ private val Gold = Color(0xFFE5BD68)
 private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
-@Composable
-private fun rememberBaizeTexture() = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.baize_texture)
 private enum class AppTab(val label: String) {
     SCOREBOARD("Scoreboard"), RIVALRY("The Rivalry"), HISTORY("History"), RECORDS("Records")
 }
@@ -129,8 +126,6 @@ fun UstaadApp(store: LocalMatchStore) {
         }
     }
 
-    val baizeTexture = rememberBaizeTexture()
-
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
@@ -139,21 +134,35 @@ fun UstaadApp(store: LocalMatchStore) {
             Modifier.fillMaxSize()
                 .drawBehind {
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
-                    // Draw the supplied cloth bitmap directly. This avoids creating an
-                    // ImageShader during the first frame, which can fail on some devices.
-                    drawImage(
-                        image = baizeTexture,
-                        dstSize = androidx.compose.ui.unit.IntSize(
-                            size.width.toInt().coerceAtLeast(1),
-                            size.height.toInt().coerceAtLeast(1)
-                        ),
-                        alpha = 0.34f
-                    )
-                    drawRect(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(Color(0x66002A18), Color(0x33001B12), Color(0x9900140D))
-                        )
-                    )
+                    // Fine woven baize grain: staggered horizontal and cross-grain fibres.
+                    val fibreLight = Color(0xFF8BB39A)
+                    val fibreDark = Color(0xFF00170F)
+                    val rowStep = 3.2.dp.toPx()
+                    val colStep = 4.1.dp.toPx()
+                    var row = 0
+                    var y = 0f
+                    while (y < size.height) {
+                        var x = if (row % 2 == 0) 0f else colStep * .5f
+                        while (x < size.width) {
+                            val grain = if ((row * 17 + x.toInt() * 7) % 5 < 2) fibreLight else fibreDark
+                            drawLine(grain.copy(alpha = if (grain == fibreLight) .055f else .075f),
+                                Offset(x, y), Offset(x + colStep * .72f, y + rowStep * .22f), .55f)
+                            if ((row + x.toInt()) % 3 == 0) {
+                                drawLine(fibreLight.copy(alpha = .025f), Offset(x + 1f, y - .7f),
+                                    Offset(x + 1f, y + rowStep * .65f), .45f)
+                            }
+                            x += colStep
+                        }
+                        row++
+                        y += rowStep
+                    }
+                    val seed = kotlin.random.Random(8173)
+                    repeat(420) {
+                        val x = seed.nextFloat() * size.width
+                        val y = seed.nextFloat() * size.height
+                        val shade = if (seed.nextBoolean()) fibreLight else fibreDark
+                        drawLine(shade.copy(alpha = .035f), Offset(x, y), Offset(x + 3.dp.toPx(), y + .4f), .6f)
+                    }
                 }
                 .shadow(12.dp, RoundedCornerShape(18.dp))
                 .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
