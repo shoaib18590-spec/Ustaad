@@ -686,15 +686,6 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
     }
 }
 
-@Composable
-private fun RecordRow(label: String, value: String) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardGreen)) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Cream); Text(value, color = Gold, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
 private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
     PlayerId.ONE -> when (state) {
         AvatarState.ACTIVE -> R.drawable.shoaib_active_blend
@@ -841,20 +832,5 @@ private fun NeonActionButton(
                 maxLines = 1
             )
         }
-    }
-}
-
-@Composable
-private fun SnookerTableArtwork(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val x=12.dp.toPx(); val y=10.dp.toPx(); val w=size.width-24.dp.toPx(); val h=size.height-20.dp.toPx()
-        drawRoundRect(Color(0xFF5B321C), size=size, cornerRadius=androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
-        drawRoundRect(Color(0xFFB58A4D), topLeft=Offset(5.dp.toPx(),5.dp.toPx()), size=androidx.compose.ui.geometry.Size(size.width-10.dp.toPx(),size.height-10.dp.toPx()), cornerRadius=androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()))
-        drawRoundRect(Color(0xFF075A36), topLeft=Offset(x,y), size=androidx.compose.ui.geometry.Size(w,h), cornerRadius=androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
-        listOf(Offset(x,y),Offset(size.width/2,y),Offset(x+w,y),Offset(x,y+h),Offset(size.width/2,y+h),Offset(x+w,y+h)).forEach { drawCircle(Color(0xFF06150F),5.dp.toPx(),it) }
-        drawLine(Color.White.copy(alpha=.3f),Offset(size.width/2,y+8.dp.toPx()),Offset(size.width/2,y+h-8.dp.toPx()),1.dp.toPx())
-        drawCircle(Color(0xFFE9E2C7),4.dp.toPx(),Offset(size.width*.3f,size.height*.52f))
-        drawCircle(Color(0xFFDE3036),4.dp.toPx(),Offset(size.width*.63f,size.height*.42f))
-        drawCircle(Color(0xFFF4C84B),4.dp.toPx(),Offset(size.width*.72f,size.height*.62f))
     }
 }
