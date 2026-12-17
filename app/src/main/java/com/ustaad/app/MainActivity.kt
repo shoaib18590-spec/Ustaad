@@ -602,7 +602,6 @@ private fun RecordsScreen(archive: MatchArchive) {
             RecordDisplayCompact("SHOAIB", "HIGHEST BREAK", (archive.frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0).toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "HIGHEST BREAK", (archive.frames.maxOfOrNull { it.naeemHighestBreak } ?: 0).toString(), Color(0xFFFF555D), Modifier.weight(1f))
         }
-        SnookerTableArtwork(Modifier.fillMaxWidth().height(120.dp))
     }
 }
 
@@ -615,44 +614,53 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
     ) {
         Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF19563A), Color(0xFF052519)))).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (label == "FRAMES PLAYED") {
-                Box(Modifier.width(190.dp).height(54.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(220.dp).height(72.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val gold = Color(0xFFE7C16F)
-                        val lightGold = Color(0xFFFFE6A0)
-                        val darkGold = Color(0xFF9A6827)
+                        val lightGold = Color(0xFFFFE9AD)
+                        val shadowGold = Color(0xFF9A6827)
                         val w = size.width
                         val h = size.height
-                        val stemWidth = 1.5.dp.toPx()
-                        val leafLength = 10.dp.toPx()
-                        val leafWidth = 4.2.dp.toPx()
+                        val stemWidth = 1.8.dp.toPx()
+                        val leafLength = 11.dp.toPx()
+                        val leafWidth = 5.dp.toPx()
                         for (side in 0..1) {
-                            val stem = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(w*.50f,h*.91f)
-                                if (side == 0) cubicTo(w*.08f,h*.73f,w*.08f,h*.23f,w*.40f,h*.09f)
-                                else cubicTo(w*.92f,h*.73f,w*.92f,h*.23f,w*.60f,h*.09f)
+                            val branch = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(w*.50f,h*.94f)
+                                if (side == 0) cubicTo(w*.06f,h*.78f,w*.08f,h*.18f,w*.39f,h*.08f)
+                                else cubicTo(w*.94f,h*.78f,w*.92f,h*.18f,w*.61f,h*.08f)
                             }
-                            drawPath(stem,darkGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
-                            for (n in 0..7) {
-                                val t = n/7f
-                                val x = if (side == 0) w*(.47f-.30f*t+.10f*t*t) else w*(.53f+.30f*t-.10f*t*t)
-                                val y = h*(.84f-.72f*t)
-                                val outward = if (side == 0) -1f else 1f
-                                for (pair in 0..1) {
-                                    val cx = x + outward*leafLength*.30f
-                                    val cy = y + (if(pair==0) -leafLength*.25f else leafLength*.25f)
-                                    val angle = (if(pair==0) -48f else 48f) + (if(side==0) -12f else 12f)
-                                    rotate(angle,pivot=Offset(cx,cy)) {
-                                        drawOval(if((n+pair)%2==0) gold else lightGold,
-                                            Offset(cx-leafLength/2,cy-leafWidth/2),
-                                            androidx.compose.ui.geometry.Size(leafLength,leafWidth))
-                                        drawLine(darkGold,Offset(cx-leafLength*.30f,cy),
-                                            Offset(cx+leafLength*.30f,cy),.55.dp.toPx())
-                                    }
+                            drawPath(branch,shadowGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
+                            for (n in 0..9) {
+                                val t = .08f + n*.092f
+                                val u = 1f-t
+                                val p0 = Offset(w*.50f,h*.94f)
+                                val p1 = Offset(w*(if(side==0) .06f else .94f),h*.78f)
+                                val p2 = Offset(w*(if(side==0) .08f else .92f),h*.18f)
+                                val p3 = Offset(w*(if(side==0) .39f else .61f),h*.08f)
+                                val x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
+                                val y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
+                                val tangentX = 3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x)
+                                val tangentY = 3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y)
+                                val tangentAngle = Math.toDegrees(kotlin.math.atan2(tangentY.toDouble(),tangentX.toDouble())).toFloat()
+                                val outwardAngle = tangentAngle + if(side==0) -90f else 90f
+                                val leafCenter = Offset(x,y)
+                                rotate(outwardAngle,pivot=leafCenter) {
+                                    drawOval(gold,Offset(x-leafLength*.50f,y-leafWidth*.50f),
+                                        androidx.compose.ui.geometry.Size(leafLength,leafWidth))
+                                    drawLine(shadowGold,Offset(x-leafLength*.30f,y),
+                                        Offset(x+leafLength*.30f,y),.65.dp.toPx())
+                                }
+                                val oppositeCenter = Offset(x + (if(side==0) 1f else -1f)*2.dp.toPx(),y+2.dp.toPx())
+                                rotate(outwardAngle + if(n%2==0) 28f else -28f,pivot=oppositeCenter) {
+                                    drawOval(if(n%2==0) lightGold else gold,
+                                        Offset(oppositeCenter.x-leafLength*.42f,oppositeCenter.y-leafWidth*.50f),
+                                        androidx.compose.ui.geometry.Size(leafLength*.84f,leafWidth))
                                 }
                             }
                         }
                     }
-                    Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
+                    Text("♛"                    Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
                 }
             } else Text(icon, color = accent, fontSize = 26.sp)
             Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
