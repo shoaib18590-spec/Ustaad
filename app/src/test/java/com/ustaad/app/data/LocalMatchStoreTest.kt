@@ -98,7 +98,7 @@ class LocalMatchStoreTest {
         val withDemo = """[{"frame":1,"completedAt":1000,"shoaibScore":42,"naeemScore":18,"winner":"ONE","highestBreak":42,"shoaibHighestBreak":42,"naeemHighestBreak":0,"events":["Frame finished"]},{"frame":2,"completedAt":2000,"shoaibScore":90,"naeemScore":38,"winner":"ONE","highestBreak":90,"shoaibHighestBreak":90,"naeemHighestBreak":0,"events":["SAMPLE TEST DATA • DEMO FRAME","Foul: 4 points"]}]"""
         prefs.edit()
             .putString("completed_frames_v1", withDemo)
-            .putString("completed_frames_backup_v1", "trial archive backup")
+            .putString("completed_frames_backup_v1", withDemo)
             .commit()
 
         val expected = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
