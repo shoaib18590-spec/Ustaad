@@ -70,7 +70,7 @@ class LocalMatchStoreTest {
         )))
         store.saveArchive(original)
         store.saveArchive(newer)
-        prefs.edit().putString("completed_frames_v1", "{corrupt").commit()
+        prefs.edit().putString("completed_frames_v1", "trial archive").commit()
 
         assertEquals(original, store.loadArchive())
     }
@@ -84,7 +84,7 @@ class LocalMatchStoreTest {
         val newer = MatchEngine.addManualPoints(original, 23)
         store.saveSession(original)
         store.saveSession(newer)
-        prefs.edit().putString("active_session_v1", "{corrupt").commit()
+        prefs.edit().putString("active_session_v1", "trial session").commit()
 
         assertEquals(original, store.loadSession())
     }
@@ -98,7 +98,7 @@ class LocalMatchStoreTest {
         val withDemo = """[{"frame":1,"completedAt":1000,"shoaibScore":42,"naeemScore":18,"winner":"ONE","highestBreak":42,"shoaibHighestBreak":42,"naeemHighestBreak":0,"events":["Frame finished"]},{"frame":2,"completedAt":2000,"shoaibScore":90,"naeemScore":38,"winner":"ONE","highestBreak":90,"shoaibHighestBreak":90,"naeemHighestBreak":0,"events":["SAMPLE TEST DATA • DEMO FRAME","Foul: 4 points"]}]"""
         prefs.edit()
             .putString("completed_frames_v1", withDemo)
-            .putString("completed_frames_backup_v1", withDemo)
+            .putString("completed_frames_backup_v1", "trial archive backup")
             .commit()
 
         val expected = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
@@ -117,7 +117,7 @@ class LocalMatchStoreTest {
             .putString("completed_frames_v1", "[{\\"trial\\":true}]")
             .putString("completed_frames_backup_v1", "[{\\"trial\\":true}]")
             .putString("active_session_v1", "{\\"trial\\":true}")
-            .putString("active_session_backup_v1", "{\\"trial\\":true}")
+            .putString("active_session_backup_v1", "trial session backup")
             .commit()
 
         store.resetTrialDataOnce()
