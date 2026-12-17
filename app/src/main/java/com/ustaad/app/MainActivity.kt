@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
@@ -352,7 +354,7 @@ private fun PlayerScorePanel(
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Black
             )
-            Text("Break ${player.currentBreak}", color = Cream, fontSize = 11.sp)
+            Text("Highest break ${player.highestBreak}", color = Cream, fontSize = 11.sp)
             Text("Frames ${player.framesWon}", color = Muted, fontSize = 11.sp)
         }
     }
@@ -363,6 +365,8 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
     val wins = RivalryStats.calculate(archive.frames, period)
     val chart = archiveChart(archive.frames, period)
     val yearly = archiveChart(archive.frames, RivalryPeriod.YEARLY)
+    var selectedBucket by remember(period) { mutableIntStateOf(-1) }
+    var selectedMonth by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("THE RIVALRY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -379,7 +383,12 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
         }
         NeonPanel("FRAMES WON • " + period.name) {
             Text("FROM SAVED MATCH HISTORY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            RivalryBarChart(chart.first, chart.second, chart.third)
+            RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
+            if (selectedBucket in chart.third.indices) {
+                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]} frames  |  Naeem ${chart.second[selectedBucket]} frames", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Text("Tap any bar to see both players’ frame wins for that period.", color = Muted, fontSize = 10.sp)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
                 LegendDot(Color(0xFFFF4A50), "Naeem")
@@ -388,8 +397,12 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
             }
         }
         NeonPanel("YEARLY FORM • MONTH BY MONTH") {
-            RivalryLineChart(yearly.first, yearly.second)
-            Text("Each point shows completed frame wins in that month.", color = Muted, fontSize = 10.sp)
+            RivalryLineChart(yearly.first, yearly.second) { selectedMonth = it }
+            if (selectedMonth in yearly.third.indices) {
+                Text("${yearly.third[selectedMonth]}  •  Shoaib ${yearly.first[selectedMonth]} frames  |  Naeem ${yearly.second[selectedMonth]} frames", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Text("Tap a monthly point to compare frame wins.", color = Muted, fontSize = 10.sp)
+            }
         }
     }
 }
@@ -595,9 +608,9 @@ private fun LegendDot(color: Color, label: String) {
 }
 
 @Composable
-private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<String>) {
+private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<String>, onBucketSelected: (Int) -> Unit) {
     val maxValue = (shoaib + naeem).maxOrNull()?.coerceAtLeast(1) ?: 1
-    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(160.dp).pointerInput(labels) {\n        detectTapGestures { tap ->\n            val index = (tap.x / (size.width / labels.size.coerceAtLeast(1))).toInt().coerceIn(labels.indices)\n            onBucketSelected(index)\n        }\n    }) {
         val groupWidth = size.width / labels.size.coerceAtLeast(1)
         val barWidth = (groupWidth * .25f).coerceAtMost(18.dp.toPx())
         val baseline = size.height - 22.dp.toPx()
@@ -616,9 +629,9 @@ private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<St
 }
 
 @Composable
-private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>) {
+private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>, onMonthSelected: (Int) -> Unit) {
     val maxValue = (shoaib + naeem).maxOrNull()?.coerceAtLeast(1) ?: 1
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(130.dp).pointerInput(shoaib, naeem) {\n        detectTapGestures { tap ->\n            val index = ((tap.x / size.width) * 12).toInt().coerceIn(0, 11)\n            onMonthSelected(index)\n        }\n    }) {
         val left = 8.dp.toPx()
         val right = size.width - 8.dp.toPx()
         val top = 8.dp.toPx()
