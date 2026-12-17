@@ -566,10 +566,9 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 }
                                 HorizontalDivider(color = Gold.copy(alpha=.25f))
                                 Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                frame.events.filterNot { it.startsWith("SAMPLE TEST DATA") }.forEach { event ->
+                                frame.events.forEach { event ->
                                     Text("•  " + event, color = Muted, fontSize = 10.sp)
                                 }
-                                if (frame.events.any { it.startsWith("SAMPLE TEST DATA") }) Text("DEMO FRAME • SAMPLE DATA", color = Gold.copy(alpha=.7f), fontSize = 8.sp)
                             }
                         }
                     }
