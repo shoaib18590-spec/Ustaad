@@ -10,27 +10,39 @@ class LocalMatchStore(context: Context) {
     private val prefs = context.getSharedPreferences("ustaad_local_match", Context.MODE_PRIVATE)
 
     fun loadArchive(): MatchArchive {
-        val raw = prefs.getString(KEY_ARCHIVE, null) ?: return MatchArchive()
-        return runCatching {
-            val array = JSONArray(raw)
-            val records = (0 until array.length()).map { i ->
-                val item = array.getJSONObject(i)
-                FrameRecord(
-                    frameNumber = item.getInt("frame"),
-                    completedAtMillis = item.getLong("completedAt"),
-                    shoaibScore = item.getInt("shoaibScore"),
-                    naeemScore = item.getInt("naeemScore"),
-                    winner = PlayerId.valueOf(item.getString("winner")),
-                    events = item.getJSONArray("events").let { a ->
-                        (0 until a.length()).map(a::getString)
-                    },
-                    highestBreak = item.optInt("highestBreak", 0),
-                    shoaibHighestBreak = item.optInt("shoaibHighestBreak", 0),
-                    naeemHighestBreak = item.optInt("naeemHighestBreak", 0)
-                )
-            }
-            MatchArchive(records)
-        }.getOrDefault(MatchArchive())
+        val primary = prefs.getString(KEY_ARCHIVE, null)
+        val parsedPrimary = primary?.let { runCatching { decodeArchive(it) } }
+        if (parsedPrimary?.isSuccess == true) return parsedPrimary.getOrThrow()
+
+        // Recover the last known-good archive rather than silently presenting an empty history.
+        val backup = prefs.getString(KEY_ARCHIVE_BACKUP, null)
+        val recovered = backup?.let { runCatching { decodeArchive(it) } }
+        if (recovered?.isSuccess == true) {
+            prefs.edit().putString(KEY_ARCHIVE, backup).apply()
+            return recovered.getOrThrow()
+        }
+        return MatchArchive()
+    }
+
+    private fun decodeArchive(raw: String): MatchArchive {
+        val array = JSONArray(raw)
+        val records = (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            FrameRecord(
+                frameNumber = item.getInt("frame"),
+                completedAtMillis = item.getLong("completedAt"),
+                shoaibScore = item.getInt("shoaibScore"),
+                naeemScore = item.getInt("naeemScore"),
+                winner = PlayerId.valueOf(item.getString("winner")),
+                events = item.getJSONArray("events").let { a ->
+                    (0 until a.length()).map(a::getString)
+                },
+                highestBreak = item.optInt("highestBreak", 0),
+                shoaibHighestBreak = item.optInt("shoaibHighestBreak", 0),
+                naeemHighestBreak = item.optInt("naeemHighestBreak", 0)
+            )
+        }
+        return MatchArchive(records)
     }
 
     fun saveArchive(archive: MatchArchive) {
@@ -48,21 +60,35 @@ class LocalMatchStore(context: Context) {
                 put("events", JSONArray(frame.events))
             })
         }
-        prefs.edit().putString(KEY_ARCHIVE, array.toString()).apply()
+        val editor = prefs.edit()
+        prefs.getString(KEY_ARCHIVE, null)?.let { editor.putString(KEY_ARCHIVE_BACKUP, it) }
+        editor.putString(KEY_ARCHIVE, array.toString()).apply()
     }
 
     fun loadSession(): MatchSession {
-        val raw = prefs.getString(KEY_SESSION, null) ?: return newSession()
-        return runCatching {
-            val root = JSONObject(raw)
-            val state = readState(root.getJSONObject("state"))
-            val undoJson = root.getJSONArray("undo")
-            val undo = (0 until undoJson.length()).map { i ->
-                val event = undoJson.getJSONObject(i)
-                MatchEvent(event.getString("label"), readState(event.getJSONObject("before")))
-            }
-            MatchSession(state, undo)
-        }.getOrElse { newSession() }
+        val primary = prefs.getString(KEY_SESSION, null)
+        val parsedPrimary = primary?.let { runCatching { decodeSession(it) } }
+        if (parsedPrimary?.isSuccess == true) return parsedPrimary.getOrThrow()
+
+        // Restore the last known-good active match if the newest preference is unreadable.
+        val backup = prefs.getString(KEY_SESSION_BACKUP, null)
+        val recovered = backup?.let { runCatching { decodeSession(it) } }
+        if (recovered?.isSuccess == true) {
+            prefs.edit().putString(KEY_SESSION, backup).apply()
+            return recovered.getOrThrow()
+        }
+        return newSession()
+    }
+
+    private fun decodeSession(raw: String): MatchSession {
+        val root = JSONObject(raw)
+        val state = readState(root.getJSONObject("state"))
+        val undoJson = root.getJSONArray("undo")
+        val undo = (0 until undoJson.length()).map { i ->
+            val event = undoJson.getJSONObject(i)
+            MatchEvent(event.getString("label"), readState(event.getJSONObject("before")))
+        }
+        return MatchSession(state, undo)
     }
 
     fun saveSession(session: MatchSession) {
@@ -77,7 +103,9 @@ class LocalMatchStore(context: Context) {
             put("state", writeState(session.state))
             put("undo", undo)
         }
-        prefs.edit().putString(KEY_SESSION, root.toString()).apply()
+        val editor = prefs.edit()
+        prefs.getString(KEY_SESSION, null)?.let { editor.putString(KEY_SESSION_BACKUP, it) }
+        editor.putString(KEY_SESSION, root.toString()).apply()
     }
 
     private fun writeState(state: MatchState) = JSONObject().apply {
@@ -139,6 +167,8 @@ class LocalMatchStore(context: Context) {
 
     companion object {
         private const val KEY_ARCHIVE = "completed_frames_v1"
+        private const val KEY_ARCHIVE_BACKUP = "completed_frames_backup_v1"
         private const val KEY_SESSION = "active_session_v1"
+        private const val KEY_SESSION_BACKUP = "active_session_backup_v1"
     }
 }
