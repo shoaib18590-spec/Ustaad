@@ -653,12 +653,12 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                 val leafAngle = outward + if(n%2==0) -22f else 22f
                                 rotate(leafAngle,pivot=center) {
                                     val leaf = androidx.compose.ui.graphics.Path().apply {
-                                        moveTo(-leafLength/2,0f)
-                                        quadraticTo(0f,-leafWidth,leafLength/2,0f)
-                                        quadraticTo(0f,leafWidth,-leafLength/2,0f)
+                                        moveTo(x-leafLength/2,y)
+                                        quadraticTo(x,y-leafWidth,x+leafLength/2,y)
+                                        quadraticTo(x,y+leafWidth,x-leafLength/2,y)
                                         close()
                                     }
-                                    drawPath(leaf,if(n%3==0) lightGold else gold,topLeft=center)
+                                    drawPath(leaf,if(n%3==0) lightGold else gold)
                                     drawLine(shadowGold,Offset(x-leafLength*.28f,y),Offset(x+leafLength*.28f,y),.45.dp.toPx())
                                 }
                             }
