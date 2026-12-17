@@ -35,5 +35,10 @@ for y in range(logo.height):
         red, green, blue, alpha = pixels[x, y]
         if red > 242 and green > 242 and blue > 242:
             pixels[x, y] = (red, green, blue, 0)
-logo.save(OUT / 'ustaad_launcher_foreground.png', optimize=True)
+# Adaptive icons are masked by Android. Scale the complete crest well inside the safe zone.
+canvas_size = max(logo.size)
+logo.thumbnail((int(canvas_size * 0.60), int(canvas_size * 0.60)), Image.Resampling.LANCZOS)
+foreground = Image.new('RGBA', (canvas_size, canvas_size), (0, 0, 0, 0))
+foreground.alpha_composite(logo, ((canvas_size - logo.width) // 2, (canvas_size - logo.height) // 2))
+foreground.save(OUT / 'ustaad_launcher_foreground.png', optimize=True)
 print('Prepared 8 feathered avatars and the adaptive launcher foreground.')
