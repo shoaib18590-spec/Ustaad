@@ -652,7 +652,9 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                 val tangent = Math.toDegrees(kotlin.math.atan2(dy.toDouble(),dx.toDouble())).toFloat()
                                 val outward = tangent + if(side==0) -90f else 90f
                                 val centreProgress = n / 29f
-                                val sizeScale = 2f - centreProgress
+                                // Double the entire graduated size profile: ends become 2x
+                                // the original leaf size and the centre reaches 4x.
+                                val sizeScale = 2f * (2f - centreProgress)
                                 val currentLeafLength = leafLength * sizeScale
                                 val currentLeafWidth = leafWidth * sizeScale
                                 val center = Offset(x,y)
