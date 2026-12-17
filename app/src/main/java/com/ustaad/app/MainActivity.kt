@@ -547,6 +547,11 @@ private fun HistoryScreen(archive: MatchArchive) {
                                     Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
                                     Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
                                 }
+                                val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
+                                Text(
+                                    "${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won",
+                                    color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                                )
                                 HorizontalDivider(color = Gold.copy(alpha=.25f))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("Shoaib break", color = Muted, fontSize = 12.sp)
