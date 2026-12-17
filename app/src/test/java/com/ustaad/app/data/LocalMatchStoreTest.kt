@@ -57,4 +57,36 @@ class LocalMatchStoreTest {
 
         assertEquals(archive, store.loadArchive())
     }
+    @Test fun archiveRecoversLastKnownGoodBackupWhenPrimaryIsCorrupt() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val original = MatchArchive(listOf(FrameRecord(
+            1, 1000L, 31, 12, PlayerId.ONE, listOf("Frame finished"), 31, 31, 0
+        )))
+        val newer = MatchArchive(listOf(FrameRecord(
+            2, 2000L, 14, 29, PlayerId.TWO, listOf("Frame finished"), 29, 0, 29
+        )))
+        store.saveArchive(original)
+        store.saveArchive(newer)
+        prefs.edit().putString("completed_frames_v1", "{corrupt").commit()
+
+        assertEquals(original, store.loadArchive())
+    }
+
+    @Test fun activeSessionRecoversLastKnownGoodBackupWhenPrimaryIsCorrupt() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val original = store.loadSession()
+        val newer = MatchEngine.addManualPoints(original, 23)
+        store.saveSession(original)
+        store.saveSession(newer)
+        prefs.edit().putString("active_session_v1", "{corrupt").commit()
+
+        assertEquals(original, store.loadSession())
+    }
+
 }
