@@ -448,10 +448,10 @@ private fun HistoryScreen(archive: MatchArchive) {
                 val na = frames.count { it.winner == PlayerId.TWO }
                 item(key = dateKey) {
                     Card(
-                        Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
+                        onClick = { expandedDate = if (expanded) null else dateKey },
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF104832)),
-                        onClick = { expandedDate = if (expanded) null else dateKey }
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF104832))
                     ) {
                         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("▦", color = Gold, fontSize = 22.sp)
