@@ -53,7 +53,9 @@ private enum class AppTab(val label: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { UstaadApp(LocalMatchStore(applicationContext)) }
+        val store = LocalMatchStore(applicationContext)
+        store.resetTrialDataOnce()
+        setContent { UstaadApp(store) }
     }
 }
 
