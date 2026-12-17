@@ -213,9 +213,15 @@ fun UstaadApp(store: LocalMatchStore) {
                         shape = RoundedCornerShape(11.dp),
                         color = Color.Transparent
                     ) {
+                        val selectedFace = when(tab) {
+                            AppTab.SCOREBOARD -> listOf(Color(0xFF0B512E), Color(0xFF073B25), Color(0xFF042719))
+                            AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
+                            AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
+                            AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
+                        }
                         Column(
                             Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                                if(active) listOf(Color(0xFFFFE7A0).copy(alpha=.32f), Color(0xFF755329), Color(0xFF211B12))
+                                if(active) selectedFace
                                 else listOf(Color(0xFFB18A4C).copy(alpha=.30f), Color(0xFF403322), Color(0xFF171A14))
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
@@ -621,41 +627,39 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                         val shadowGold = Color(0xFF9A6827)
                         val w = size.width
                         val h = size.height
-                        val stemWidth = 1.8.dp.toPx()
-                        val leafLength = 11.dp.toPx()
-                        val leafWidth = 5.dp.toPx()
+                        val stemWidth = 1.7.dp.toPx()
+                        val leafLength = 7.2.dp.toPx()
+                        val leafWidth = 3.8.dp.toPx()
                         for (side in 0..1) {
+                            val p0 = Offset(w*.50f,h*.96f)
+                            val p1 = Offset(w*(if(side==0) .04f else .96f),h*.79f)
+                            val p2 = Offset(w*(if(side==0) .08f else .92f),h*.17f)
+                            val p3 = Offset(w*(if(side==0) .39f else .61f),h*.07f)
                             val branch = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(w*.50f,h*.94f)
-                                if (side == 0) cubicTo(w*.06f,h*.78f,w*.08f,h*.18f,w*.39f,h*.08f)
-                                else cubicTo(w*.94f,h*.78f,w*.92f,h*.18f,w*.61f,h*.08f)
+                                moveTo(p0.x,p0.y)
+                                cubicTo(p1.x,p1.y,p2.x,p2.y,p3.x,p3.y)
                             }
                             drawPath(branch,shadowGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
-                            for (n in 0..9) {
-                                val t = .08f + n*.092f
+                            for (n in 0..29) {
+                                val t = .035f + n*.031f
                                 val u = 1f-t
-                                val p0 = Offset(w*.50f,h*.94f)
-                                val p1 = Offset(w*(if(side==0) .06f else .94f),h*.78f)
-                                val p2 = Offset(w*(if(side==0) .08f else .92f),h*.18f)
-                                val p3 = Offset(w*(if(side==0) .39f else .61f),h*.08f)
                                 val x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
                                 val y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
-                                val tangentX = 3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x)
-                                val tangentY = 3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y)
-                                val tangentAngle = Math.toDegrees(kotlin.math.atan2(tangentY.toDouble(),tangentX.toDouble())).toFloat()
-                                val outwardAngle = tangentAngle + if(side==0) -90f else 90f
-                                val leafCenter = Offset(x,y)
-                                rotate(outwardAngle,pivot=leafCenter) {
-                                    drawOval(gold,Offset(x-leafLength*.50f,y-leafWidth*.50f),
-                                        androidx.compose.ui.geometry.Size(leafLength,leafWidth))
-                                    drawLine(shadowGold,Offset(x-leafLength*.30f,y),
-                                        Offset(x+leafLength*.30f,y),.65.dp.toPx())
-                                }
-                                val oppositeCenter = Offset(x + (if(side==0) 1f else -1f)*2.dp.toPx(),y+2.dp.toPx())
-                                rotate(outwardAngle + if(n%2==0) 28f else -28f,pivot=oppositeCenter) {
-                                    drawOval(if(n%2==0) lightGold else gold,
-                                        Offset(oppositeCenter.x-leafLength*.42f,oppositeCenter.y-leafWidth*.50f),
-                                        androidx.compose.ui.geometry.Size(leafLength*.84f,leafWidth))
+                                val dx = 3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x)
+                                val dy = 3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y)
+                                val tangent = Math.toDegrees(kotlin.math.atan2(dy.toDouble(),dx.toDouble())).toFloat()
+                                val outward = tangent + if(side==0) -90f else 90f
+                                val center = Offset(x,y)
+                                val leafAngle = outward + if(n%2==0) -22f else 22f
+                                rotate(leafAngle,pivot=center) {
+                                    val leaf = androidx.compose.ui.graphics.Path().apply {
+                                        moveTo(-leafLength/2,0f)
+                                        quadraticTo(0f,-leafWidth,leafLength/2,0f)
+                                        quadraticTo(0f,leafWidth,-leafLength/2,0f)
+                                        close()
+                                    }
+                                    drawPath(leaf,if(n%3==0) lightGold else gold,topLeft=center)
+                                    drawLine(shadowGold,Offset(x-leafLength*.28f,y),Offset(x+leafLength*.28f,y),.45.dp.toPx())
                                 }
                             }
                         }
