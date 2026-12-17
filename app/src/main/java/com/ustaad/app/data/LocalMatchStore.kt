@@ -45,10 +45,6 @@ class LocalMatchStore(context: Context) {
         return MatchArchive(records)
     }
 
-    fun clearArchiveBackup() {
-        prefs.edit().remove(KEY_ARCHIVE_BACKUP).apply()
-    }
-
     fun saveArchive(archive: MatchArchive) {
         val array = JSONArray()
         archive.frames.forEach { frame ->
