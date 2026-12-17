@@ -267,35 +267,31 @@ private fun ScoreboardScreen(
             )
         }
         if (state.respottedBlack) {
-            Button(onClick = onPotBlack, enabled = !state.frameFinished, modifier = Modifier.fillMaxWidth()) {
-                Text("POT BLACK • WIN FRAME")
-            }
-            Button(onClick = { onFoul(4) }, enabled = !state.frameFinished,
-                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B2929))) {
-                Text("FOUL • LOSE FRAME")
-            }
+            NeonActionButton("POT BLACK • WIN FRAME", onPotBlack, Modifier.fillMaxWidth(), Color(0xFF39F477), enabled = !state.frameFinished)
+            NeonActionButton("FOUL • LOSE FRAME", { onFoul(4) }, Modifier.fillMaxWidth(), Color(0xFFFF555D), enabled = !state.frameFinished)
         } else {
             OutlinedTextField(value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
                 modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${state.player(state.activePlayer).name}") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-            Button(onClick = { onAdd(pointsText.toIntOrNull() ?: 0) },
-                enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0,
-                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087D3C), contentColor = Cream)) { Text("DONE • END VISIT", fontWeight = FontWeight.Bold) }
+            NeonActionButton("DONE • END VISIT", { onAdd(pointsText.toIntOrNull() ?: 0) },
+                Modifier.fillMaxWidth(), Color(0xFF39F477),
+                enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0)
             Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (4..7).forEach { n -> Button(onClick = { onFoul(n) }, enabled = !state.frameFinished,
-                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("+$n") }
+                (4..7).forEach { n ->
+                    NeonActionButton("+$n", { onFoul(n) }, Modifier.weight(1f), Color(0xFFFF555D),
+                        enabled = !state.frameFinished, compact = true)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onSwitch, enabled = !state.frameFinished && !state.respottedBlack,
-                modifier = Modifier.weight(1f)) { Text("SWITCH") }
-            OutlinedButton(onClick = onUndo, enabled = session.undo.isNotEmpty(),
-                modifier = Modifier.weight(1f)) { Text("UNDO") }
+            NeonActionButton("SWITCH", onSwitch, Modifier.weight(1f), Color(0xFF35C9FF),
+                enabled = !state.frameFinished && !state.respottedBlack, compact = true)
+            NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857),
+                enabled = session.undo.isNotEmpty(), compact = true)
         }
-        if (state.frameFinished) Button(onClick = onNewFrame, modifier = Modifier.fillMaxWidth()) { Text("NEW FRAME") }
-        else if (!state.respottedBlack) OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) { Text("END FRAME") }
+        if (state.frameFinished) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
+        else if (!state.respottedBlack) NeonActionButton("END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFFC857), outlined = true)
     }
 }
 
@@ -369,11 +365,16 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
     var selectedMonth by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("THE RIVALRY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            RivalryPeriod.values().forEachIndexed { i, p ->
-                SegmentedButton(selected = period == p, onClick = { onPeriod(p) }, shape = SegmentedButtonDefaults.itemShape(i, RivalryPeriod.values().size)) {
-                    Text(p.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 10.sp, maxLines = 1)
-                }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            RivalryPeriod.values().forEach { p ->
+                NeonActionButton(
+                    text = p.name.lowercase().replaceFirstChar { it.uppercase() },
+                    onClick = { onPeriod(p) },
+                    modifier = Modifier.weight(1f),
+                    accent = if (period == p) Color(0xFF37F477) else Color(0xFF287A54),
+                    selected = period == p,
+                    compact = true
+                )
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -661,5 +662,53 @@ private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>, onMonthSelecte
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D").forEach { Text(it, color = Muted, fontSize = 9.sp) }
+    }
+}
+
+
+@Composable
+private fun NeonActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = Color(0xFF39F477),
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    selected: Boolean = false,
+    outlined: Boolean = false
+) {
+    val shape = RoundedCornerShape(if (compact) 13.dp else 17.dp)
+    val face = if (!enabled) Color(0xFF183B2D) else if (outlined) Color(0xFF092A1E) else Color(0xFF145C39)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .shadow(if (enabled) 8.dp else 0.dp, shape)
+            .border(if (selected) 2.dp else 1.dp, accent.copy(alpha = if (enabled) .95f else .22f), shape),
+        shape = shape,
+        color = face,
+        shadowElevation = if (enabled) 5.dp else 0.dp
+    ) {
+        Box(
+            Modifier
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        if (!enabled) listOf(Color(0xFF244638), Color(0xFF18382C))
+                        else if (outlined) listOf(Color(0xFF16432F), Color(0xFF08291D))
+                        else listOf(accent.copy(alpha = .30f), face, Color(0xFF062318))
+                    )
+                )
+                .then(if (enabled) Modifier.border(1.dp, accent.copy(alpha = .32f), shape) else Modifier)
+                .padding(horizontal = if (compact) 7.dp else 14.dp, vertical = if (compact) 11.dp else 15.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text,
+                color = if (enabled) if (outlined) accent else Cream else Muted.copy(alpha = .55f),
+                fontSize = if (compact) 10.sp else 13.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1
+            )
+        }
     }
 }
