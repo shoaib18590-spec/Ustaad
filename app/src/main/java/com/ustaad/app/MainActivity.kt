@@ -380,6 +380,17 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
             Text("VS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
             RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
+        val ratioTotal = (wins.shoaib + wins.naeem).coerceAtLeast(1)
+        val shPercent = wins.shoaib * 100 / ratioTotal
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text("WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
+        }
+        Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
+            Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
+            Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
+        }
         NeonPanel("FRAMES WON • " + period.name) {
             Text("FROM SAVED MATCH HISTORY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
