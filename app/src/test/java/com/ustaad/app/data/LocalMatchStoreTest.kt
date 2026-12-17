@@ -114,9 +114,9 @@ class LocalMatchStoreTest {
         prefs.edit().clear().commit()
         val store = LocalMatchStore(context)
         prefs.edit()
-            .putString("completed_frames_v1", "[{\\"trial\\":true}]")
-            .putString("completed_frames_backup_v1", "[{\\"trial\\":true}]")
-            .putString("active_session_v1", "{\\"trial\\":true}")
+            .putString("completed_frames_v1", "trial archive")
+            .putString("completed_frames_backup_v1", "trial archive backup")
+            .putString("active_session_v1", "trial session")
             .putString("active_session_backup_v1", "trial session backup")
             .commit()
 
