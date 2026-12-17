@@ -238,3 +238,26 @@ class FrameArchiveManagerTest {
         assertEquals(19, afterUndoNewFrame.frames.single().shoaibScore)
     }
 }
+
+
+class MatchArchiveCleanupTest {
+    @Test fun removesOnlySyntheticDemoFramesAndKeepsRealHistory() {
+        val real = FrameRecord(
+            frameNumber = 1, completedAtMillis = 1000L,
+            shoaibScore = 42, naeemScore = 18, winner = PlayerId.ONE,
+            events = listOf("Added 42 points to Shoaib", "Frame finished"),
+            highestBreak = 42, shoaibHighestBreak = 42
+        )
+        val demo = real.copy(
+            frameNumber = 2,
+            events = listOf("SAMPLE TEST DATA • DEMO FRAME", "Foul: 4 points")
+        )
+        val cleaned = MatchArchive(listOf(real, demo)).withoutDemoFrames()
+        assertEquals(listOf(real), cleaned.frames)
+    }
+
+    @Test fun leavesArchiveUnchangedWhenNoDemoFramesExist() {
+        val archive = MatchArchive()
+        assertEquals(archive, archive.withoutDemoFrames())
+    }
+}
