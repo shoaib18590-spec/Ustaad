@@ -638,30 +638,30 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
     ) {
         Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF19563A), Color(0xFF052519)))).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (label == "FRAMES PLAYED") {
-                Box(Modifier.width(220.dp).height(72.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(252.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val gold = Color(0xFFE7C16F)
                         val lightGold = Color(0xFFFFE9AD)
                         val shadowGold = Color(0xFF9A6827)
                         val w = size.width
                         val h = size.height
-                        val stemWidth = 1.7.dp.toPx()
-                        val leafLength = 7.2.dp.toPx()
-                        val leafWidth = 3.8.dp.toPx()
+                        val stemWidth = 2.1.dp.toPx()
+                        val leafLength = 12.dp.toPx()
+                        val leafWidth = 6.2.dp.toPx()
                         for (side in 0..1) {
-                            val p0 = Offset(w*.50f,h*.96f)
-                            val p1 = Offset(w*(if(side==0) .04f else .96f),h*.79f)
-                            val p2 = Offset(w*(if(side==0) .08f else .92f),h*.17f)
-                            val p3 = Offset(w*(if(side==0) .39f else .61f),h*.07f)
+                            // Two open branches sweep around the complete text block,
+                            // leaving a small, deliberate gap at the bottom.
+                            val p0 = Offset(w*(if(side==0) .43f else .57f),h*.94f)
+                            val p1 = Offset(w*(if(side==0) .07f else .93f),h*.88f)
+                            val p2 = Offset(w*(if(side==0) .04f else .96f),h*.20f)
+                            val p3 = Offset(w*(if(side==0) .50f else .50f),h*.055f)
                             val branch = androidx.compose.ui.graphics.Path().apply {
                                 moveTo(p0.x,p0.y)
                                 cubicTo(p1.x,p1.y,p2.x,p2.y,p3.x,p3.y)
                             }
                             drawPath(branch,shadowGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
-                            // Draw from the centre outwards: the larger inner leaves sit underneath
-                            // the progressively smaller outer leaves on each branch.
-                            for (n in 0..29) {
-                                val t = .035f + n*.031f
+                            for (n in 0..23) {
+                                val t = .025f + n*.041f
                                 val u = 1f-t
                                 val x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
                                 val y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
@@ -669,14 +669,11 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                 val dy = 3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y)
                                 val tangent = Math.toDegrees(kotlin.math.atan2(dy.toDouble(),dx.toDouble())).toFloat()
                                 val outward = tangent + if(side==0) -90f else 90f
-                                val centreProgress = n / 29f
-                                // Double the entire graduated size profile: ends become 2x
-                                // the original leaf size and the centre reaches 4x.
-                                val sizeScale = 2f * (2f - centreProgress)
+                                val sizeScale = 1.35f + (1f - n/23f)*.75f
                                 val currentLeafLength = leafLength * sizeScale
                                 val currentLeafWidth = leafWidth * sizeScale
                                 val center = Offset(x,y)
-                                val leafAngle = outward + if(n%2==0) -22f else 22f
+                                val leafAngle = outward + if(n%2==0) -25f else 25f
                                 rotate(leafAngle,pivot=center) {
                                     val leaf = androidx.compose.ui.graphics.Path().apply {
                                         moveTo(x-currentLeafLength/2,y)
@@ -685,19 +682,28 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                         close()
                                     }
                                     drawPath(leaf,if(n%3==0) lightGold else gold)
-                                    drawLine(shadowGold,
-                                        Offset(x-currentLeafLength*.28f,y),
-                                        Offset(x+currentLeafLength*.28f,y),.55.dp.toPx())
+                                    drawLine(shadowGold,Offset(x-currentLeafLength*.28f,y),Offset(x+currentLeafLength*.28f,y),.7.dp.toPx())
                                 }
                             }
                         }
                     }
-                    Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 34.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
+                        Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
+                        Text(subtitle, color = Muted, fontSize = 10.sp)
+                    }
                 }
-            } else Text(icon, color = accent, fontSize = 26.sp)
-            Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
-            Text(subtitle, color = Muted, fontSize = 10.sp)
+            } else {
+                Text(icon, color = accent, fontSize = 26.sp)
+                Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
+                Text(subtitle, color = Muted, fontSize = 10.sp)
+            }
         }
     }
 }
