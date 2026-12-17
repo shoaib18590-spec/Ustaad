@@ -610,7 +610,12 @@ private fun LegendDot(color: Color, label: String) {
 @Composable
 private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<String>, onBucketSelected: (Int) -> Unit) {
     val maxValue = (shoaib + naeem).maxOrNull()?.coerceAtLeast(1) ?: 1
-    Canvas(Modifier.fillMaxWidth().height(160.dp).pointerInput(labels) {\n        detectTapGestures { tap ->\n            val index = (tap.x / (size.width / labels.size.coerceAtLeast(1))).toInt().coerceIn(labels.indices)\n            onBucketSelected(index)\n        }\n    }) {
+    Canvas(Modifier.fillMaxWidth().height(160.dp).pointerInput(labels) {
+        detectTapGestures { tap ->
+            val index = (tap.x / (size.width / labels.size.coerceAtLeast(1))).toInt().coerceIn(labels.indices)
+            onBucketSelected(index)
+        }
+    }) {
         val groupWidth = size.width / labels.size.coerceAtLeast(1)
         val barWidth = (groupWidth * .25f).coerceAtMost(18.dp.toPx())
         val baseline = size.height - 22.dp.toPx()
@@ -631,7 +636,12 @@ private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<St
 @Composable
 private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>, onMonthSelected: (Int) -> Unit) {
     val maxValue = (shoaib + naeem).maxOrNull()?.coerceAtLeast(1) ?: 1
-    Canvas(Modifier.fillMaxWidth().height(130.dp).pointerInput(shoaib, naeem) {\n        detectTapGestures { tap ->\n            val index = ((tap.x / size.width) * 12).toInt().coerceIn(0, 11)\n            onMonthSelected(index)\n        }\n    }) {
+    Canvas(Modifier.fillMaxWidth().height(130.dp).pointerInput(shoaib, naeem) {
+        detectTapGestures { tap ->
+            val index = ((tap.x / size.width) * 12).toInt().coerceIn(0, 11)
+            onMonthSelected(index)
+        }
+    }) {
         val left = 8.dp.toPx()
         val right = size.width - 8.dp.toPx()
         val top = 8.dp.toPx()
