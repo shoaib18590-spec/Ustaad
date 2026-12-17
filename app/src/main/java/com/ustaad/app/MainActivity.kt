@@ -660,7 +660,7 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                             }
                         }
                     }
-                    Text("♛"                    Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
+                    Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
                 }
             } else Text(icon, color = accent, fontSize = 26.sp)
             Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
