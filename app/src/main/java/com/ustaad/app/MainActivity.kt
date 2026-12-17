@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -132,13 +133,34 @@ fun UstaadApp(store: LocalMatchStore) {
             Modifier.fillMaxSize()
                 .drawBehind {
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
+                    // Fine woven baize grain: staggered horizontal and cross-grain fibres.
+                    val fibreLight = Color(0xFF8BB39A)
+                    val fibreDark = Color(0xFF00170F)
+                    val rowStep = 3.2.dp.toPx()
+                    val colStep = 4.1.dp.toPx()
+                    var row = 0
+                    var y = 0f
+                    while (y < size.height) {
+                        var x = if (row % 2 == 0) 0f else colStep * .5f
+                        while (x < size.width) {
+                            val grain = if ((row * 17 + x.toInt() * 7) % 5 < 2) fibreLight else fibreDark
+                            drawLine(grain.copy(alpha = if (grain == fibreLight) .055f else .075f),
+                                Offset(x, y), Offset(x + colStep * .72f, y + rowStep * .22f), .55f)
+                            if ((row + x.toInt()) % 3 == 0) {
+                                drawLine(fibreLight.copy(alpha = .025f), Offset(x + 1f, y - .7f),
+                                    Offset(x + 1f, y + rowStep * .65f), .45f)
+                            }
+                            x += colStep
+                        }
+                        row++
+                        y += rowStep
+                    }
                     val seed = kotlin.random.Random(8173)
-                    repeat(1500) {
+                    repeat(420) {
                         val x = seed.nextFloat() * size.width
                         val y = seed.nextFloat() * size.height
-                        val len = 2f + seed.nextFloat() * 10f
-                        val shade = if (seed.nextBoolean()) Color(0xFF79A98A) else Color(0xFF001A11)
-                        drawLine(shade.copy(alpha = 0.025f + seed.nextFloat() * 0.035f), Offset(x, y), Offset(x + len, y + len * 0.12f), 0.7f)
+                        val shade = if (seed.nextBoolean()) fibreLight else fibreDark
+                        drawLine(shade.copy(alpha = .035f), Offset(x, y), Offset(x + 3.dp.toPx(), y + .4f), .6f)
                     }
                 }
                 .shadow(12.dp, RoundedCornerShape(18.dp))
@@ -607,8 +629,16 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                 val cx = w/2f + kotlin.math.cos(rad).toFloat()*w*.39f
                                 val cy = h/2f + kotlin.math.sin(rad).toFloat()*h*.39f
                                 val leafColor = if (n%2==0) gold else Color(0xFFFFE5A0)
-                                drawLine(leafColor, Offset(cx,cy), Offset(cx + if(side==0) 5.dp.toPx() else -5.dp.toPx(), cy - 5.dp.toPx()), 1.4.dp.toPx(), cap=StrokeCap.Round)
-                                drawCircle(leafColor, 2.5.dp.toPx(), Offset(cx + if(side==0) 5.dp.toPx() else -5.dp.toPx(), cy - 5.dp.toPx()))
+                                val direction = if (side == 0) -1f else 1f
+                                val leafCenter = Offset(cx + direction * 4.2.dp.toPx(), cy - 3.2.dp.toPx())
+                                val leafSize = androidx.compose.ui.geometry.Size(7.dp.toPx(), 3.4.dp.toPx())
+                                drawLine(darkGold, Offset(cx, cy), leafCenter, 1.dp.toPx(), cap=StrokeCap.Round)
+                                rotate(if (side == 0) -38f else 38f, pivot = leafCenter) {
+                                    drawOval(leafColor, Offset(leafCenter.x - leafSize.width/2, leafCenter.y - leafSize.height/2), leafSize)
+                                    drawLine(Color(0xFF9A6827).copy(alpha=.75f),
+                                        Offset(leafCenter.x - leafSize.width*.3f, leafCenter.y),
+                                        Offset(leafCenter.x + leafSize.width*.3f, leafCenter.y), .45.dp.toPx())
+                                }
                             }
                         }
                     }
