@@ -349,7 +349,7 @@ private fun ScoreboardScreen(
                 enabled = session.undo.isNotEmpty(), compact = true)
         }
         if (state.frameFinished) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
-        else if (!state.respottedBlack) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFFC857), outlined = true)
+        else if (!state.respottedBlack) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
     }
 }
 
@@ -592,7 +592,7 @@ private fun HistoryScreen(archive: MatchArchive) {
 private fun RecordsScreen(archive: MatchArchive) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("RECORDS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        RecordDisplay("❧  ♛  ❧", "FRAMES PLAYED", archive.totalFrames.toString(), Gold, "All completed frames")
+        RecordDisplay("♛", "FRAMES PLAYED", archive.totalFrames.toString(), Gold, "All completed frames")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RecordDisplayCompact("SHOAIB", "FRAMES WON", archive.shoaibWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "FRAMES WON", archive.naeemWins.toString(), Color(0xFFFF555D), Modifier.weight(1f))
@@ -618,27 +618,36 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                 Box(Modifier.width(190.dp).height(54.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val gold = Color(0xFFE7C16F)
+                        val lightGold = Color(0xFFFFE6A0)
                         val darkGold = Color(0xFF9A6827)
                         val w = size.width
                         val h = size.height
-                        drawArc(gold, 112f, 136f, false, Offset(w*.08f,h*.05f), androidx.compose.ui.geometry.Size(w*.84f,h*.92f), style=androidx.compose.ui.graphics.drawscope.Stroke(width=2.2.dp.toPx(), cap=StrokeCap.Round))
-                        drawArc(darkGold, -68f, 136f, false, Offset(w*.08f,h*.05f), androidx.compose.ui.geometry.Size(w*.84f,h*.92f), style=androidx.compose.ui.graphics.drawscope.Stroke(width=2.2.dp.toPx(), cap=StrokeCap.Round))
+                        val stemWidth = 1.5.dp.toPx()
+                        val leafLength = 10.dp.toPx()
+                        val leafWidth = 4.2.dp.toPx()
                         for (side in 0..1) {
-                            for (n in 0..5) {
-                                val angle = if (side == 0) (118f + n*24f) else (62f + n*24f)
-                                val rad = Math.toRadians(angle.toDouble())
-                                val cx = w/2f + kotlin.math.cos(rad).toFloat()*w*.39f
-                                val cy = h/2f + kotlin.math.sin(rad).toFloat()*h*.39f
-                                val leafColor = if (n%2==0) gold else Color(0xFFFFE5A0)
-                                val direction = if (side == 0) -1f else 1f
-                                val leafCenter = Offset(cx + direction * 4.2.dp.toPx(), cy - 3.2.dp.toPx())
-                                val leafSize = androidx.compose.ui.geometry.Size(7.dp.toPx(), 3.4.dp.toPx())
-                                drawLine(darkGold, Offset(cx, cy), leafCenter, 1.dp.toPx(), cap=StrokeCap.Round)
-                                rotate(if (side == 0) -38f else 38f, pivot = leafCenter) {
-                                    drawOval(leafColor, Offset(leafCenter.x - leafSize.width/2, leafCenter.y - leafSize.height/2), leafSize)
-                                    drawLine(Color(0xFF9A6827).copy(alpha=.75f),
-                                        Offset(leafCenter.x - leafSize.width*.3f, leafCenter.y),
-                                        Offset(leafCenter.x + leafSize.width*.3f, leafCenter.y), .45.dp.toPx())
+                            val stem = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(w*.50f,h*.91f)
+                                if (side == 0) cubicTo(w*.08f,h*.73f,w*.08f,h*.23f,w*.40f,h*.09f)
+                                else cubicTo(w*.92f,h*.73f,w*.92f,h*.23f,w*.60f,h*.09f)
+                            }
+                            drawPath(stem,darkGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
+                            for (n in 0..7) {
+                                val t = n/7f
+                                val x = if (side == 0) w*(.47f-.30f*t+.10f*t*t) else w*(.53f+.30f*t-.10f*t*t)
+                                val y = h*(.84f-.72f*t)
+                                val outward = if (side == 0) -1f else 1f
+                                for (pair in 0..1) {
+                                    val cx = x + outward*leafLength*.30f
+                                    val cy = y + (if(pair==0) -leafLength*.25f else leafLength*.25f)
+                                    val angle = (if(pair==0) -48f else 48f) + (if(side==0) -12f else 12f)
+                                    rotate(angle,pivot=Offset(cx,cy)) {
+                                        drawOval(if((n+pair)%2==0) gold else lightGold,
+                                            Offset(cx-leafLength/2,cy-leafWidth/2),
+                                            androidx.compose.ui.geometry.Size(leafLength,leafWidth))
+                                        drawLine(darkGold,Offset(cx-leafLength*.30f,cy),
+                                            Offset(cx+leafLength*.30f,cy),.55.dp.toPx())
+                                    }
                                 }
                             }
                         }
@@ -785,7 +794,13 @@ private fun NeonActionButton(
     outlined: Boolean = false
 ) {
     val shape = RoundedCornerShape(if (compact) 13.dp else 17.dp)
-    val face = if (!enabled) Color(0xFF183B2D) else if (outlined) Color(0xFF092A1E) else Color(0xFF145C39)
+    fun shade(factor: Float) = Color(
+        red = (accent.red * factor).coerceIn(0f, 1f),
+        green = (accent.green * factor).coerceIn(0f, 1f),
+        blue = (accent.blue * factor).coerceIn(0f, 1f),
+        alpha = 1f
+    )
+    val face = if (!enabled) Color(0xFF171C1A) else shade(if (outlined) .17f else .22f)
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -800,9 +815,9 @@ private fun NeonActionButton(
             Modifier
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        if (!enabled) listOf(Color(0xFF244638), Color(0xFF18382C))
-                        else if (outlined) listOf(accent.copy(alpha = .38f), Color(0xFF174A35), Color(0xFF08291D), Color(0xFF031A12))
-                        else listOf(Color.White.copy(alpha = .30f), accent.copy(alpha = .48f), face, Color(0xFF07301F), Color(0xFF02170F))
+                        if (!enabled) listOf(Color(0xFF252B28), Color(0xFF171C1A))
+                        else if (outlined) listOf(shade(.42f), shade(.27f), shade(.16f), shade(.11f))
+                        else listOf(Color.White.copy(alpha = .22f), shade(.42f), shade(.25f), shade(.15f), shade(.11f))
                     )
                 )
                 .then(if (enabled) Modifier.border(1.5.dp, Color.White.copy(alpha = .22f), shape) else Modifier)
