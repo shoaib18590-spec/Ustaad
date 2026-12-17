@@ -45,6 +45,9 @@ private val CardGreen = Color(0xFF12432F)
 private val Gold = Color(0xFFE5BD68)
 private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
+
+@Composable
+private fun rememberBaizeTexture() = remember { androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.baize_texture) }
 private enum class AppTab(val label: String) {
     SCOREBOARD("Scoreboard"), RIVALRY("The Rivalry"), HISTORY("History"), RECORDS("Records")
 }
@@ -125,6 +128,8 @@ fun UstaadApp(store: LocalMatchStore) {
         }
     }
 
+    val baizeTexture = rememberBaizeTexture()
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
@@ -133,23 +138,22 @@ fun UstaadApp(store: LocalMatchStore) {
             Modifier.fillMaxSize()
                 .drawBehind {
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
-                    // Fine woven baize grain: staggered horizontal and cross-grain fibres.
-                    val fibreLight = Color(0xFF8BB39A)
-                    val fibreDark = Color(0xFF00170F)
-                    val rowStep = 3.2.dp.toPx()
-                    val colStep = 4.1.dp.toPx()
-                    var row = 0
-                    var y = 0f
-                    while (y < size.height) {
-                        var x = if (row % 2 == 0) 0f else colStep * .5f
-                        while (x < size.width) {
-                            val grain = if ((row * 17 + x.toInt() * 7) % 5 < 2) fibreLight else fibreDark
-                            drawLine(grain.copy(alpha = if (grain == fibreLight) .055f else .075f),
-                                Offset(x, y), Offset(x + colStep * .72f, y + rowStep * .22f), .55f)
-                            if ((row + x.toInt()) % 3 == 0) {
-                                drawLine(fibreLight.copy(alpha = .025f), Offset(x + 1f, y - .7f),
-                                    Offset(x + 1f, y + rowStep * .65f), .45f)
-                            }
+                    // Real snooker-cloth texture supplied as the visual reference.
+                    drawRect(
+                        brush = androidx.compose.ui.graphics.ShaderBrush(
+                            androidx.compose.ui.graphics.ImageShader(
+                                baizeTexture,
+                                androidx.compose.ui.graphics.TileMode.Repeated,
+                                androidx.compose.ui.graphics.TileMode.Repeated
+                            )
+                        ),
+                        alpha = 0.34f
+                    )
+                    drawRect(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(Color(0x66002A18), Color(0x33001B12), Color(0x9900140D))
+                        )
+                    )
                             x += colStep
                         }
                         row++
