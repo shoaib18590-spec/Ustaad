@@ -48,7 +48,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 @Composable
-private fun rememberBaizeTexture() = remember { androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.baize_texture) }
+private fun rememberBaizeTexture() = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.baize_texture)
 private enum class AppTab(val label: String) {
     SCOREBOARD("Scoreboard"), RIVALRY("The Rivalry"), HISTORY("History"), RECORDS("Records")
 }
