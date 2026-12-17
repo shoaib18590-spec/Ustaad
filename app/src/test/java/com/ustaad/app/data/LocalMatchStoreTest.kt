@@ -89,4 +89,19 @@ class LocalMatchStoreTest {
         assertEquals(original, store.loadSession())
     }
 
+    @Test fun removesSyntheticDemoFramesFromPrimaryAndBackupButKeepsRealFrames() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val real = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
+        val demo = FrameRecord(2, 2000L, 90, 38, PlayerId.ONE, listOf("SAMPLE TEST DATA • DEMO FRAME", "Foul: 4 points"), 90, 90, 0)
+        store.saveArchive(MatchArchive(listOf(real, demo)))
+        // Simulate an older backup that still contains synthetic records.
+        prefs.edit().putString("completed_frames_backup_v1", prefs.getString("completed_frames_v1", null)).commit()
+
+        assertEquals(listOf(real), store.loadArchive().frames)
+        assertEquals(listOf(real), store.loadArchive().frames)
+    }
+
 }
