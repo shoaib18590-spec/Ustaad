@@ -9,6 +9,18 @@ import org.json.JSONObject
 class LocalMatchStore(context: Context) {
     private val prefs = context.getSharedPreferences("ustaad_local_match", Context.MODE_PRIVATE)
 
+    /**
+     * One-time reset for the pre-release trial installation. Every score and frame
+     * entered before this clean-data build was test data, including recovery copies.
+     */
+    fun resetTrialDataOnce() {
+        if (prefs.getBoolean(KEY_TRIAL_RESET_COMPLETE, false)) return
+        prefs.edit()
+            .clear()
+            .putBoolean(KEY_TRIAL_RESET_COMPLETE, true)
+            .commit()
+    }
+
     fun loadArchive(): MatchArchive {
         val primary = prefs.getString(KEY_ARCHIVE, null)
         val parsedPrimary = primary?.let { runCatching { decodeArchive(it) } }
@@ -193,5 +205,6 @@ class LocalMatchStore(context: Context) {
         private const val KEY_ARCHIVE_BACKUP = "completed_frames_backup_v1"
         private const val KEY_SESSION = "active_session_v1"
         private const val KEY_SESSION_BACKUP = "active_session_backup_v1"
+        private const val KEY_TRIAL_RESET_COMPLETE = "trial_data_reset_v1"
     }
 }
