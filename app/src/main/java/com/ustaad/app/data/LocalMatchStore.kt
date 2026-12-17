@@ -12,14 +12,30 @@ class LocalMatchStore(context: Context) {
     fun loadArchive(): MatchArchive {
         val primary = prefs.getString(KEY_ARCHIVE, null)
         val parsedPrimary = primary?.let { runCatching { decodeArchive(it) } }
-        if (parsedPrimary?.isSuccess == true) return parsedPrimary.getOrThrow()
-
-        // Recover the last known-good archive rather than silently presenting an empty history.
         val backup = prefs.getString(KEY_ARCHIVE_BACKUP, null)
-        val recovered = backup?.let { runCatching { decodeArchive(it) } }
-        if (recovered?.isSuccess == true) {
-            prefs.edit().putString(KEY_ARCHIVE, backup).apply()
-            return recovered.getOrThrow()
+        val parsedBackup = backup?.let { runCatching { decodeArchive(it) } }
+
+        // Remove only explicitly tagged synthetic frames from both copies so a later
+        // recovery cannot bring demo records back. Genuine saved frames are retained.
+        val cleanPrimary = parsedPrimary?.getOrNull()?.withoutDemoFrames()
+        val cleanBackup = parsedBackup?.getOrNull()?.withoutDemoFrames()
+
+        if (cleanPrimary != null) {
+            prefs.edit()
+                .putString(KEY_ARCHIVE, encodeArchive(cleanPrimary))
+                .also { editor ->
+                    if (cleanBackup != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanBackup))
+                    else editor.remove(KEY_ARCHIVE_BACKUP)
+                }
+                .commit()
+            return cleanPrimary
+        }
+        if (cleanBackup != null) {
+            prefs.edit()
+                .putString(KEY_ARCHIVE, encodeArchive(cleanBackup))
+                .putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanBackup))
+                .commit()
+            return cleanBackup
         }
         return MatchArchive()
     }
@@ -45,7 +61,7 @@ class LocalMatchStore(context: Context) {
         return MatchArchive(records)
     }
 
-    fun saveArchive(archive: MatchArchive) {
+    private fun encodeArchive(archive: MatchArchive): String {
         val array = JSONArray()
         archive.frames.forEach { frame ->
             array.put(JSONObject().apply {
@@ -60,9 +76,16 @@ class LocalMatchStore(context: Context) {
                 put("events", JSONArray(frame.events))
             })
         }
+        return array.toString()
+    }
+
+    fun saveArchive(archive: MatchArchive) {
         val editor = prefs.edit()
-        prefs.getString(KEY_ARCHIVE, null)?.let { editor.putString(KEY_ARCHIVE_BACKUP, it) }
-        editor.putString(KEY_ARCHIVE, array.toString()).apply()
+        prefs.getString(KEY_ARCHIVE, null)?.let { old ->
+            val cleanOld = runCatching { decodeArchive(old).withoutDemoFrames() }.getOrNull()
+            if (cleanOld != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanOld))
+        }
+        editor.putString(KEY_ARCHIVE, encodeArchive(archive.withoutDemoFrames())).apply()
     }
 
     fun loadSession(): MatchSession {
