@@ -63,7 +63,10 @@ fun UstaadApp(store: LocalMatchStore) {
         mutableStateOf(store.loadArchive().let { loaded ->
             // Remove legacy demo records while preserving every genuine saved frame.
             loaded.withoutDemoFrames().also { cleaned ->
-                if (cleaned != loaded) store.saveArchive(cleaned)
+                if (cleaned != loaded) {
+                    store.saveArchive(cleaned)
+                    store.clearArchiveBackup()
+                }
             }
         })
     }
