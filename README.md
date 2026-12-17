@@ -27,7 +27,7 @@ Native Android snooker scoring and rivalry tracker for Shoaib and Naeem.
 - Completed-frame scorecards with timestamps, scores, winner, event history and highest break.
 - Daily, weekly, monthly and yearly rivalry aggregation.
 - Records totals for completed frames, wins and highest recorded breaks.
-- SharedPreferences JSON persistence for the active match, undo snapshots and completed-frame archive.
+- SharedPreferences JSON persistence for the active match, undo snapshots and completed-frame archive, with last-known-good recovery backups.
 - Backward-compatible defaults for older saved sessions without frame-breaker or frame-event fields.
 - JVM unit tests for core scoring, fouls, respotted black, undo, frame-break alternation, avatar states and rivalry periods.
 
@@ -36,7 +36,7 @@ Native Android snooker scoring and rivalry tracker for Shoaib and Naeem.
 - GitHub Actions run `49914406490` completed successfully on commit `bf54e3a9c4cb0db75123d9f0387b4533e5ea00ec`: unit-test task, Android debug APK assembly and artifact upload all passed.
 - The APK artifact from that run is retained in GitHub Actions until 30 December 2026.
 - The archive-retention and persistence regression tests passed in run #32.
-- JVM and Robolectric unit tests plus Android debug APK assembly run in GitHub Actions on pushes to `main` and manual dispatch.
+- JVM and Robolectric unit tests, Android lint and debug APK assembly run in GitHub Actions on pushes to `main` and manual dispatch.
 - A real Samsung-device test is still required for scoring flows, app restart recovery, navigation, visual layout and data retention.
 - No emulator or instrumentation test has been completed.
 - No signed release APK has been produced.
