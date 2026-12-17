@@ -640,6 +640,8 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                 cubicTo(p1.x,p1.y,p2.x,p2.y,p3.x,p3.y)
                             }
                             drawPath(branch,shadowGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
+                            // Draw from the centre outwards: the larger inner leaves sit underneath
+                            // the progressively smaller outer leaves on each branch.
                             for (n in 0..29) {
                                 val t = .035f + n*.031f
                                 val u = 1f-t
@@ -649,17 +651,23 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                                 val dy = 3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y)
                                 val tangent = Math.toDegrees(kotlin.math.atan2(dy.toDouble(),dx.toDouble())).toFloat()
                                 val outward = tangent + if(side==0) -90f else 90f
+                                val centreProgress = n / 29f
+                                val sizeScale = 2f - centreProgress
+                                val currentLeafLength = leafLength * sizeScale
+                                val currentLeafWidth = leafWidth * sizeScale
                                 val center = Offset(x,y)
                                 val leafAngle = outward + if(n%2==0) -22f else 22f
                                 rotate(leafAngle,pivot=center) {
                                     val leaf = androidx.compose.ui.graphics.Path().apply {
-                                        moveTo(x-leafLength/2,y)
-                                        quadraticTo(x,y-leafWidth,x+leafLength/2,y)
-                                        quadraticTo(x,y+leafWidth,x-leafLength/2,y)
+                                        moveTo(x-currentLeafLength/2,y)
+                                        quadraticTo(x,y-currentLeafWidth,x+currentLeafLength/2,y)
+                                        quadraticTo(x,y+currentLeafWidth,x-currentLeafLength/2,y)
                                         close()
                                     }
                                     drawPath(leaf,if(n%3==0) lightGold else gold)
-                                    drawLine(shadowGold,Offset(x-leafLength*.28f,y),Offset(x+leafLength*.28f,y),.45.dp.toPx())
+                                    drawLine(shadowGold,
+                                        Offset(x-currentLeafLength*.28f,y),
+                                        Offset(x+currentLeafLength*.28f,y),.55.dp.toPx())
                                 }
                             }
                         }
