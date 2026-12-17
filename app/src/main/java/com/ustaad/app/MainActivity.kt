@@ -60,9 +60,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun UstaadApp(store: LocalMatchStore) {
     var archive by remember {
-        mutableStateOf(store.loadArchive().withoutDemoFrames().also { cleaned ->
+        mutableStateOf(store.loadArchive().let { loaded ->
             // Remove legacy demo records while preserving every genuine saved frame.
-            if (cleaned != store.loadArchive()) store.saveArchive(cleaned)
+            loaded.withoutDemoFrames().also { cleaned ->
+                if (cleaned != loaded) store.saveArchive(cleaned)
+            }
         })
     }
     var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
