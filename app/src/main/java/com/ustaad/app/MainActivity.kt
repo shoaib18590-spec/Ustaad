@@ -355,23 +355,13 @@ private fun PlayerScorePanel(
 @Composable
 private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod: (RivalryPeriod) -> Unit) {
     val wins = RivalryStats.calculate(archive.frames, period)
-    val sample = when (period) {
-        RivalryPeriod.DAILY -> listOf(2,1,3,0,2,1,2) to listOf(1,2,0,2,1,1,0)
-        RivalryPeriod.WEEKLY -> listOf(5,4,6,7) to listOf(3,5,4,6)
-        RivalryPeriod.MONTHLY -> listOf(3,5,4,7,6,8,5,9,7,6,10,8) to listOf(2,4,5,3,6,5,7,4,6,8,5,7)
-        RivalryPeriod.YEARLY -> listOf(3,5,4,7,6,8,5,9,7,6,10,8) to listOf(2,4,5,3,6,5,7,4,6,8,5,7)
-    }
-    val labels = when(period) {
-        RivalryPeriod.DAILY -> listOf("M","T","W","T","F","S","S")
-        RivalryPeriod.WEEKLY -> listOf("W1","W2","W3","W4")
-        RivalryPeriod.MONTHLY, RivalryPeriod.YEARLY -> listOf("J","F","M","A","M","J","J","A","S","O","N","D")
-    }
+    val chart = archiveChart(archive.frames, period)
+    val yearly = archiveChart(archive.frames, RivalryPeriod.YEARLY)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("THE RIVALRY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             RivalryPeriod.values().forEachIndexed { i, p ->
-                SegmentedButton(selected = period == p, onClick = { onPeriod(p) },
-                    shape = SegmentedButtonDefaults.itemShape(i, RivalryPeriod.values().size)) {
+                SegmentedButton(selected = period == p, onClick = { onPeriod(p) }, shape = SegmentedButtonDefaults.itemShape(i, RivalryPeriod.values().size)) {
                     Text(p.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 10.sp, maxLines = 1)
                 }
             }
@@ -381,85 +371,46 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
             Text("VS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
             RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
-        NeonPanel("FRAMES WON • ${period.name}") {
-            Text("ILLUSTRATIVE TEST DATA", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            RivalryBarChart(sample.first, sample.second, labels)
+        NeonPanel("FRAMES WON • " + period.name) {
+            Text("FROM SAVED MATCH HISTORY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            RivalryBarChart(chart.first, chart.second, chart.third)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
                 LegendDot(Color(0xFFFF4A50), "Naeem")
                 Spacer(Modifier.weight(1f))
-                Text("Sample only", color = Muted, fontSize = 10.sp)
+                Text((wins.shoaib + wins.naeem).toString() + " frames", color = Muted, fontSize = 10.sp)
             }
         }
-        NeonPanel("YEARLY FORM • TEST PREVIEW") {
-            RivalryLineChart(
-                listOf(18,24,28,31,33,48,37,40,42,39,45,52),
-                listOf(12,18,17,21,22,26,24,29,27,30,33,38)
-            )
-            Text("Demo trend data is separate from your saved match history.", color = Muted, fontSize = 10.sp)
+        NeonPanel("YEARLY FORM • MONTH BY MONTH") {
+            RivalryLineChart(yearly.first, yearly.second)
+            Text("Each point shows completed frame wins in that month.", color = Muted, fontSize = 10.sp)
         }
     }
 }
 
-@Composable
-private fun RivalryBarChart(one: List<Int>, two: List<Int>, labels: List<String>) {
-    Canvas(Modifier.fillMaxWidth().height(154.dp)) {
-        val bottom = size.height - 22f
-        val top = 8f
-        val max = (one + two).maxOrNull()?.coerceAtLeast(1) ?: 1
-        val group = size.width / labels.size
-        val barW = (group * 0.23f).coerceAtLeast(4f)
-        drawLine(Color(0xFF557365), Offset(0f,bottom), Offset(size.width,bottom), 1f)
-        labels.indices.forEach { i ->
-            val x = group * (i + 0.5f)
-            val h1 = (bottom-top) * one[i].toFloat()/max
-            val h2 = (bottom-top) * two[i].toFloat()/max
-            drawRoundRect(Color(0xFF28E45D), Offset(x-barW-2,bottom-h1), androidx.compose.ui.geometry.Size(barW,h1), androidx.compose.ui.geometry.CornerRadius(5f))
-            drawRoundRect(Color(0xFFFF4A50), Offset(x+2,bottom-h2), androidx.compose.ui.geometry.Size(barW,h2), androidx.compose.ui.geometry.CornerRadius(5f))
+private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Triple<List<Int>, List<Int>, List<String>> {
+    val today = LocalDate.now()
+    val zone = ZoneId.systemDefault()
+    val labels = when (period) {
+        RivalryPeriod.DAILY -> listOf("12a", "4a", "8a", "12p", "4p", "8p")
+        RivalryPeriod.WEEKLY -> (6 downTo 0).map { today.minusDays(it.toLong()).dayOfWeek.name.take(3) }
+        RivalryPeriod.MONTHLY -> listOf("W1", "W2", "W3", "W4", "W5")
+        RivalryPeriod.YEARLY -> listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+    }
+    val one = MutableList(labels.size) { 0 }
+    val two = MutableList(labels.size) { 0 }
+    frames.forEach { frame ->
+        val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).toLocalDate()
+        val index = when (period) {
+            RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
+            RivalryPeriod.WEEKLY -> if (!date.isBefore(today.minusDays(6)) && !date.isAfter(today)) 6 - java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(6), date).toInt() else -1
+            RivalryPeriod.MONTHLY -> if (date.year == today.year && date.month == today.month) ((date.dayOfMonth - 1) / 7).coerceIn(0, 4) else -1
+            RivalryPeriod.YEARLY -> if (date.year == today.year) date.monthValue - 1 else -1
         }
+        if (index >= 0) { if (frame.winner == PlayerId.ONE) one[index]++ else two[index]++ }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        labels.forEach { Text(it, color = Muted, fontSize = 9.sp) }
-    }
+    return Triple(one, two, labels)
 }
-
-@Composable
-private fun RivalryLineChart(one: List<Int>, two: List<Int>) {
-    Canvas(Modifier.fillMaxWidth().height(120.dp)) {
-        val max = (one + two).maxOrNull()?.toFloat()?.coerceAtLeast(1f) ?: 1f
-        fun point(i:Int,v:Int)=Offset(size.width*i/(one.size-1), size.height-8f-(size.height-18f)*v/max)
-        for(i in 0 until one.lastIndex) {
-            drawLine(Color(0xFF28E45D),point(i,one[i]),point(i+1,one[i+1]),4f,cap=StrokeCap.Round)
-            drawLine(Color(0xFFFF4A50),point(i,two[i]),point(i+1,two[i+1]),4f,cap=StrokeCap.Round)
-        }
-        one.forEachIndexed { i,v -> drawCircle(Color(0xFF28E45D),5f,point(i,v)) }
-        two.forEachIndexed { i,v -> drawCircle(Color(0xFFFF4A50),5f,point(i,v)) }
-    }
-}
-
-@Composable
-private fun LegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
-        Text(label, color = Cream, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(20.dp)),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF06271C)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.55f))
-    ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp), content = {
-            Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            content()
-        })
-    }
-}
-
 @Composable
 private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
