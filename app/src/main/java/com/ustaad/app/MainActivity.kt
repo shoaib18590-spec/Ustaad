@@ -154,18 +154,16 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.RECORDS -> RecordsScreen(archive)
                 }
             }
-            NavigationBar(containerColor = Color(0xFF041D15), contentColor = Cream) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFF031A12)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 AppTab.values().forEach { tab ->
-                    NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab },
-                        icon = { Text(when(tab) {
-                            AppTab.SCOREBOARD -> "♟"
-                            AppTab.RIVALRY -> "▥"
-                            AppTab.HISTORY -> "▤"
-                            AppTab.RECORDS -> "♛"
-                        }, fontSize = 18.sp) }, label = { Text(tab.label, fontSize = 10.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedTextColor = Gold, indicatorColor = CardGreen, unselectedTextColor = Muted
-                        ))
+                    val active = selectedTab == tab
+                    val glow = when(tab) { AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
+                    Surface(onClick = { selectedTab = tab }, modifier = Modifier.weight(1f).shadow(if(active) 12.dp else 0.dp, RoundedCornerShape(13.dp)).border(if(active) 1.5.dp else 1.dp, glow.copy(alpha=if(active) .95f else .18f), RoundedCornerShape(13.dp)), shape = RoundedCornerShape(13.dp), color = if(active) glow.copy(alpha=.18f) else Color(0xFF061F16)) {
+                        Column(Modifier.background(if(active) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(glow.copy(alpha=.25f), Color(0xFF062318))) else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF09291E), Color(0xFF041B13)))).padding(vertical=8.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text(when(tab) { AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Muted, fontSize=18.sp)
+                            Text(tab.label, color=if(active) glow else Muted, fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Normal)
+                        }
+                    }
                 }
             }
         }
@@ -291,7 +289,7 @@ private fun ScoreboardScreen(
                 enabled = session.undo.isNotEmpty(), compact = true)
         }
         if (state.frameFinished) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
-        else if (!state.respottedBlack) NeonActionButton("END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFFC857), outlined = true)
+        else if (!state.respottedBlack) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFFC857), outlined = true)
     }
 }
 
@@ -504,6 +502,12 @@ private fun HistoryScreen(archive: MatchArchive) {
                                     Text("Shoaib fouls: $shoaibFouls", color = Cream, fontSize = 12.sp)
                                     Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
                                 }
+                                HorizontalDivider(color = Gold.copy(alpha=.25f))
+                                Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                frame.events.filterNot { it.startsWith("SAMPLE TEST DATA") }.forEach { event ->
+                                    Text("•  " + event, color = Muted, fontSize = 10.sp)
+                                }
+                                if (frame.events.any { it.startsWith("SAMPLE TEST DATA") }) Text("DEMO FRAME • SAMPLE DATA", color = Gold.copy(alpha=.7f), fontSize = 8.sp)
                             }
                         }
                     }
@@ -527,6 +531,7 @@ private fun RecordsScreen(archive: MatchArchive) {
             RecordDisplayCompact("SHOAIB", "HIGHEST BREAK", (archive.frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0).toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "HIGHEST BREAK", (archive.frames.maxOfOrNull { it.naeemHighestBreak } ?: 0).toString(), Color(0xFFFF555D), Modifier.weight(1f))
         }
+        SnookerTableArtwork(Modifier.fillMaxWidth().height(120.dp))
     }
 }
 
@@ -710,5 +715,20 @@ private fun NeonActionButton(
                 maxLines = 1
             )
         }
+    }
+}
+
+@Composable
+private fun SnookerTableArtwork(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val x=12.dp.toPx(); val y=10.dp.toPx(); val w=size.width-24.dp.toPx(); val h=size.height-20.dp.toPx()
+        drawRoundRect(Color(0xFF5B321C), size=size, cornerRadius=androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
+        drawRoundRect(Color(0xFFB58A4D), topLeft=Offset(5.dp.toPx(),5.dp.toPx()), size=androidx.compose.ui.geometry.Size(size.width-10.dp.toPx(),size.height-10.dp.toPx()), cornerRadius=androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()))
+        drawRoundRect(Color(0xFF075A36), topLeft=Offset(x,y), size=androidx.compose.ui.geometry.Size(w,h), cornerRadius=androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
+        listOf(Offset(x,y),Offset(size.width/2,y),Offset(x+w,y),Offset(x,y+h),Offset(size.width/2,y+h),Offset(x+w,y+h)).forEach { drawCircle(Color(0xFF06150F),5.dp.toPx(),it) }
+        drawLine(Color.White.copy(alpha=.3f),Offset(size.width/2,y+8.dp.toPx()),Offset(size.width/2,y+h-8.dp.toPx()),1.dp.toPx())
+        drawCircle(Color(0xFFE9E2C7),4.dp.toPx(),Offset(size.width*.3f,size.height*.52f))
+        drawCircle(Color(0xFFDE3036),4.dp.toPx(),Offset(size.width*.63f,size.height*.42f))
+        drawCircle(Color(0xFFF4C84B),4.dp.toPx(),Offset(size.width*.72f,size.height*.62f))
     }
 }
