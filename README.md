@@ -54,6 +54,7 @@ Native Android snooker scoring and rivalry tracker for Shoaib and Naeem.
 
 Do not describe a feature or build as verified until the relevant implementation and tests have actually run. Keep credentials, signing keys and personal information out of this public repository.
 
-### Testing data
 
-The current testing build intentionally includes sample match records so the History, statistics, charts and scorecards can be exercised before real match testing. These sample records will be removed only when the clean production build is prepared after testing is approved.
+### Test-data cleanup
+
+Synthetic sample frames are no longer generated. On first launch after this update, only records explicitly tagged as sample test data are removed from both the saved archive and its recovery backup. Genuine completed frames and active match data are preserved.
