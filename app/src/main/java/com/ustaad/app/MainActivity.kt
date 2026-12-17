@@ -461,7 +461,10 @@ private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Trip
     val zone = ZoneId.systemDefault()
     val labels = when (period) {
         RivalryPeriod.DAILY -> listOf("12a", "4a", "8a", "12p", "4p", "8p")
-        RivalryPeriod.WEEKLY -> (6 downTo 0).map { today.minusDays(it.toLong()).dayOfWeek.name.take(3) }
+        RivalryPeriod.WEEKLY -> {
+            val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            (0..6).map { monday.plusDays(it.toLong()).dayOfWeek.name.take(3) }
+        }
         RivalryPeriod.MONTHLY -> listOf("W1", "W2", "W3", "W4", "W5")
         RivalryPeriod.YEARLY -> listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
     }
@@ -471,7 +474,10 @@ private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Trip
         val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).toLocalDate()
         val index = when (period) {
             RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
-            RivalryPeriod.WEEKLY -> if (!date.isBefore(today.minusDays(6)) && !date.isAfter(today)) java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(6), date).toInt() else -1
+            RivalryPeriod.WEEKLY -> {
+                val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                if (!date.isBefore(monday) && !date.isAfter(monday.plusDays(6))) java.time.temporal.ChronoUnit.DAYS.between(monday, date).toInt() else -1
+            }
             RivalryPeriod.MONTHLY -> if (date.year == today.year && date.month == today.month) ((date.dayOfMonth - 1) / 7).coerceIn(0, 4) else -1
             RivalryPeriod.YEARLY -> if (date.year == today.year) date.monthValue - 1 else -1
         }
