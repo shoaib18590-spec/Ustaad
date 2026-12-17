@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -127,7 +128,23 @@ fun UstaadApp(store: LocalMatchStore) {
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
-        Column(Modifier.fillMaxSize().background(Baize).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            Modifier.fillMaxSize()
+                .drawBehind {
+                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
+                    val seed = kotlin.random.Random(8173)
+                    repeat(1500) {
+                        val x = seed.nextFloat() * size.width
+                        val y = seed.nextFloat() * size.height
+                        val len = 2f + seed.nextFloat() * 10f
+                        val shade = if (seed.nextBoolean()) Color(0xFF79A98A) else Color(0xFF001A11)
+                        drawLine(shade.copy(alpha = 0.025f + seed.nextFloat() * 0.035f), Offset(x, y), Offset(x + len, y + len * 0.12f), 0.7f)
+                    }
+                }
+                .shadow(12.dp, RoundedCornerShape(18.dp))
+                .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 when (selectedTab) {
                     AppTab.SCOREBOARD -> ScoreboardScreen(
@@ -532,7 +549,7 @@ private fun HistoryScreen(archive: MatchArchive) {
 private fun RecordsScreen(archive: MatchArchive) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("RECORDS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        RecordDisplay("♛", "FRAMES PLAYED", archive.totalFrames.toString(), Gold, "All completed frames")
+        RecordDisplay("❧  ♛  ❧", "FRAMES PLAYED", archive.totalFrames.toString(), Gold, "All completed frames")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RecordDisplayCompact("SHOAIB", "FRAMES WON", archive.shoaibWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "FRAMES WON", archive.naeemWins.toString(), Color(0xFFFF555D), Modifier.weight(1f))
@@ -606,8 +623,8 @@ private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (pl
 private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
-            .background(Color(0xFF103D2C), RoundedCornerShape(18.dp))
-            .border(1.dp, Color(0xFF28E45D).copy(alpha = .65f), RoundedCornerShape(18.dp))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xCC176044), Color(0xD9083022), Color(0xE6031D14))), RoundedCornerShape(18.dp))
+            .border(2.dp, Gold.copy(alpha = .72f), RoundedCornerShape(18.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -699,22 +716,22 @@ private fun NeonActionButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
-            .shadow(if (enabled) 8.dp else 0.dp, shape)
-            .border(if (selected) 2.dp else 1.dp, accent.copy(alpha = if (enabled) .95f else .22f), shape),
+            .shadow(if (enabled) 17.dp else 0.dp, shape)
+            .border(if (selected) 3.5.dp else 3.dp, accent.copy(alpha = if (enabled) .98f else .22f), shape),
         shape = shape,
         color = face,
-        shadowElevation = if (enabled) 5.dp else 0.dp
+        shadowElevation = if (enabled) 13.dp else 0.dp
     ) {
         Box(
             Modifier
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         if (!enabled) listOf(Color(0xFF244638), Color(0xFF18382C))
-                        else if (outlined) listOf(Color(0xFF16432F), Color(0xFF08291D))
-                        else listOf(accent.copy(alpha = .30f), face, Color(0xFF062318))
+                        else if (outlined) listOf(accent.copy(alpha = .38f), Color(0xFF174A35), Color(0xFF08291D), Color(0xFF031A12))
+                        else listOf(Color.White.copy(alpha = .30f), accent.copy(alpha = .48f), face, Color(0xFF07301F), Color(0xFF02170F))
                     )
                 )
-                .then(if (enabled) Modifier.border(1.dp, accent.copy(alpha = .32f), shape) else Modifier)
+                .then(if (enabled) Modifier.border(1.5.dp, Color.White.copy(alpha = .22f), shape) else Modifier)
                 .padding(horizontal = if (compact) 7.dp else 14.dp, vertical = if (compact) 11.dp else 15.dp),
             contentAlignment = Alignment.Center
         ) {
