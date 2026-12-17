@@ -31,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.ustaad.app.data.LocalMatchStore
 import com.ustaad.app.domain.*
+import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -51,9 +52,37 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun demoArchive(): MatchArchive {
+    val today = LocalDate.now()
+    val zone = ZoneId.systemDefault()
+    val records = mutableListOf<FrameRecord>()
+    var n = 1
+    fun add(date: LocalDate, shoaibWins: Boolean, hour: Int) {
+        val sh = if (shoaibWins) 90 + (n * 7 % 45) else 45 + (n * 5 % 35)
+        val na = if (shoaibWins) 38 + (n * 3 % 34) else sh + 10 + (n * 2 % 20)
+        val sb = 28 + (n * 13 % 72)
+        val nb = 20 + (n * 11 % 65)
+        records += FrameRecord(n, date.atTime(hour, 30).atZone(zone).toInstant().toEpochMilli(), sh, na, if (shoaibWins) PlayerId.ONE else PlayerId.TWO, listOf("SAMPLE TEST DATA • DEMO FRAME", "Foul: 4 points"), maxOf(sb, nb), sb, nb)
+        n++
+    }
+    add(today, true, 9)
+    add(today, false, 13)
+    add(today, true, 20)
+    for (d in 1L..6L) {
+        val date = today.minusDays(d)
+        add(date, d % 2L == 0L, 18)
+        if (d % 2L == 1L) add(date, true, 20)
+    }
+    for (m in 1..12) {
+        val date = LocalDate.of(today.year, m, 12)
+        if (!date.isAfter(today)) { add(date, m % 2 == 0, 17); add(date, m % 3 != 0, 20) }
+    }
+    return MatchArchive(records.sortedBy { it.completedAtMillis })
+}
+
 @Composable
 fun UstaadApp(store: LocalMatchStore) {
-    var archive by remember { mutableStateOf(store.loadArchive()) }
+    var archive by remember { mutableStateOf(store.loadArchive().let { loaded -> if (loaded.frames.isEmpty()) demoArchive().also(store::saveArchive) else loaded }) }
     var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
