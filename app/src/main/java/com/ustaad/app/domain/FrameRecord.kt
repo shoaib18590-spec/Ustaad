@@ -21,3 +21,4 @@ data class MatchArchive(
     val shoaibPoints: Int get() = frames.sumOf { it.shoaibScore }
     val naeemPoints: Int get() = frames.sumOf { it.naeemScore }
     val highestBreak: Int get() = frames.maxOfOrNull { it.highestBreak } ?: 0
+}
