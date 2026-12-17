@@ -49,6 +49,11 @@ jobs:
         continue-on-error: true
         run: gradle --no-daemon :app:testDebugUnitTest
 
+      - name: Run Android lint
+        id: lint
+        continue-on-error: true
+        run: gradle --no-daemon :app:lintDebug
+
       - name: Assemble debug APK
         id: build
         continue-on-error: true
@@ -68,9 +73,11 @@ jobs:
         env:
           TEST_OUTCOME: ${{ steps.tests.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
         run: |
           echo "Unit tests: ${TEST_OUTCOME}"
+          echo "Android lint: ${LINT_OUTCOME}"
           echo "Android build: ${BUILD_OUTCOME}"
-          if [ "${TEST_OUTCOME}" != "success" ] || [ "${BUILD_OUTCOME}" != "success" ]; then
+          if [ "${TEST_OUTCOME}" != "success" ] || [ "${LINT_OUTCOME}" != "success" ] || [ "${BUILD_OUTCOME}" != "success" ]; then
             exit 1
           fi
