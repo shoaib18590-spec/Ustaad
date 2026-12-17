@@ -538,8 +538,14 @@ private fun HistoryScreen(archive: MatchArchive) {
                 }
                 if (expanded) {
                     items(frames.sortedBy { it.frameNumber }, key = { "frame-${dateKey}-${it.frameNumber}" }) { frame ->
-                        val shoaibFouls = frame.events.count { it.startsWith("Foul:") && it.contains("points to Naeem") }
-                        val naeemFouls = frame.events.count { it.startsWith("Foul:") && it.contains("points to Shoaib") }
+                        val shoaibFouls = frame.events.count {
+                            (it.startsWith("Foul:") && it.contains("points to Naeem")) ||
+                                (it.startsWith("Foul on respotted black:") && it.contains("frame to Naeem"))
+                        }
+                        val naeemFouls = frame.events.count {
+                            (it.startsWith("Foul:") && it.contains("points to Shoaib")) ||
+                                (it.startsWith("Foul on respotted black:") && it.contains("frame to Shoaib"))
+                        }
                         Card(
                             Modifier.fillMaxWidth().padding(start=12.dp).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
                             shape = RoundedCornerShape(14.dp),
