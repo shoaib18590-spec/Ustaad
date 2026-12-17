@@ -171,14 +171,34 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.RECORDS -> RecordsScreen(archive)
                 }
             }
-            Row(Modifier.fillMaxWidth().background(Color(0xFF031A12)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .shadow(14.dp, RoundedCornerShape(17.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF8A642D), Color(0xFF352719), Color(0xFF171A14))), RoundedCornerShape(17.dp))
+                    .border(2.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE9A8), Color(0xFFB47B2B), Color(0xFFFFF0B9), Color(0xFF81551E))), RoundedCornerShape(17.dp))
+                    .padding(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 AppTab.values().forEach { tab ->
                     val active = selectedTab == tab
                     val glow = when(tab) { AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
-                    Surface(onClick = { selectedTab = tab }, modifier = Modifier.weight(1f).shadow(if(active) 12.dp else 0.dp, RoundedCornerShape(13.dp)).border(if(active) 1.5.dp else 1.dp, glow.copy(alpha=if(active) .95f else .18f), RoundedCornerShape(13.dp)), shape = RoundedCornerShape(13.dp), color = if(active) glow.copy(alpha=.18f) else Color(0xFF061F16)) {
-                        Column(Modifier.background(if(active) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(glow.copy(alpha=.25f), Color(0xFF062318))) else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF09291E), Color(0xFF041B13)))).padding(vertical=8.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                            Text(when(tab) { AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Muted, fontSize=18.sp)
-                            Text(tab.label, color=if(active) glow else Muted, fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Normal)
+                    Surface(
+                        onClick = { selectedTab = tab },
+                        modifier = Modifier.weight(1f)
+                            .shadow(if(active) 12.dp else 3.dp, RoundedCornerShape(11.dp))
+                            .border(if(active) 2.dp else 1.dp, if(active) glow else Color(0xFFC49A55).copy(alpha=.55f), RoundedCornerShape(11.dp)),
+                        shape = RoundedCornerShape(11.dp),
+                        color = Color.Transparent
+                    ) {
+                        Column(
+                            Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                                if(active) listOf(Color(0xFFFFE7A0).copy(alpha=.32f), Color(0xFF755329), Color(0xFF211B12))
+                                else listOf(Color(0xFFB18A4C).copy(alpha=.30f), Color(0xFF403322), Color(0xFF171A14))
+                            )).padding(vertical=8.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally
+                        ) {
+                            Text(when(tab) { AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
                 }
@@ -571,7 +591,30 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
         colors = CardDefaults.cardColors(containerColor = Color(0xFF073322))
     ) {
         Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF19563A), Color(0xFF052519)))).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, color = accent, fontSize = 26.sp)
+            if (label == "FRAMES PLAYED") {
+                Box(Modifier.width(190.dp).height(54.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val gold = Color(0xFFE7C16F)
+                        val darkGold = Color(0xFF9A6827)
+                        val w = size.width
+                        val h = size.height
+                        drawArc(gold, 112f, 136f, false, Offset(w*.08f,h*.05f), androidx.compose.ui.geometry.Size(w*.84f,h*.92f), style=androidx.compose.ui.graphics.drawscope.Stroke(width=2.2.dp.toPx(), cap=StrokeCap.Round))
+                        drawArc(darkGold, -68f, 136f, false, Offset(w*.08f,h*.05f), androidx.compose.ui.geometry.Size(w*.84f,h*.92f), style=androidx.compose.ui.graphics.drawscope.Stroke(width=2.2.dp.toPx(), cap=StrokeCap.Round))
+                        for (side in 0..1) {
+                            for (n in 0..5) {
+                                val angle = if (side == 0) (118f + n*24f) else (62f + n*24f)
+                                val rad = Math.toRadians(angle.toDouble())
+                                val cx = w/2f + kotlin.math.cos(rad).toFloat()*w*.39f
+                                val cy = h/2f + kotlin.math.sin(rad).toFloat()*h*.39f
+                                val leafColor = if (n%2==0) gold else Color(0xFFFFE5A0)
+                                drawLine(leafColor, Offset(cx,cy), Offset(cx + if(side==0) 5.dp.toPx() else -5.dp.toPx(), cy - 5.dp.toPx()), 1.4.dp.toPx(), cap=StrokeCap.Round)
+                                drawCircle(leafColor, 2.5.dp.toPx(), Offset(cx + if(side==0) 5.dp.toPx() else -5.dp.toPx(), cy - 5.dp.toPx()))
+                            }
+                        }
+                    }
+                    Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
+                }
+            } else Text(icon, color = accent, fontSize = 26.sp)
             Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
             Text(subtitle, color = Muted, fontSize = 10.sp)
