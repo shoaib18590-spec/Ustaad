@@ -562,7 +562,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                     }
                 }
                 if (expanded) {
-                    items(frames.sortedBy { it.frameNumber }, key = { "frame-${dateKey}-${it.frameNumber}" }) { frame ->
+                    items(frames.sortedBy { it.frameNumber }, key = { "frame-${dateKey}-${it.completedAtMillis}-${it.frameNumber}" }) { frame ->
                         val shoaibFouls = frame.events.count {
                             (it.startsWith("Foul:") && it.contains("points to Naeem")) ||
                                 (it.startsWith("Foul on respotted black:") && it.contains("frame to Naeem"))
