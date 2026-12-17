@@ -82,7 +82,13 @@ private fun demoArchive(): MatchArchive {
 
 @Composable
 fun UstaadApp(store: LocalMatchStore) {
-    var archive by remember { mutableStateOf(store.loadArchive().let { loaded -> if (loaded.frames.isEmpty()) demoArchive().also(store::saveArchive) else loaded }) }
+    var archive by remember {
+        mutableStateOf(store.loadArchive().let { loaded ->
+            if (loaded.frames.none { frame -> frame.events.any { it.startsWith("SAMPLE TEST DATA") } }) {
+                MatchArchive((loaded.frames + demoArchive().frames).sortedBy { it.completedAtMillis }).also(store::saveArchive)
+            } else loaded
+        })
+    }
     var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
@@ -403,7 +409,7 @@ private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Trip
         val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).toLocalDate()
         val index = when (period) {
             RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
-            RivalryPeriod.WEEKLY -> if (!date.isBefore(today.minusDays(6)) && !date.isAfter(today)) 6 - java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(6), date).toInt() else -1
+            RivalryPeriod.WEEKLY -> if (!date.isBefore(today.minusDays(6)) && !date.isAfter(today)) java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(6), date).toInt() else -1
             RivalryPeriod.MONTHLY -> if (date.year == today.year && date.month == today.month) ((date.dayOfMonth - 1) / 7).coerceIn(0, 4) else -1
             RivalryPeriod.YEARLY -> if (date.year == today.year) date.monthValue - 1 else -1
         }
