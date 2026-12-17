@@ -23,9 +23,13 @@ This matches the project's Android Gradle Plugin 8.7.3 and Android SDK 35 config
 5. In the Codespaces terminal run:
 
 ```bash
+python -m pip install pillow
+python scripts/process_avatar_assets.py
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:assembleDebug
 ```
+
+The asset-processing step generates the feathered avatar PNGs and adaptive launcher foreground consumed by the Android build.
 
 The first command runs the JUnit tests. The second builds a debug APK.
 
@@ -35,4 +39,4 @@ The first command runs the JUnit tests. The second builds a debug APK.
 - The first container build downloads the Android SDK and Gradle distribution, so it needs internet access and may take several minutes.
 - A Codespace is a build environment, not an Android emulator. Device/emulator testing is a separate step.
 - Do not add signing keys, passwords, API tokens or personal data to this public repository.
-- GitHub Actions remain intentionally unconfigured.
+- GitHub Actions run the repository's unit tests and debug APK assembly on pushes to `main` and manual dispatch.
