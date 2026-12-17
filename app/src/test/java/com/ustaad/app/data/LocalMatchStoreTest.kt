@@ -94,14 +94,18 @@ class LocalMatchStoreTest {
         val prefs = context.getSharedPreferences("ustaad_local_match", 0)
         prefs.edit().clear().commit()
         val store = LocalMatchStore(context)
-        val real = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
-        val demo = FrameRecord(2, 2000L, 90, 38, PlayerId.ONE, listOf("SAMPLE TEST DATA • DEMO FRAME", "Foul: 4 points"), 90, 90, 0)
-        store.saveArchive(MatchArchive(listOf(real, demo)))
-        // Simulate an older backup that still contains synthetic records.
-        prefs.edit().putString("completed_frames_backup_v1", prefs.getString("completed_frames_v1", null)).commit()
+        val real = """[{"frame":1,"completedAt":1000,"shoaibScore":42,"naeemScore":18,"winner":"ONE","highestBreak":42,"shoaibHighestBreak":42,"naeemHighestBreak":0,"events":["Frame finished"]}]"""
+        val withDemo = """[{"frame":1,"completedAt":1000,"shoaibScore":42,"naeemScore":18,"winner":"ONE","highestBreak":42,"shoaibHighestBreak":42,"naeemHighestBreak":0,"events":["Frame finished"]},{"frame":2,"completedAt":2000,"shoaibScore":90,"naeemScore":38,"winner":"ONE","highestBreak":90,"shoaibHighestBreak":90,"naeemHighestBreak":0,"events":["SAMPLE TEST DATA • DEMO FRAME","Foul: 4 points"]}]"""
+        prefs.edit()
+            .putString("completed_frames_v1", withDemo)
+            .putString("completed_frames_backup_v1", withDemo)
+            .commit()
 
-        assertEquals(listOf(real), store.loadArchive().frames)
-        assertEquals(listOf(real), store.loadArchive().frames)
+        val expected = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
+        assertEquals(listOf(expected), store.loadArchive().frames)
+        assertEquals(listOf(expected), store.loadArchive().frames)
+        assertEquals(real, prefs.getString("completed_frames_v1", null))
+        assertEquals(real, prefs.getString("completed_frames_backup_v1", null))
     }
 
 }
