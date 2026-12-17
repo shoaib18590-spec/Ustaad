@@ -120,7 +120,12 @@ fun UstaadApp(store: LocalMatchStore) {
             NavigationBar(containerColor = Color(0xFF041D15), contentColor = Cream) {
                 AppTab.values().forEach { tab ->
                     NavigationBarItem(selected = selectedTab == tab, onClick = { selectedTab = tab },
-                        icon = {}, label = { Text(tab.label, fontSize = 10.sp, maxLines = 1) },
+                        icon = { Text(when(tab) {
+                            AppTab.SCOREBOARD -> "♟"
+                            AppTab.RIVALRY -> "▥"
+                            AppTab.HISTORY -> "▤"
+                            AppTab.RECORDS -> "♛"
+                        }, fontSize = 18.sp) }, label = { Text(tab.label, fontSize = 10.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = Gold, indicatorColor = CardGreen, unselectedTextColor = Muted
                         ))
@@ -266,17 +271,19 @@ private fun PlayerScorePanel(
     respottedBlack: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val edge = if (isActive) Color(0xFF39F36A) else Color(0xFFB54A4A)
     Card(
-        modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isActive) Color(0xFF104A32) else Color(0xFF0A3325)
-        ),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp, if (isActive) Gold.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f)
-        )
+        modifier.shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
+            .border(if (isActive) 1.8.dp else 1.dp, edge.copy(alpha = if (isActive) .9f else .35f), RoundedCornerShape(20.dp)),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, edge.copy(alpha = if (isActive) 0.9f else 0.3f))
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 9.dp),
+            Modifier.fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(if (isActive) Color(0xFF17633D) else Color(0xFF10382B), Color(0xFF062319))
+                )).padding(horizontal = 5.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
