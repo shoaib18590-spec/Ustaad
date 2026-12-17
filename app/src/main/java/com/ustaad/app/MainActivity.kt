@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -154,18 +155,6 @@ fun UstaadApp(store: LocalMatchStore) {
                             listOf(Color(0x66002A18), Color(0x33001B12), Color(0x9900140D))
                         )
                     )
-                            x += colStep
-                        }
-                        row++
-                        y += rowStep
-                    }
-                    val seed = kotlin.random.Random(8173)
-                    repeat(420) {
-                        val x = seed.nextFloat() * size.width
-                        val y = seed.nextFloat() * size.height
-                        val shade = if (seed.nextBoolean()) fibreLight else fibreDark
-                        drawLine(shade.copy(alpha = .035f), Offset(x, y), Offset(x + 3.dp.toPx(), y + .4f), .6f)
-                    }
                 }
                 .shadow(12.dp, RoundedCornerShape(18.dp))
                 .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
