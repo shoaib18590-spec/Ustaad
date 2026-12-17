@@ -139,14 +139,13 @@ fun UstaadApp(store: LocalMatchStore) {
             Modifier.fillMaxSize()
                 .drawBehind {
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
-                    // Real snooker-cloth texture supplied as the visual reference.
-                    drawRect(
-                        brush = androidx.compose.ui.graphics.ShaderBrush(
-                            androidx.compose.ui.graphics.ImageShader(
-                                baizeTexture,
-                                androidx.compose.ui.graphics.TileMode.Repeated,
-                                androidx.compose.ui.graphics.TileMode.Repeated
-                            )
+                    // Draw the supplied cloth bitmap directly. This avoids creating an
+                    // ImageShader during the first frame, which can fail on some devices.
+                    drawImage(
+                        image = baizeTexture,
+                        dstSize = androidx.compose.ui.unit.IntSize(
+                            size.width.toInt().coerceAtLeast(1),
+                            size.height.toInt().coerceAtLeast(1)
                         ),
                         alpha = 0.34f
                     )
