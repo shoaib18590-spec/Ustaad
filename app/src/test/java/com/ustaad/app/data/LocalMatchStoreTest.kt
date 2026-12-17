@@ -108,4 +108,34 @@ class LocalMatchStoreTest {
         assertEquals(real, prefs.getString("completed_frames_backup_v1", null))
     }
 
+    @Test fun oneTimeTrialResetClearsArchiveSessionAndBackupsButDoesNotRepeat() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        prefs.edit()
+            .putString("completed_frames_v1", "[{\\"trial\\":true}]")
+            .putString("completed_frames_backup_v1", "[{\\"trial\\":true}]")
+            .putString("active_session_v1", "{\\"trial\\":true}")
+            .putString("active_session_backup_v1", "{\\"trial\\":true}")
+            .commit()
+
+        store.resetTrialDataOnce()
+        assertEquals(null, prefs.getString("completed_frames_v1", null))
+        assertEquals(null, prefs.getString("completed_frames_backup_v1", null))
+        assertEquals(null, prefs.getString("active_session_v1", null))
+        assertEquals(null, prefs.getString("active_session_backup_v1", null))
+        assertEquals(newSessionForTest(), store.loadSession())
+
+        val fresh = MatchEngine.addManualPoints(store.loadSession(), 17)
+        store.saveSession(fresh)
+        store.resetTrialDataOnce()
+        assertEquals(fresh, store.loadSession())
+    }
+
+    private fun newSessionForTest() = MatchSession(MatchState(mapOf(
+        PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+        PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+    )))
+
 }
