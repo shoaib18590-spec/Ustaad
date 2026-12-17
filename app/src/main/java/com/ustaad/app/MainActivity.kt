@@ -570,3 +570,73 @@ private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (pl
         AvatarState.GRINNING -> R.drawable.naeem_grinning_blend
     }
 }
+
+
+@Composable
+private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
+            .background(Color(0xFF103D2C), RoundedCornerShape(18.dp))
+            .border(1.dp, Color(0xFF28E45D).copy(alpha = .65f), RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+        content()
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(9.dp).background(color, CircleShape))
+        Text(label, color = Cream, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<String>) {
+    val maxValue = (shoaib + naeem).maxOrNull()?.coerceAtLeast(1) ?: 1
+    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+        val groupWidth = size.width / labels.size.coerceAtLeast(1)
+        val barWidth = (groupWidth * .25f).coerceAtMost(18.dp.toPx())
+        val baseline = size.height - 22.dp.toPx()
+        drawLine(Color.White.copy(alpha = .18f), Offset(0f, baseline), Offset(size.width, baseline), 1.dp.toPx())
+        labels.forEachIndexed { i, _ ->
+            val center = groupWidth * (i + .5f)
+            val h1 = (shoaib.getOrElse(i) { 0 }.toFloat() / maxValue) * (baseline - 8.dp.toPx())
+            val h2 = (naeem.getOrElse(i) { 0 }.toFloat() / maxValue) * (baseline - 8.dp.toPx())
+            drawRoundRect(Color(0xFF28E45D), Offset(center - barWidth - 2.dp.toPx(), baseline - h1), androidx.compose.ui.geometry.Size(barWidth, h1), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+            drawRoundRect(Color(0xFFFF4A50), Offset(center + 2.dp.toPx(), baseline - h2), androidx.compose.ui.geometry.Size(barWidth, h2), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        labels.forEach { Text(it, color = Muted, fontSize = 8.sp, maxLines = 1) }
+    }
+}
+
+@Composable
+private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>) {
+    val maxValue = (shoaib + naeem).maxOrNull()?.coerceAtLeast(1) ?: 1
+    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+        val left = 8.dp.toPx()
+        val right = size.width - 8.dp.toPx()
+        val top = 8.dp.toPx()
+        val bottom = size.height - 8.dp.toPx()
+        fun point(index: Int, value: Int, count: Int): Offset {
+            val x = if (count <= 1) (left + right) / 2 else left + (right - left) * index / (count - 1)
+            val y = bottom - (value.toFloat() / maxValue) * (bottom - top)
+            return Offset(x, y)
+        }
+        fun drawSeries(values: List<Int>, color: Color) {
+            val pts = values.mapIndexed { i, v -> point(i, v, values.size) }
+            pts.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, 3.dp.toPx()) }
+            pts.forEach { drawCircle(color, 4.dp.toPx(), it) }
+        }
+        drawSeries(shoaib, Color(0xFF28E45D))
+        drawSeries(naeem, Color(0xFFFF4A50))
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D").forEach { Text(it, color = Muted, fontSize = 9.sp) }
+    }
+}
