@@ -38,18 +38,17 @@
 
 ## Verification status
 
-- GitHub Actions run `49925441648` (#32) passed on commit `286853223a1f3a0e9f0ae25f65aea12a36d0ef47`. Unit-test task, Android debug build, APK upload and final workflow report all succeeded.
-- APK artifact: 9.72 MB, SHA-256 `1e92ab7544b6a428c037fc2cd8604e589609a67eec4eaa307c02101ac5fa0839`, expires 30 December 2026.
-- No emulator, instrumentation, or Samsung-device test has been completed.
-- Persistence and recovery have not yet been runtime-tested on a physical device.
+- GitHub Actions runs JVM/Robolectric tests and assembles a debug APK on pushes to `main`.
+- The latest source audit removed automatic synthetic demo-frame insertion and added regression coverage for cleaning legacy sample records without deleting genuine history.
+- The weekly rivalry chart now uses the same Monday-to-Sunday boundaries as the weekly win totals.
+- A successful CI build does not prove real-device behaviour. Samsung-device testing is still required for scoring, undo, respotted black, app restart recovery, navigation and visual layout.
 - No signed release APK has been produced.
-- Follow-up UI polish makes Rivalry and Records scroll on short displays and gives History a bounded scroll list. These changes are awaiting the next verification run.
 - Android automatic backup is disabled so match data remains local to the device.
-- Workflow is currently enabled for pushes to `main` and manual dispatch while final review continues.
 
 ## Next review priorities
 
-1. Verify the latest small-screen layout and local-data changes in CI.
-2. Inspect original image resources and launcher icon behavior on device.
-3. Complete a physical-device install and interaction test, including match recovery after force-close. No emulator or Samsung-device test has been completed yet.
-4. Produce a signed release build only after device testing and release checks.
+1. Complete the latest CI run after the audit fixes.
+2. Test a full match on the Samsung device: points, visits, fouls, switch, undo, frame completion and respotted black.
+3. Force-close/reopen the app and confirm active match plus archive are retained.
+4. Inspect avatar crops, launcher icon, navigation and short-screen scrolling.
+5. Produce a signed release build only after device testing and release checks.
