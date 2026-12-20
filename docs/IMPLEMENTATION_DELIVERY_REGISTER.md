@@ -69,7 +69,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 ### Stage 2: scoring rules engine foundation
 
 - Added `app/src/main/java/com/ustaad/app/domain/SnookerRulesEngine.kt` as a pure Kotlin domain engine, separate from Compose UI.
-- Added 13 focused JUnit regression tests in `app/src/test/java/com/ustaad/app/domain/SnookerRulesEngineTest.kt`.
+- Added 14 focused JUnit regression tests in `app/src/test/java/com/ustaad/app/domain/SnookerRulesEngineTest.kt`.
 - Implemented red/colour alternation, red counts, colour respotting, final-colour order, free-ball nominations, declared colour-on values, foul penalty calculation, miss/foul-and-miss decisions, visit changes, break/high-break state, event IDs/sequences/timestamps, undo snapshots, final black completion and the re-spotted-black tie/foul lifecycle.
 - Illegal pot actions and foul penalties that depend on an undeclared colour value are rejected without changing the session.
 - The engine deliberately treats physical referee judgements (first contact, push/jump/touching-ball infringements and whether a player is snookered) as explicit scorer/referee inputs. It does not infer table geometry.
