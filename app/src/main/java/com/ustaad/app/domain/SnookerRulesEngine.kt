@@ -33,7 +33,9 @@ data class RulesEvent(
     val points: Int = 0,
     val penalty: Int = 0,
     val foul: FoulType? = null,
-    val decision: String? = null
+    val decision: String? = null,
+    val matchId: String = "unbound-match",
+    val frameId: String = "unbound-frame"
 )
 
 data class SnookerRulesState(
@@ -63,7 +65,9 @@ data class RulesSnapshot(val state: SnookerRulesState, val events: List<RulesEve
 data class SnookerRulesSession(
     val state: SnookerRulesState = SnookerRulesState(),
     val events: List<RulesEvent> = emptyList(),
-    val undo: List<RulesSnapshot> = emptyList()
+    val undo: List<RulesSnapshot> = emptyList(),
+    val matchId: String = "unbound-match",
+    val frameId: String = "unbound-frame"
 )
 
 /** A pure domain engine. Invalid actions return the original session unchanged. */
@@ -277,7 +281,7 @@ object SnookerRulesEngine {
 
     fun undo(session: SnookerRulesSession): SnookerRulesSession {
         val previous = session.undo.lastOrNull() ?: return session
-        return SnookerRulesSession(previous.state, previous.events, session.undo.dropLast(1))
+        return SnookerRulesSession(previous.state, previous.events, session.undo.dropLast(1), session.matchId, session.frameId)
     }
 
     private fun containsBallOn(s: SnookerRulesState, balls: Set<SnookerBall>) =
@@ -330,7 +334,7 @@ object SnookerRulesEngine {
     ): SnookerRulesSession {
         val before = RulesSnapshot(session.state, session.events)
         val event = RulesEvent(
-            eventId = "event-${session.events.size + 1}",
+            eventId = java.util.UUID.randomUUID().toString(),
             sequence = session.events.size + 1,
             timestampMillis = timestampMillis,
             player = session.state.activePlayer,
@@ -340,8 +344,10 @@ object SnookerRulesEngine {
             points = points,
             penalty = penalty,
             foul = foul,
-            decision = decision
+            decision = decision,
+            matchId = session.matchId,
+            frameId = session.frameId
         )
-        return SnookerRulesSession(next, session.events + event, session.undo + before)
+        return SnookerRulesSession(next, session.events + event, session.undo + before, session.matchId, session.frameId)
     }
 }
