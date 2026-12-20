@@ -147,8 +147,7 @@ object SnookerRulesEngine {
         }
 
         val nextBallOn = when (s.ballOn) {
-            BallOn.RED -> if (freeBallWasPotted && !actualBallOnPotted) BallOn.ANY_COLOUR
-                else if (reds > 0) BallOn.ANY_COLOUR else BallOn.YELLOW
+            BallOn.RED -> if (reds > 0 || freeBallWasPotted && !actualBallOnPotted) BallOn.ANY_COLOUR else BallOn.YELLOW
             BallOn.ANY_COLOUR -> when {
                 freeBallWasPotted && !actualBallOnPotted -> BallOn.ANY_COLOUR
                 actualBallOnPotted -> if (reds > 0) BallOn.RED else BallOn.YELLOW
@@ -286,8 +285,7 @@ object SnookerRulesEngine {
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable &&
-            (s.declaredColourOn == null || ball == s.declaredColourOn)
+        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
         else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
