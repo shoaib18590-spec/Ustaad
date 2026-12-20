@@ -112,6 +112,39 @@ class SnookerRulesEngineTest {
         assertEquals(initial.events, undone.events)
     }
 
+    @Test fun tiedFinalBlackFoulCreatesRespottedBlackAndPotWinsFrame() {
+        val state = SnookerRulesState(
+            scores = mapOf(PlayerId.ONE to 4, PlayerId.TWO to 0),
+            redsRemaining = 0, ballOn = BallOn.BLACK,
+            coloursOnTable = setOf(SnookerBall.BLACK)
+        )
+        var game = SnookerRulesEngine.foul(
+            SnookerRulesSession(state), FoulType.CUE_BALL_POTTED,
+            blackPottedOnFoul = true, timestampMillis = 1
+        )
+        assertTrue(game.state.respottedBlack)
+        assertFalse(game.state.frameFinished)
+        assertEquals(PlayerId.TWO, game.state.activePlayer)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
+        assertTrue(game.state.frameFinished)
+        assertEquals(PlayerId.TWO, game.state.frameWinner)
+        assertEquals(11, game.state.score(PlayerId.TWO))
+    }
+
+    @Test fun foulOnRespottedBlackAwardsFrameImmediately() {
+        val state = SnookerRulesState(
+            redsRemaining = 0, ballOn = BallOn.BLACK,
+            coloursOnTable = setOf(SnookerBall.BLACK),
+            respottedBlack = true
+        )
+        val game = SnookerRulesEngine.foul(
+            SnookerRulesSession(state), FoulType.DOUBLE_HIT, timestampMillis = 3
+        )
+        assertTrue(game.state.frameFinished)
+        assertEquals(PlayerId.TWO, game.state.frameWinner)
+        assertEquals(0, game.events.single().penalty)
+    }
+
     @Test fun eventSequenceAndTimestampAreStableAndOrdered() {
         var game = SnookerRulesSession()
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 1234)
