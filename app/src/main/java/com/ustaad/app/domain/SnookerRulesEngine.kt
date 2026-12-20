@@ -146,12 +146,12 @@ object SnookerRulesEngine {
         pottedBalls.forEach { ball ->
             if (ball == SnookerBall.RED) return@forEach
             val isFreeBall = ball == freeBall
-            val respot = isFreeBall || freeBall == null && s.ballOn == BallOn.ANY_COLOUR && reds > 0
+            val respot = isFreeBall || freeBall == null && s.ballOn == BallOn.ANY_COLOUR
             if (!respot) colours.remove(ball)
         }
 
         val nextBallOn = when (s.ballOn) {
-            BallOn.RED -> if (reds > 0 || freeBallWasPotted && !actualBallOnPotted) BallOn.ANY_COLOUR else BallOn.YELLOW
+            BallOn.RED -> BallOn.ANY_COLOUR
             BallOn.ANY_COLOUR -> when {
                 freeBallWasPotted && !actualBallOnPotted -> BallOn.ANY_COLOUR
                 actualBallOnPotted -> if (reds > 0) BallOn.RED else BallOn.YELLOW
