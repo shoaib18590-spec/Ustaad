@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = LocalMatchStore(applicationContext)
-        store.resetTrialDataOnce()
+        // Never run the legacy trial reset during app startup: it clears the entire
+        // SharedPreferences file, including genuine match and recovery records.
         setContent { UstaadApp(store) }
     }
 }
