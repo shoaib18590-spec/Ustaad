@@ -86,7 +86,7 @@ class SnookerRulesEngineTest {
             state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK)
         )
         game = SnookerRulesEngine.foul(
-            game, FoulType.MISS, opponentSnookered = true, timestampMillis = 1
+            game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1
         )
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
         game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
