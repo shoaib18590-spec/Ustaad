@@ -105,7 +105,7 @@ fun UstaadApp(store: LocalMatchStore) {
         val players = old.players.mapValues { (id, player) ->
             player.copy(
                 score = rules.score(id),
-                currentBreak = if (id == rules.activePlayer) rules.currentBreak else 0,
+                currentBreak = if (!rules.frameFinished && id == rules.activePlayer) rules.currentBreak else 0,
                 highestBreak = rules.highestBreak[id] ?: player.highestBreak,
                 framesWon = player.framesWon + if (rules.frameFinished && rules.frameWinner == id && !old.frameFinished) 1 else 0
             )
@@ -237,6 +237,31 @@ fun UstaadApp(store: LocalMatchStore) {
                                     declaredBallOnValue = if (rules.ballOn == BallOn.ANY_COLOUR) value else null
                                 ))
                             }
+                        },
+                        onRulesMiss = {
+                            val current = session.state
+                            current.snookerRulesState?.let { rules ->
+                                updateRules(SnookerRulesEngine.miss(
+                                    SnookerRulesSession(rules, current.snookerRulesEvents),
+                                    declaredBallOnValue = if (rules.ballOn == BallOn.ANY_COLOUR) 4 else null
+                                ))
+                            }
+                        },
+                        onNominateFreeBall = { ball ->
+                            val current = session.state
+                            current.snookerRulesState?.let { rules ->
+                                updateRules(SnookerRulesEngine.nominateFreeBall(
+                                    SnookerRulesSession(rules, current.snookerRulesEvents), ball
+                                ))
+                            }
+                        },
+                        onNominateColour = { ball ->
+                            val current = session.state
+                            current.snookerRulesState?.let { rules ->
+                                updateRules(SnookerRulesEngine.nominateColour(
+                                    SnookerRulesSession(rules, current.snookerRulesEvents), ball
+                                ))
+                            }
                         }
                     )
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
@@ -359,7 +384,10 @@ private fun ScoreboardScreen(
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (Int) -> Unit
+    onRulesFoul: (Int) -> Unit,
+    onRulesMiss: () -> Unit,
+    onNominateFreeBall: (SnookerBall) -> Unit,
+    onNominateColour: (SnookerBall) -> Unit
 ) {
     val state = session.state
     val rules = state.snookerRulesState
@@ -420,11 +448,23 @@ private fun ScoreboardScreen(
                     Text(rules.ballOn.name.replace('_', ' '), color = Color(0xFF8BFFAD), fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
             }
-            if (rules.freeBallAvailable || rules.freeBallNomination != null) {
-                Text(
-                    if (rules.freeBallNomination == null) "FREE BALL AVAILABLE • nominate the ball" else "FREE BALL: ${rules.freeBallNomination}",
-                    color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp
-                )
+            if (rules.freeBallAvailable) {
+                Text("FREE BALL AVAILABLE • NOMINATE", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    SnookerBall.values().forEach { ball ->
+                        NeonActionButton(ball.name.take(1), { onNominateFreeBall(ball) },
+                            Modifier.weight(1f), Color(0xFF39F477), compact = true)
+                    }
+                }
+            }
+            if (rules.freeBallNomination != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
+                Text("FREE BALL ${rules.freeBallNomination} • NOMINATE COLOUR ON", color = Gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN, SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).forEach { ball ->
+                        NeonActionButton(ball.points.toString(), { onNominateColour(ball) },
+                            Modifier.weight(1f), Color(0xFF39F477), compact = true)
+                    }
+                }
             }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
             val ballRows = listOf(
@@ -440,6 +480,7 @@ private fun ScoreboardScreen(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
+                NeonActionButton("MISS", onRulesMiss, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("FOUL", { onRulesFoul(4) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("END VISIT", onEndVisit, Modifier.weight(1.35f), Color(0xFF39F477), compact = true, enabled = !rules.frameFinished)
             }
