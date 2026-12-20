@@ -69,6 +69,32 @@ class SnookerRulesEngineTest {
         assertEquals(PlayerId.TWO, game.state.activePlayer)
     }
 
+    @Test fun colourOnFoulRequiresRefereeToDeclareItsValue() {
+        val game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR))
+        val unresolved = SnookerRulesEngine.foul(game, FoulType.DOUBLE_HIT, ballConcerned = SnookerBall.BLUE)
+        assertEquals(game, unresolved)
+
+        val resolved = SnookerRulesEngine.foul(
+            game, FoulType.DOUBLE_HIT, ballConcerned = SnookerBall.BLUE,
+            declaredBallOnValue = 7, timestampMillis = 9
+        )
+        assertEquals(7, resolved.state.score(PlayerId.TWO))
+    }
+
+    @Test fun freeBallRedOnColourTurnIsRespottedAndScoresDeclaredColourValue() {
+        var game = SnookerRulesSession(
+            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK)
+        )
+        game = SnookerRulesEngine.foul(
+            game, FoulType.MISS, opponentSnookered = true, timestampMillis = 1
+        )
+        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2)
+        assertEquals(6, game.state.score(PlayerId.TWO))
+        assertEquals(15, game.state.redsRemaining)
+        assertEquals(BallOn.RED, game.state.ballOn)
+    }
+
     @Test fun endVisitEndsBreakAndChangesPlayer() {
         var game = SnookerRulesEngine.pot(SnookerRulesSession(), setOf(SnookerBall.RED), 1)
         assertEquals(1, game.state.currentBreak)
