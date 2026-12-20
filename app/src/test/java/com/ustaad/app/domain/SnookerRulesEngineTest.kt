@@ -18,13 +18,13 @@ class SnookerRulesEngineTest {
     }
 
     @Test fun coloursAfterLastRedLeadIntoOrderedClearance() {
-        val start = SnookerRulesSession(state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.YELLOW))
-        var game = SnookerRulesEngine.pot(start, setOf(SnookerBall.YELLOW), 10)
+        val start = SnookerRulesSession(state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.ANY_COLOUR))
+        var game = SnookerRulesEngine.pot(start, setOf(SnookerBall.PINK), 10)
+        assertEquals(BallOn.YELLOW, game.state.ballOn)
+        assertTrue(SnookerBall.PINK in game.state.coloursOnTable)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.YELLOW), 11)
         assertEquals(BallOn.GREEN, game.state.ballOn)
         assertFalse(SnookerBall.YELLOW in game.state.coloursOnTable)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.GREEN), 11)
-        assertEquals(BallOn.BROWN, game.state.ballOn)
-        assertFalse(SnookerBall.GREEN in game.state.coloursOnTable)
     }
 
     @Test fun finalBlackCompletesFrameForStriker() {
