@@ -20,7 +20,7 @@ enum class FoulType {
     CUE_BALL_POTTED, TOUCHING_BALL_MOVED, WRONG_BALL_POTTED, OTHER
 }
 
-enum class RulesEventType { POT, END_VISIT, MISS, FOUL, FREE_BALL_NOMINATED }
+enum class RulesEventType { POT, END_VISIT, MISS, FOUL, COLOUR_NOMINATED, FREE_BALL_NOMINATED }
 
 data class RulesEvent(
     val eventId: String,
@@ -76,15 +76,15 @@ object SnookerRulesEngine {
         val s = session.state
         if (s.frameFinished || s.ballOn != BallOn.ANY_COLOUR || !colour.isColour ||
             colour !in s.coloursOnTable || s.freeBallNomination != null) return session
-        return record(session, s.copy(declaredColourOn = colour), RulesEventType.FREE_BALL_NOMINATED,
+        return record(session, s.copy(declaredColourOn = colour), RulesEventType.COLOUR_NOMINATED,
             balls = listOf(colour), decision = "Colour on declared: $colour")
     }
 
     fun nominateFreeBall(session: SnookerRulesSession, ball: SnookerBall): SnookerRulesSession {
         val s = session.state
+        val ballExists = if (ball == SnookerBall.RED) s.redsRemaining > 0 else ball in s.coloursOnTable
         if (s.frameFinished || !s.freeBallAvailable || s.freeBallNomination != null ||
-            ball == SnookerBall.RED && s.ballOn == BallOn.RED ||
-            ball !in s.coloursOnTable && ball != SnookerBall.RED) return session
+            !ballExists || isActualBallOn(s, ball)) return session
         return record(session, s.copy(freeBallNomination = ball, freeBallAvailable = false),
             RulesEventType.FREE_BALL_NOMINATED, balls = listOf(ball),
             decision = "Free ball nominated: $ball")
@@ -206,13 +206,14 @@ object SnookerRulesEngine {
         val offender = s.activePlayer
         val opponent = offender.other()
         val scores = s.scores + (opponent to (s.score(opponent) + penalty))
-        val base = if (restoreOriginalPosition && type == FoulType.FOUL_AND_MISS) s else s
-        val next = base.copy(
+        // This model stores the last confirmed table state, not ball coordinates. Selecting
+        // restoreOriginalPosition therefore retains that confirmed state as the replay base.
+        val next = s.copy(
             scores = scores,
             activePlayer = if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
             declaredColourOn = null,
-            freeBallAvailable = opponentSnookered,
+            freeBallAvailable = opponentSnookered && !offenderPlaysAgain,
             freeBallNomination = null
         )
         val decision = buildString {
@@ -235,9 +236,9 @@ object SnookerRulesEngine {
         balls.any { isActualBallOn(s, it) }
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
-        BallOn.RED -> ball == SnookerBall.RED
-        BallOn.ANY_COLOUR -> ball.isColour
-        else -> ball.name == s.ballOn.name
+        BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
+        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
+        else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
     private fun isLegalBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean {
