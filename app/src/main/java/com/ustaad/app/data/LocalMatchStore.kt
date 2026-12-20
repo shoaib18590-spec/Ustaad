@@ -67,7 +67,10 @@ class LocalMatchStore(context: Context) {
                 },
                 highestBreak = item.optInt("highestBreak", 0),
                 shoaibHighestBreak = item.optInt("shoaibHighestBreak", 0),
-                naeemHighestBreak = item.optInt("naeemHighestBreak", 0)
+                naeemHighestBreak = item.optInt("naeemHighestBreak", 0),
+                matchId = item.optString("matchId", "legacy-match"),
+                frameId = item.optString("frameId").takeIf { it.isNotBlank() } ?: "legacy-frame-${item.getInt("frame")}",
+                scoringEvents = item.optJSONArray("scoringEvents")?.let(SnookerRulesJson::readEvents) ?: emptyList()
             )
         }
         return MatchArchive(records)
@@ -85,6 +88,9 @@ class LocalMatchStore(context: Context) {
                 put("highestBreak", frame.highestBreak)
                 put("shoaibHighestBreak", frame.shoaibHighestBreak)
                 put("naeemHighestBreak", frame.naeemHighestBreak)
+                put("matchId", frame.matchId)
+                put("frameId", frame.frameId)
+                put("scoringEvents", SnookerRulesJson.writeEvents(frame.scoringEvents))
                 put("events", JSONArray(frame.events))
             })
         }
