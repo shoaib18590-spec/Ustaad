@@ -98,7 +98,7 @@ class SnookerRulesEngineTest {
 
     @Test fun freeBallAndActualColourPottedTogetherKeepActualColourOffTable() {
         var game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR))
-        game = SnookerRulesEngine.foul(game, FoulType.MISS, opponentSnookered = true, timestampMillis = 1)
+        game = SnookerRulesEngine.foul(game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1)
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
         game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED, SnookerBall.PINK), 2)
