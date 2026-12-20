@@ -78,6 +78,20 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Integration status: this engine is a separate foundation and is not yet wired into the existing live scoreboard or persisted through Room. The existing SharedPreferences scoring path remains in place until a safe persistence/integration change is ready.
 - Physical-device visual acceptance: not run.
 
+### Stage 3: live ball-by-ball scoring integration
+
+- Added a seven-ball control surface to the actual Compose scoreboard: Red, Yellow, Green, Brown, Blue, Pink and Black. Each ball button calls the domain rules engine rather than awarding manual points directly.
+- Added live display of current break, reds remaining, ball-on state, active player scores, recent event labels, End Visit, Miss, foul/ball-concerned choices and an explicit foul-plus-free-ball decision.
+- A legal pot keeps the striker at the table. End Visit changes the active player. Invalid engine actions are ignored without writing a new match transition.
+- Connected rules state and typed rules events to the existing recoverable session JSON. The state, event ledger, match ID, frame ID and event identifiers survive the existing primary/backup SharedPreferences recovery path. Existing legacy sessions without ball-state data are not guessed or silently converted; the ball-by-ball mode is offered for a fresh zero-score frame.
+- Added stable match/frame IDs to match state and each typed scoring event. Frame start generates a new frame ID. Undo restores the full prior match state, including the rules state and typed event ledger, through the existing match undo snapshots.
+- Added persistence round-trip coverage for the rules state/event ledger in `LocalMatchStoreTest.kt`.
+- Expanded `SnookerRulesEngineTest.kt` to 16 tests, including final-red colour choice, colour respotting, free-ball scoring and event identity.
+- Rules cross-check: World Snooker's updated free-ball explanation (2 December 2026) states that a free ball while Reds remain scores as a Red; when only colours remain it scores the lowest colour's value and is re-spotted: https://www.worldsnooker.com/rules/the-free-ball/. WPBSA rulebook references for alternating Reds/colours and the ordered clearance were also reviewed.
+- Verification status: latest source and test files were fetched back from GitHub and inspected. **Gradle tests, Android lint and APK build have not been executed** in this session. The preserved workflow runs only on pushes to `main` or manual dispatch, and no workflow-dispatch action is exposed here. The workflow file was not changed.
+- Visual acceptance: not verified on emulator or physical Samsung device. The existing screen still has legacy/manual fallback for old in-progress frames. The 14-screen inventory is not complete.
+- Persistence limitation: this stage extends the existing SharedPreferences JSON store safely. It does **not** yet complete the requested Room migration. Room work remains blocked on implementing and testing a non-destructive importer while retaining the legacy primary/backup snapshots; no SharedPreferences data has been deleted.
+
 ## Guardrails
 
 - Keep repository public and default branch main.
