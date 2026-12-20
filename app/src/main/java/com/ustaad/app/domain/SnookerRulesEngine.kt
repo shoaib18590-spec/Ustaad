@@ -202,7 +202,7 @@ object SnookerRulesEngine {
     ): SnookerRulesSession = foul(
         session, if (foulAndMiss) FoulType.FOUL_AND_MISS else FoulType.MISS,
         ballConcerned, declaredBallOnValue, opponentSnookered, offenderPlaysAgain,
-        restoreOriginalPosition, timestampMillis
+        restoreOriginalPosition, timestampMillis = timestampMillis
     )
 
     fun foul(
@@ -243,7 +243,7 @@ object SnookerRulesEngine {
         } else null
         val next = s.copy(
             scores = scores,
-            activePlayer = if (offenderPlaysAgain) offender else opponent,
+            activePlayer = if (blackPottedOnFoul) opponent else if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
             declaredColourOn = null,
             freeBallAvailable = opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul,
