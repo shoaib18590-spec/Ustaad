@@ -478,10 +478,16 @@ private fun ScoreboardScreen(
                     }
                 }
             }
+            Text("FOUL PENALTY / BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (4..7).forEach { value ->
+                    NeonActionButton("$value", { onRulesFoul(value) }, Modifier.weight(1f),
+                        Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
                 NeonActionButton("MISS", onRulesMiss, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("FOUL", { onRulesFoul(4) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("END VISIT", onEndVisit, Modifier.weight(1.35f), Color(0xFF39F477), compact = true, enabled = !rules.frameFinished)
             }
             if (rules.frameFinished) {
