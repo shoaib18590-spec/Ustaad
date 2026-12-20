@@ -54,6 +54,8 @@ internal object SnookerRulesJson {
         events.forEach { event ->
             put(JSONObject().apply {
                 put("eventId", event.eventId)
+                put("matchId", event.matchId)
+                put("frameId", event.frameId)
                 put("sequence", event.sequence)
                 put("timestampMillis", event.timestampMillis)
                 put("player", event.player.name)
@@ -75,6 +77,8 @@ internal object SnookerRulesJson {
         val decision = event.optString("decision").takeUnless { it.isBlank() || it == "null" }
         RulesEvent(
             eventId = event.getString("eventId"),
+            matchId = event.optString("matchId", "unbound-match"),
+            frameId = event.optString("frameId", "unbound-frame"),
             sequence = event.getInt("sequence"),
             timestampMillis = event.getLong("timestampMillis"),
             player = PlayerId.valueOf(event.getString("player")),
