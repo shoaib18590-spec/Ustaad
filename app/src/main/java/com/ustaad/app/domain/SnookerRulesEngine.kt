@@ -127,10 +127,12 @@ object SnookerRulesEngine {
 
         val redsPotted = pottedBalls.count { it == SnookerBall.RED && (freeBall == null || it != freeBall) }
         if (redsPotted > s.redsRemaining) return session
+        val actualBallOnPotted = pottedBalls.any { it != freeBall && isActualBallOn(s, it) }
         val points = if (freeBall != null) {
-            ballOnValue(s, pottedBalls)
+            freeBallPoints(s, freeBall, pottedBalls, actualBallOnPotted)
         } else {
-            pottedBalls.sumOf { it.points }
+            if (s.ballOn == BallOn.RED) pottedBalls.size
+            else pottedBalls.sumOf { it.points }
         }
         if (points <= 0) return session
 
@@ -145,17 +147,20 @@ object SnookerRulesEngine {
         }
 
         val nextBallOn = when (s.ballOn) {
-            BallOn.RED -> BallOn.ANY_COLOUR
-            BallOn.ANY_COLOUR -> if (reds > 0) BallOn.RED else {
-                val declared = s.declaredColourOn
-                if (freeBall != null && declared != null) {
-                    clearance.getOrNull(clearance.indexOf(declared) + 1)?.let { BallOn.valueOf(it.name) }
-                } else BallOn.YELLOW
+            BallOn.RED -> if (freeBallWasPotted && !actualBallOnPotted) BallOn.ANY_COLOUR
+                else if (reds > 0) BallOn.ANY_COLOUR else BallOn.YELLOW
+            BallOn.ANY_COLOUR -> when {
+                freeBallWasPotted && !actualBallOnPotted -> BallOn.ANY_COLOUR
+                actualBallOnPotted -> if (reds > 0) BallOn.RED else BallOn.YELLOW
+                else -> BallOn.RED
             }
             else -> {
                 val current = SnookerBall.valueOf(s.ballOn.name)
-                val next = clearance.getOrNull(clearance.indexOf(current) + 1)
-                if (next == null) null else BallOn.valueOf(next.name)
+                if (freeBallWasPotted && !actualBallOnPotted) s.ballOn
+                else {
+                    val next = clearance.getOrNull(clearance.indexOf(current) + 1)
+                    if (next == null) null else BallOn.valueOf(next.name)
+                }
             }
         }
         val scorer = s.activePlayer
@@ -163,7 +168,7 @@ object SnookerRulesEngine {
         val nextBreak = s.currentBreak + points
         val updatedScores = s.scores + (scorer to nextScore)
         val updatedHighest = s.highestBreak + (scorer to maxOf(s.highestBreak[scorer] ?: 0, nextBreak))
-        val cleared = (s.ballOn == BallOn.BLACK || s.ballOn == BallOn.ANY_COLOUR && s.declaredColourOn == SnookerBall.BLACK) && nextBallOn == null
+        val cleared = s.ballOn == BallOn.BLACK && nextBallOn == null
         val next = s.copy(
             scores = updatedScores,
             redsRemaining = reds,
@@ -292,11 +297,25 @@ object SnookerRulesEngine {
         return ball in s.coloursOnTable
     }
 
-    private fun ballOnValue(s: SnookerRulesState, balls: Set<SnookerBall>): Int {
-        val actual = balls.firstOrNull { isActualBallOn(s, it) }
-        return when (s.ballOn) {
-            BallOn.ANY_COLOUR -> s.declaredColourOn?.points ?: actual?.points ?: 0
-            else -> s.ballOn.points ?: 4
+    private fun freeBallPoints(
+        state: SnookerRulesState,
+        nominated: SnookerBall,
+        potted: Set<SnookerBall>,
+        actualBallOnPotted: Boolean
+    ): Int {
+        if (!actualBallOnPotted) {
+            return when (state.ballOn) {
+                BallOn.RED -> 1
+                BallOn.ANY_COLOUR -> if (state.redsRemaining > 0) 1
+                    else state.coloursOnTable.minByOrNull { it.points }?.points ?: 0
+                else -> state.ballOn.points ?: 0
+            }
+        }
+        val actualBalls = potted.filter { it != nominated && isActualBallOn(state, it) }
+        return when (state.ballOn) {
+            BallOn.RED -> 1 + actualBalls.count { it == SnookerBall.RED }
+            BallOn.ANY_COLOUR -> actualBalls.maxOfOrNull { it.points } ?: 0
+            else -> state.ballOn.points ?: 0
         }
     }
 
