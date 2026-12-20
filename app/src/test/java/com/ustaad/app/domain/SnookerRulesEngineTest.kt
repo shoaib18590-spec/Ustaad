@@ -27,6 +27,29 @@ class SnookerRulesEngineTest {
         assertFalse(SnookerBall.YELLOW in game.state.coloursOnTable)
     }
 
+    @Test fun lastRedIsFollowedByOneChoiceColourBeforeOrderedClearance() {
+        var game = SnookerRulesSession(
+            state = SnookerRulesState(redsRemaining = 1, ballOn = BallOn.RED)
+        )
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 1)
+        assertEquals(0, game.state.redsRemaining)
+        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.PINK), 2)
+        assertTrue(SnookerBall.PINK in game.state.coloursOnTable)
+        assertEquals(BallOn.YELLOW, game.state.ballOn)
+    }
+
+    @Test fun eventsCarryTheirMatchAndFrameIdentity() {
+        val game = SnookerRulesEngine.pot(
+            SnookerRulesSession(matchId = "match-17", frameId = "match-17-frame-3"),
+            setOf(SnookerBall.RED), 77
+        )
+        val event = game.events.single()
+        assertEquals("match-17", event.matchId)
+        assertEquals("match-17-frame-3", event.frameId)
+        assertTrue(event.eventId.isNotBlank())
+    }
+
     @Test fun finalBlackCompletesFrameForStriker() {
         val state = SnookerRulesState(
             redsRemaining = 0, ballOn = BallOn.BLACK,
