@@ -97,6 +97,55 @@ fun UstaadApp(store: LocalMatchStore) {
         }
     }
 
+    fun updateRules(next: SnookerRulesSession) {
+        if (next == SnookerRulesSession()) return
+        val previous = session
+        val old = previous.state
+        val rules = next.state
+        val players = old.players.mapValues { (id, player) ->
+            player.copy(
+                score = rules.score(id),
+                currentBreak = if (id == rules.activePlayer) rules.currentBreak else 0,
+                highestBreak = rules.highestBreak[id] ?: player.highestBreak,
+                framesWon = player.framesWon + if (rules.frameFinished && rules.frameWinner == id && !old.frameFinished) 1 else 0
+            )
+        }
+        val event = next.events.lastOrNull()
+        val label = event?.let {
+            when (it.type) {
+                RulesEventType.POT -> "${it.player}: ${it.balls.joinToString { ball -> ball.name }} potted (+${it.points})"
+                RulesEventType.FOUL, RulesEventType.MISS -> "${it.foul ?: "FOUL"}: ${it.penalty} penalty points"
+                RulesEventType.END_VISIT -> "End visit: ${rules.activePlayer}"
+                RulesEventType.COLOUR_NOMINATED -> "Colour on: ${it.balls.firstOrNull()}"
+                RulesEventType.FREE_BALL_NOMINATED -> "Free ball: ${it.balls.firstOrNull()}"
+            }
+        } ?: "Rules scoring updated"
+        val updated = old.copy(
+            players = players,
+            activePlayer = rules.activePlayer,
+            frameFinished = rules.frameFinished,
+            frameWinner = rules.frameWinner,
+            respottedBlack = rules.respottedBlack,
+            frameEvents = old.frameEvents + label,
+            snookerRulesState = rules,
+            snookerRulesEvents = next.events
+        )
+        update(MatchSession(updated, previous.undo + MatchEvent(label, old)))
+    }
+
+    fun startRulesScoring() {
+        val current = session.state
+        if (current.player(PlayerId.ONE).score != 0 || current.player(PlayerId.TWO).score != 0) return
+        val rules = SnookerRulesSession()
+        val updated = current.copy(
+            activePlayer = rules.state.activePlayer,
+            snookerRulesState = rules.state,
+            snookerRulesEvents = emptyList(),
+            frameEvents = current.frameEvents + "Ball-by-ball scoring started"
+        )
+        update(MatchSession(updated, session.undo + MatchEvent("Start ball-by-ball scoring", current)))
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
@@ -142,7 +191,9 @@ fun UstaadApp(store: LocalMatchStore) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 when (selectedTab) {
                     AppTab.SCOREBOARD -> ScoreboardScreen(
-                        session, pointsText, { pointsText = it },
+                        session = session,
+                        pointsText = pointsText,
+                        onPointsChange = { pointsText = it },
                         onAdd = { n -> update(MatchEngine.addVisitPoints(session, n)); pointsText = "" },
                         onFoul = { n ->
                             if (session.state.respottedBlack) update(MatchEngine.foulOnRespottedBlack(session))
@@ -158,7 +209,32 @@ fun UstaadApp(store: LocalMatchStore) {
                             )
                         },
                         onEnd = { showEndFrame = true },
-                        onNewFrame = { update(MatchEngine.newFrame(session)) }
+                        onNewFrame = { update(MatchEngine.newFrame(session)) },
+                        onStartRules = { startRulesScoring() },
+                        onPotBall = { ball ->
+                            val current = session.state
+                            val rules = current.snookerRulesState ?: return@ScoreboardScreen
+                            updateRules(SnookerRulesEngine.pot(
+                                SnookerRulesSession(rules, current.snookerRulesEvents),
+                                setOf(ball)
+                            ))
+                        },
+                        onEndVisit = {
+                            val current = session.state
+                            val rules = current.snookerRulesState ?: return@ScoreboardScreen
+                            updateRules(SnookerRulesEngine.endVisit(
+                                SnookerRulesSession(rules, current.snookerRulesEvents)
+                            ))
+                        },
+                        onRulesFoul = { value ->
+                            val current = session.state
+                            val rules = current.snookerRulesState ?: return@ScoreboardScreen
+                            val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents)
+                            updateRules(SnookerRulesEngine.foul(
+                                engineSession, FoulType.OTHER,
+                                declaredBallOnValue = value
+                            ))
+                        }
                     )
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
@@ -267,66 +343,151 @@ fun UstaadApp(store: LocalMatchStore) {
 
 @Composable
 private fun ScoreboardScreen(
-    session: MatchSession, pointsText: String, onPointsChange: (String) -> Unit,
-    onAdd: (Int) -> Unit, onFoul: (Int) -> Unit, onPotBlack: () -> Unit,
-    onSwitch: () -> Unit, onUndo: () -> Unit, onEnd: () -> Unit, onNewFrame: () -> Unit
+    session: MatchSession,
+    pointsText: String,
+    onPointsChange: (String) -> Unit,
+    onAdd: (Int) -> Unit,
+    onFoul: (Int) -> Unit,
+    onPotBlack: () -> Unit,
+    onSwitch: () -> Unit,
+    onUndo: () -> Unit,
+    onEnd: () -> Unit,
+    onNewFrame: () -> Unit,
+    onStartRules: () -> Unit,
+    onPotBall: (SnookerBall) -> Unit,
+    onEndVisit: () -> Unit,
+    onRulesFoul: (Int) -> Unit
 ) {
     val state = session.state
+    val rules = state.snookerRulesState
     val leftId = state.frameBreaker
     val rightId = leftId.other()
     val leftPlayer = state.player(leftId)
     val rightPlayer = state.player(rightId)
-    val leftAvatar = avatarResource(leftId, AvatarResolver.resolve(state, leftId))
-    val rightAvatar = avatarResource(rightId, AvatarResolver.resolve(state, rightId))
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
-        if (state.respottedBlack) {
-            Text("RESPOTTED BLACK • ${state.player(state.activePlayer).name} TO PLAY", color = Gold, fontWeight = FontWeight.Bold)
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+            Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayerScorePanel(
-                player = leftPlayer,
-                avatar = leftAvatar,
-                isActive = state.activePlayer == leftId,
-                isBreaker = true,
-                respottedBlack = state.respottedBlack,
-                modifier = Modifier.weight(1f)
-            )
-            PlayerScorePanel(
-                player = rightPlayer,
-                avatar = rightAvatar,
-                isActive = state.activePlayer == rightId,
-                isBreaker = false,
-                respottedBlack = state.respottedBlack,
-                modifier = Modifier.weight(1f)
-            )
+            PlayerScorePanel(leftPlayer, avatarResource(leftId, AvatarResolver.resolve(state, leftId)),
+                state.activePlayer == leftId, true, state.respottedBlack, Modifier.weight(1f))
+            PlayerScorePanel(rightPlayer, avatarResource(rightId, AvatarResolver.resolve(state, rightId)),
+                state.activePlayer == rightId, false, state.respottedBlack, Modifier.weight(1f))
         }
-        if (state.respottedBlack) {
-            NeonActionButton("POT BLACK • WIN FRAME", onPotBlack, Modifier.fillMaxWidth(), Color(0xFF39F477), enabled = !state.frameFinished)
-            NeonActionButton("FOUL • LOSE FRAME", { onFoul(4) }, Modifier.fillMaxWidth(), Color(0xFFFF555D), enabled = !state.frameFinished)
+
+        if (rules == null) {
+            if (leftPlayer.score == 0 && rightPlayer.score == 0 && !state.frameFinished) {
+                NeonActionButton("START BALL-BY-BALL SCORING", onStartRules, Modifier.fillMaxWidth(), Color(0xFF39F477))
+                Text("Seven individual ball controls • automatic scoring • visit stays open until ended",
+                    color = Muted, fontSize = 11.sp)
+            } else {
+                Text("LEGACY FRAME", color = Gold, fontWeight = FontWeight.Bold)
+                Text("This saved frame predates ball-by-ball tracking. Its reds and table position cannot be reconstructed safely.",
+                    color = Muted, fontSize = 11.sp)
+                OutlinedTextField(
+                    value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Legacy manual points") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true
+                )
+                NeonActionButton("ADD POINTS", { onAdd(pointsText.toIntOrNull() ?: 0) },
+                    Modifier.fillMaxWidth(), Color(0xFF39F477),
+                    enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (4..7).forEach { n ->
+                        NeonActionButton("FOUL $n", { onFoul(n) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true)
+                    }
+                }
+            }
         } else {
-            OutlinedTextField(value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
-                modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${state.player(state.activePlayer).name}") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-            NeonActionButton("DONE • END VISIT", { onAdd(pointsText.toIntOrNull() ?: 0) },
-                Modifier.fillMaxWidth(), Color(0xFF39F477),
-                enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0)
-            Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (4..7).forEach { n ->
-                    NeonActionButton("+$n", { onFoul(n) }, Modifier.weight(1f), Color(0xFFFF555D),
-                        enabled = !state.frameFinished, compact = true)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text("CURRENT BREAK", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(rules.currentBreak.toString(), color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("REDS LEFT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(rules.redsRemaining.toString(), color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("BALL ON", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(rules.ballOn.name.replace('_', ' '), color = Color(0xFF8BFFAD), fontSize = 13.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            if (rules.freeBallAvailable || rules.freeBallNomination != null) {
+                Text(
+                    if (rules.freeBallNomination == null) "FREE BALL AVAILABLE • nominate the ball" else "FREE BALL: ${rules.freeBallNomination}",
+                    color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                )
+            }
+            Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            val ballRows = listOf(
+                listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN),
+                listOf(SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK)
+            )
+            ballRows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
+                    row.forEach { ball ->
+                        SnookerBallButton(ball, enabled = !rules.frameFinished, onClick = { onPotBall(ball) })
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
+                NeonActionButton("FOUL", { onRulesFoul(4) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("END VISIT", onEndVisit, Modifier.weight(1.35f), Color(0xFF39F477), compact = true, enabled = !rules.frameFinished)
+            }
+            if (rules.frameFinished) {
+                Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
+            } else {
+                Text("Recent events", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                rules.let { current ->
+                    session.state.frameEvents.takeLast(3).reversed().forEach { event ->
+                        Text("• $event", color = Cream, fontSize = 10.sp, maxLines = 1)
+                    }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonActionButton("SWITCH", onSwitch, Modifier.weight(1f), Color(0xFF35C9FF),
-                enabled = !state.frameFinished && !state.respottedBlack, compact = true)
-            NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857),
-                enabled = session.undo.isNotEmpty(), compact = true)
+        if (rules == null && state.respottedBlack) {
+            NeonActionButton("POT BLACK • WIN FRAME", onPotBlack, Modifier.fillMaxWidth(), Color(0xFF39F477), enabled = !state.frameFinished)
         }
-        if (state.frameFinished) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
-        else if (!state.respottedBlack) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
+        if (state.frameFinished && rules == null) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
+        else if (!state.respottedBlack && rules == null) NeonActionButton("END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
+        if (rules != null && !rules.frameFinished && !state.respottedBlack) {
+            Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
+    val face = when (ball) {
+        SnookerBall.RED -> Color(0xFFE12624)
+        SnookerBall.YELLOW -> Color(0xFFFFD52F)
+        SnookerBall.GREEN -> Color(0xFF20B94E)
+        SnookerBall.BROWN -> Color(0xFF8A4C25)
+        SnookerBall.BLUE -> Color(0xFF1477E8)
+        SnookerBall.PINK -> Color(0xFFED6B9A)
+        SnookerBall.BLACK -> Color(0xFF171B1A)
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = face,
+        modifier = Modifier.size(54.dp)
+            .border(2.dp, Color(0xFFFFE9A8), CircleShape)
+            .shadow(7.dp, CircleShape),
+        tonalElevation = 5.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(ball.points.toString(), color = if (ball == SnookerBall.YELLOW || ball == SnookerBall.PINK) Color(0xFF20170B) else Color.White,
+                fontSize = 20.sp, fontWeight = FontWeight.Black)
+        }
     }
 }
 
@@ -370,7 +531,7 @@ private fun PlayerScorePanel(
             Image(
                 painterResource(avatar),
                 null,
-                Modifier.size(if (isActive) 112.dp else 78.dp).clip(CircleShape)
+                Modifier.size(if (isActive) 64.dp else 54.dp).clip(CircleShape)
             )
             Text(
                 player.name,
@@ -382,7 +543,7 @@ private fun PlayerScorePanel(
             Text(
                 player.score.toString(),
                 color = Gold,
-                fontSize = 34.sp,
+                fontSize = 29.sp,
                 fontWeight = FontWeight.Black
             )
             Text("Highest break ${player.highestBreak}", color = Cream, fontSize = 11.sp)
