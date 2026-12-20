@@ -39,6 +39,28 @@ class LocalMatchStoreTest {
         assertEquals(expected, store.loadSession())
     }
 
+    @Test fun rulesStateAndTypedEventLedgerSurviveSessionRecoveryRoundTrip() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val rules = SnookerRulesSession()
+        val potted = SnookerRulesEngine.pot(rules, setOf(SnookerBall.RED), 123456L)
+        val original = MatchSession(
+            MatchState(
+                players = mapOf(
+                    PlayerId.ONE to Player(PlayerId.ONE, "Shoaib", score = 1, currentBreak = 1, highestBreak = 1),
+                    PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+                ),
+                snookerRulesState = potted.state,
+                snookerRulesEvents = potted.events
+            )
+        )
+
+        store.saveSession(original)
+
+        assertEquals(original, store.loadSession())
+    }
+
     @Test fun archiveRoundTripPreservesCompletedFrameDetails() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
