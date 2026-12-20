@@ -114,7 +114,7 @@ class SnookerRulesEngineTest {
 
     @Test fun tiedFinalBlackFoulCreatesRespottedBlackAndPotWinsFrame() {
         val state = SnookerRulesState(
-            scores = mapOf(PlayerId.ONE to 4, PlayerId.TWO to 0),
+            scores = mapOf(PlayerId.ONE to 7, PlayerId.TWO to 0),
             redsRemaining = 0, ballOn = BallOn.BLACK,
             coloursOnTable = setOf(SnookerBall.BLACK)
         )
@@ -128,7 +128,7 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
         assertTrue(game.state.frameFinished)
         assertEquals(PlayerId.TWO, game.state.frameWinner)
-        assertEquals(11, game.state.score(PlayerId.TWO))
+        assertEquals(14, game.state.score(PlayerId.TWO))
     }
 
     @Test fun foulOnRespottedBlackAwardsFrameImmediately() {
