@@ -276,7 +276,8 @@ object SnookerRulesEngine {
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
+        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable &&
+            (s.declaredColourOn == null || ball == s.declaredColourOn)
         else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
