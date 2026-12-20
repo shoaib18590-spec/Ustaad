@@ -25,7 +25,9 @@ data class MatchState(
     val respottedBlack: Boolean = false,
     val frameEvents: List<String> = emptyList(),
     val snookerRulesState: SnookerRulesState? = null,
-    val snookerRulesEvents: List<RulesEvent> = emptyList()
+    val snookerRulesEvents: List<RulesEvent> = emptyList(),
+    val matchId: String = java.util.UUID.randomUUID().toString(),
+    val frameId: String = "${matchId}-frame-${frameNumber}"
 ) {
     fun player(id: PlayerId) = players.getValue(id)
 }
