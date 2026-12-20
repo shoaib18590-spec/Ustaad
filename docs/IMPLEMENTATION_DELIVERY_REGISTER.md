@@ -66,6 +66,18 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Existing Shoaib/Naeem portraits, USTAAD logo and baize texture assets are present. They are to be preserved.
 - The approved 14-screen inventory is not yet implemented. Current screens must not be counted as visually accepted against the storyboard without screenshot comparison.
 
+### Stage 2: scoring rules engine foundation
+
+- Added `app/src/main/java/com/ustaad/app/domain/SnookerRulesEngine.kt` as a pure Kotlin domain engine, separate from Compose UI.
+- Added 13 focused JUnit regression tests in `app/src/test/java/com/ustaad/app/domain/SnookerRulesEngineTest.kt`.
+- Implemented red/colour alternation, red counts, colour respotting, final-colour order, free-ball nominations, declared colour-on values, foul penalty calculation, miss/foul-and-miss decisions, visit changes, break/high-break state, event IDs/sequences/timestamps, undo snapshots, final black completion and the re-spotted-black tie/foul lifecycle.
+- Illegal pot actions and foul penalties that depend on an undeclared colour value are rejected without changing the session.
+- The engine deliberately treats physical referee judgements (first contact, push/jump/touching-ball infringements and whether a player is snookered) as explicit scorer/referee inputs. It does not infer table geometry.
+- Rules reference checked: WPBSA's official rules page identifies the September 2024 rulebook as the current published edition and states that the page carries updates: https://www.wpbsa.com/rules/
+- Verification status: source files and test cases were fetched back from the working branch and inspected. The 13 JUnit tests have **not** been executed in Gradle in this environment. No build or lint result is claimed.
+- Integration status: this engine is a separate foundation and is not yet wired into the existing live scoreboard or persisted through Room. The existing SharedPreferences scoring path remains in place until a safe persistence/integration change is ready.
+- Physical-device visual acceptance: not run.
+
 ## Guardrails
 
 - Keep repository public and default branch main.
