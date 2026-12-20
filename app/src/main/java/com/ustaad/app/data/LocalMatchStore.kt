@@ -147,6 +147,8 @@ class LocalMatchStore(context: Context) {
         put("activePlayer", state.activePlayer.name)
         put("frameBreaker", state.frameBreaker.name)
         put("frameNumber", state.frameNumber)
+        put("matchId", state.matchId)
+        put("frameId", state.frameId)
         put("frameFinished", state.frameFinished)
         put("frameWinner", state.frameWinner?.name ?: JSONObject.NULL)
         put("matchFinished", state.matchFinished)
@@ -182,6 +184,8 @@ class LocalMatchStore(context: Context) {
             )
         }
         val winnerName = json.optString("frameWinner").takeUnless { it.isBlank() || it == "null" }
+        val matchId = json.optString("matchId").takeIf { it.isNotBlank() } ?: java.util.UUID.randomUUID().toString()
+        val frameId = json.optString("frameId").takeIf { it.isNotBlank() } ?: "$matchId-frame-${json.optInt("frameNumber", 1)}"
         return MatchState(
             players = players,
             activePlayer = PlayerId.valueOf(json.getString("activePlayer")),
@@ -195,7 +199,9 @@ class LocalMatchStore(context: Context) {
             respottedBlack = json.optBoolean("respottedBlack", false),
             frameEvents = json.optJSONArray("frameEvents")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList(),
             snookerRulesState = json.optJSONObject("snookerRulesState")?.let(SnookerRulesJson::readState),
-            snookerRulesEvents = json.optJSONArray("snookerRulesEvents")?.let(SnookerRulesJson::readEvents) ?: emptyList()
+            snookerRulesEvents = json.optJSONArray("snookerRulesEvents")?.let(SnookerRulesJson::readEvents) ?: emptyList(),
+            matchId = matchId,
+            frameId = frameId
         )
     }
 
