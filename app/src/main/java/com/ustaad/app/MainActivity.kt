@@ -228,13 +228,14 @@ fun UstaadApp(store: LocalMatchStore) {
                                 ))
                             }
                         },
-                        onRulesFoul = { ballConcerned ->
+                        onRulesFoul = { ballConcerned, opponentSnookered ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
                                 updateRules(SnookerRulesEngine.foul(
                                     engineSession, FoulType.WRONG_BALL_FIRST,
-                                    ballConcerned = ballConcerned
+                                    ballConcerned = ballConcerned,
+                                    opponentSnookered = opponentSnookered
                                 ))
                             }
                         },
@@ -376,7 +377,7 @@ private fun ScoreboardScreen(
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (SnookerBall) -> Unit,
+    onRulesFoul: (SnookerBall?, Boolean) -> Unit,
     onRulesMiss: () -> Unit,
     onNominateFreeBall: (SnookerBall) -> Unit
 ) {
@@ -463,13 +464,17 @@ private fun ScoreboardScreen(
             Text("FOUL • BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(SnookerBall.BROWN, SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).forEach { ball ->
-                    NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball) },
+                    NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
                         Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
+                NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true) }, Modifier.weight(1.4f),
+                    Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("MISS", onRulesMiss, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
                 NeonActionButton("END VISIT", onEndVisit, Modifier.weight(1.35f), Color(0xFF39F477), compact = true, enabled = !rules.frameFinished)
             }
             if (rules.frameFinished) {
