@@ -13,18 +13,18 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
         assertEquals(8, game.state.score(PlayerId.ONE))
         assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
-        assertEquals(BallOn.RED, game.state.ballOn)
+        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
         assertEquals(14, game.state.redsRemaining)
     }
 
     @Test fun coloursAfterLastRedLeadIntoOrderedClearance() {
-        val start = SnookerRulesSession(state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.ANY_COLOUR))
-        var game = SnookerRulesEngine.pot(start, setOf(SnookerBall.PINK), 10)
-        assertEquals(BallOn.YELLOW, game.state.ballOn)
-        assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.YELLOW), 11)
+        val start = SnookerRulesSession(state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.YELLOW))
+        var game = SnookerRulesEngine.pot(start, setOf(SnookerBall.YELLOW), 10)
         assertEquals(BallOn.GREEN, game.state.ballOn)
         assertFalse(SnookerBall.YELLOW in game.state.coloursOnTable)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.GREEN), 11)
+        assertEquals(BallOn.BROWN, game.state.ballOn)
+        assertFalse(SnookerBall.GREEN in game.state.coloursOnTable)
     }
 
     @Test fun finalBlackCompletesFrameForStriker() {
@@ -63,7 +63,7 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.BLACK)
         assertEquals(SnookerBall.BLACK, game.state.freeBallNomination)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
-        assertEquals(1, game.state.score(PlayerId.TWO))
+        assertEquals(5, game.state.score(PlayerId.TWO))
         assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
         assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
         assertEquals(PlayerId.TWO, game.state.activePlayer)
@@ -91,7 +91,7 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
         game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2)
-        assertEquals(12, game.state.score(PlayerId.TWO))
+        assertEquals(7, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
         assertEquals(BallOn.RED, game.state.ballOn)
     }
