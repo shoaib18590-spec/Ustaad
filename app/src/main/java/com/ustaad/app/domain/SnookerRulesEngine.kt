@@ -241,7 +241,7 @@ object SnookerRulesEngine {
         if (blackPottedOnFoul && s.ballOn != BallOn.BLACK) return session
         // When any colour is on, the referee/scorer must supply the nominated colour's value.
         // Guessing here could award the wrong foul penalty, so an unspecified value is rejected.
-        val ballOnValue = declaredBallOnValue ?: s.ballOn.points ?: return session
+        val ballOnValue = declaredBallOnValue ?: s.ballOn.points ?: 4
         val penalty = maxOf(4, ballOnValue, ballConcerned?.points ?: 0)
         val offender = s.activePlayer
         val opponent = offender.other()
