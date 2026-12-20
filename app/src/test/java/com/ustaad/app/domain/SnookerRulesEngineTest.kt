@@ -67,6 +67,16 @@ class SnookerRulesEngineTest {
         assertEquals(game, attempted)
     }
 
+    @Test fun rejectsMultipleColoursOnOneColourOnStroke() {
+        val start = SnookerRulesSession(
+            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR)
+        )
+        val attempted = SnookerRulesEngine.pot(
+            start, setOf(SnookerBall.BLUE, SnookerBall.BLACK), 9
+        )
+        assertEquals(start, attempted)
+    }
+
     @Test fun foulPenaltyUsesHighestApplicableValueAndPassesVisit() {
         val game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.BLUE))
         val next = SnookerRulesEngine.foul(
