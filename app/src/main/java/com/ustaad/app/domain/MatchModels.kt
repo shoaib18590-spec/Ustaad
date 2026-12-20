@@ -23,7 +23,9 @@ data class MatchState(
     val frameWinner: PlayerId? = null,
     val matchFinished: Boolean = false,
     val respottedBlack: Boolean = false,
-    val frameEvents: List<String> = emptyList()
+    val frameEvents: List<String> = emptyList(),
+    val snookerRulesState: SnookerRulesState? = null,
+    val snookerRulesEvents: List<RulesEvent> = emptyList()
 ) {
     fun player(id: PlayerId) = players.getValue(id)
 }
