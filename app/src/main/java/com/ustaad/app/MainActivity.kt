@@ -136,7 +136,7 @@ fun UstaadApp(store: LocalMatchStore) {
     fun startRulesScoring() {
         val current = session.state
         if (current.player(PlayerId.ONE).score != 0 || current.player(PlayerId.TWO).score != 0) return
-        val rules = SnookerRulesSession()
+        val rules = SnookerRulesSession(matchId = current.matchId, frameId = current.frameId)
         val updated = current.copy(
             activePlayer = rules.state.activePlayer,
             snookerRulesState = rules.state,
@@ -215,7 +215,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.pot(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents),
+                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
                                     setOf(ball)
                                 ))
                             }
@@ -224,14 +224,14 @@ fun UstaadApp(store: LocalMatchStore) {
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.endVisit(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents)
+                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
                                 ))
                             }
                         },
                         onRulesFoul = { value ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
-                                val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents)
+                                val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
                                 updateRules(SnookerRulesEngine.foul(
                                     engineSession, FoulType.OTHER,
                                     declaredBallOnValue = if (rules.ballOn == BallOn.ANY_COLOUR) value else null
@@ -242,7 +242,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.miss(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents),
+                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
                                     declaredBallOnValue = if (rules.ballOn == BallOn.ANY_COLOUR) 4 else null
                                 ))
                             }
@@ -251,7 +251,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.nominateFreeBall(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents), ball
+                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId), ball
                                 ))
                             }
                         }
