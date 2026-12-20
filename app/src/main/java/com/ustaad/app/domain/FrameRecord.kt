@@ -9,7 +9,10 @@ data class FrameRecord(
     val events: List<String>,
     val highestBreak: Int,
     val shoaibHighestBreak: Int = 0,
-    val naeemHighestBreak: Int = 0
+    val naeemHighestBreak: Int = 0,
+    val matchId: String = "legacy-match",
+    val frameId: String = "legacy-frame-$frameNumber",
+    val scoringEvents: List<RulesEvent> = emptyList()
 )
 
 data class MatchArchive(
