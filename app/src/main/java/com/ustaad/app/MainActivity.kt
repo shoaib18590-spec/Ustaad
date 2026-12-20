@@ -98,7 +98,7 @@ fun UstaadApp(store: LocalMatchStore) {
     }
 
     fun updateRules(next: SnookerRulesSession) {
-        if (next == SnookerRulesSession()) return
+        if (next.state == session.state.snookerRulesState && next.events == session.state.snookerRulesEvents) return
         val previous = session
         val old = previous.state
         val rules = next.state
@@ -213,27 +213,30 @@ fun UstaadApp(store: LocalMatchStore) {
                         onStartRules = { startRulesScoring() },
                         onPotBall = { ball ->
                             val current = session.state
-                            val rules = current.snookerRulesState ?: return@ScoreboardScreen
-                            updateRules(SnookerRulesEngine.pot(
-                                SnookerRulesSession(rules, current.snookerRulesEvents),
-                                setOf(ball)
-                            ))
+                            current.snookerRulesState?.let { rules ->
+                                updateRules(SnookerRulesEngine.pot(
+                                    SnookerRulesSession(rules, current.snookerRulesEvents),
+                                    setOf(ball)
+                                ))
+                            }
                         },
                         onEndVisit = {
                             val current = session.state
-                            val rules = current.snookerRulesState ?: return@ScoreboardScreen
-                            updateRules(SnookerRulesEngine.endVisit(
-                                SnookerRulesSession(rules, current.snookerRulesEvents)
-                            ))
+                            current.snookerRulesState?.let { rules ->
+                                updateRules(SnookerRulesEngine.endVisit(
+                                    SnookerRulesSession(rules, current.snookerRulesEvents)
+                                ))
+                            }
                         },
                         onRulesFoul = { value ->
                             val current = session.state
-                            val rules = current.snookerRulesState ?: return@ScoreboardScreen
-                            val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents)
-                            updateRules(SnookerRulesEngine.foul(
-                                engineSession, FoulType.OTHER,
-                                declaredBallOnValue = value
-                            ))
+                            current.snookerRulesState?.let { rules ->
+                                val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents)
+                                updateRules(SnookerRulesEngine.foul(
+                                    engineSession, FoulType.OTHER,
+                                    declaredBallOnValue = if (rules.ballOn == BallOn.ANY_COLOUR) value else null
+                                ))
+                            }
                         }
                     )
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
