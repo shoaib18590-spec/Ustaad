@@ -129,9 +129,11 @@ object SnookerRulesEngine {
             return session
         }
 
+        val actualBallsPotted = pottedBalls.filter { it != freeBall && isActualBallOn(s, it) }
+        if (s.ballOn != BallOn.RED && actualBallsPotted.size > 1) return session
         val redsPotted = pottedBalls.count { it == SnookerBall.RED && (freeBall == null || it != freeBall) }
         if (redsPotted > s.redsRemaining) return session
-        val actualBallOnPotted = pottedBalls.any { it != freeBall && isActualBallOn(s, it) }
+        val actualBallOnPotted = actualBallsPotted.isNotEmpty()
         val points = if (freeBall != null) {
             freeBallPoints(s, freeBall, pottedBalls, actualBallOnPotted)
         } else {
