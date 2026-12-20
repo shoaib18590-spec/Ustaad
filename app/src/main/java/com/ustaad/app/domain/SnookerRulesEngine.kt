@@ -75,7 +75,7 @@ object SnookerRulesEngine {
     fun nominateColour(session: SnookerRulesSession, colour: SnookerBall): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || s.ballOn != BallOn.ANY_COLOUR || !colour.isColour ||
-            colour !in s.coloursOnTable || s.freeBallNomination != null) return session
+            colour !in s.coloursOnTable) return session
         return record(session, s.copy(declaredColourOn = colour), RulesEventType.COLOUR_NOMINATED,
             balls = listOf(colour), decision = "Colour on declared: $colour")
     }
