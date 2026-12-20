@@ -46,6 +46,26 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 | Physical-device testing | Not started | Required after CI |
 | Release verification | Not started | No release claim until evidence |
 
+## 2026-12-20 production implementation update
+
+### Stage 1: data-protection intervention
+
+- Inspected the startup path in `app/src/main/java/com/ustaad/app/MainActivity.kt` and the legacy `LocalMatchStore.resetTrialDataOnce()` implementation.
+- Confirmed the legacy reset invokes `SharedPreferences.Editor.clear()`, which removes the active match, primary archive, backup archive, session recovery copy and all other keys in the same preference file.
+- Removed the automatic startup invocation from `MainActivity`. The legacy method and existing SharedPreferences data format remain intact; no data migration or destructive storage change was made.
+- Commit: `d1612b94b17da8ab816deb3dca46acc0374dc1b0`.
+- Verification performed: fetched the updated source from the working branch and confirmed the startup reset invocation is absent.
+- Automated tests for this commit: not run. The existing workflow triggers on pushes to `main` or manual dispatch; the workflow file is being preserved and no branch-specific dispatch capability has yet been established.
+- Physical-device verification: not run.
+
+### Confirmed implementation baseline
+
+- The working branch contains one 46 KB Compose activity with four existing tabs: Scoreboard, The Rivalry, History and Records.
+- Existing scoring remains manual numeric point entry with 4–7 foul buttons. The current domain engine supports manual point additions, turn switching, basic foul decisions, undo and a re-spotted-black path; it is not yet a full ball-by-ball rules engine.
+- Existing persistence is SharedPreferences JSON with primary/backup recovery. Room is not present in the inspected app dependencies.
+- Existing Shoaib/Naeem portraits, USTAAD logo and baize texture assets are present. They are to be preserved.
+- The approved 14-screen inventory is not yet implemented. Current screens must not be counted as visually accepted against the storyboard without screenshot comparison.
+
 ## Guardrails
 
 - Keep repository public and default branch main.
