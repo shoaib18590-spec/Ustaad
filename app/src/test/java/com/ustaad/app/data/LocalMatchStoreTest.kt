@@ -65,6 +65,10 @@ class LocalMatchStoreTest {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
         val store = LocalMatchStore(context)
+        val rules = SnookerRulesEngine.pot(
+            SnookerRulesSession(matchId = "archive-match", frameId = "archive-match-frame-7"),
+            setOf(SnookerBall.RED), 4567L
+        )
         val archive = MatchArchive(listOf(FrameRecord(
             frameNumber = 7,
             completedAtMillis = 1_765_800_000_000L,
@@ -72,7 +76,10 @@ class LocalMatchStoreTest {
             naeemScore = 64,
             winner = PlayerId.ONE,
             events = listOf("Added 87 points to Shoaib", "Frame finished"),
-            highestBreak = 54
+            highestBreak = 54,
+            matchId = "archive-match",
+            frameId = "archive-match-frame-7",
+            scoringEvents = rules.events
         )))
 
         store.saveArchive(archive)
