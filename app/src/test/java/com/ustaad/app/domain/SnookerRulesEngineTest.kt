@@ -89,6 +89,7 @@ class SnookerRulesEngineTest {
             game, FoulType.MISS, opponentSnookered = true, timestampMillis = 1
         )
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
+        game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2)
         assertEquals(6, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
