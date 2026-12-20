@@ -146,7 +146,12 @@ object SnookerRulesEngine {
 
         val nextBallOn = when (s.ballOn) {
             BallOn.RED -> BallOn.ANY_COLOUR
-            BallOn.ANY_COLOUR -> if (reds > 0) BallOn.RED else BallOn.YELLOW
+            BallOn.ANY_COLOUR -> if (reds > 0) BallOn.RED else {
+                val declared = s.declaredColourOn
+                if (freeBall != null && declared != null) {
+                    clearance.getOrNull(clearance.indexOf(declared) + 1)?.let { BallOn.valueOf(it.name) }
+                } else BallOn.YELLOW
+            }
             else -> {
                 val current = SnookerBall.valueOf(s.ballOn.name)
                 val next = clearance.getOrNull(clearance.indexOf(current) + 1)
@@ -158,7 +163,7 @@ object SnookerRulesEngine {
         val nextBreak = s.currentBreak + points
         val updatedScores = s.scores + (scorer to nextScore)
         val updatedHighest = s.highestBreak + (scorer to maxOf(s.highestBreak[scorer] ?: 0, nextBreak))
-        val cleared = s.ballOn == BallOn.BLACK && nextBallOn == null
+        val cleared = (s.ballOn == BallOn.BLACK || s.ballOn == BallOn.ANY_COLOUR && s.declaredColourOn == SnookerBall.BLACK) && nextBallOn == null
         val next = s.copy(
             scores = updatedScores,
             redsRemaining = reds,
