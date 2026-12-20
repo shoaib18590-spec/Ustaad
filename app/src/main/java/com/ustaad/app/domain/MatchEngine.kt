@@ -127,7 +127,8 @@ object MatchEngine {
         val next = s.copy(players = updated, activePlayer = nextBreaker, frameBreaker = nextBreaker,
             frameNumber = s.frameNumber + 1, frameFinished = false, frameWinner = null,
             matchFinished = false, respottedBlack = false, frameEvents = emptyList(),
-            snookerRulesState = null, snookerRulesEvents = emptyList())
+            snookerRulesState = null, snookerRulesEvents = emptyList(),
+            frameId = "${s.matchId}-frame-${s.frameNumber + 1}")
         return MatchSession(next, session.undo + MatchEvent("New frame", s))
     }
 }
