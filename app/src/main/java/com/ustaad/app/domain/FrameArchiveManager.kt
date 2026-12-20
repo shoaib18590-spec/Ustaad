@@ -31,7 +31,10 @@ object FrameArchiveManager {
                     next.player(PlayerId.TWO).highestBreak
                 ),
                 shoaibHighestBreak = next.player(PlayerId.ONE).highestBreak,
-                naeemHighestBreak = next.player(PlayerId.TWO).highestBreak
+                naeemHighestBreak = next.player(PlayerId.TWO).highestBreak,
+                matchId = next.matchId,
+                frameId = next.frameId,
+                scoringEvents = next.snookerRulesEvents
             ))
         }
         return result
