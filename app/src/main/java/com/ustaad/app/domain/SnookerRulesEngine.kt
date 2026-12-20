@@ -48,6 +48,7 @@ data class SnookerRulesState(
     val declaredColourOn: SnookerBall? = null,
     val freeBallAvailable: Boolean = false,
     val freeBallNomination: SnookerBall? = null,
+    val respottedBlack: Boolean = false,
     val currentBreak: Int = 0,
     val highestBreak: Map<PlayerId, Int> = mapOf(PlayerId.ONE to 0, PlayerId.TWO to 0),
     val frameFinished: Boolean = false,
@@ -101,6 +102,21 @@ object SnookerRulesEngine {
     ): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || pottedBalls.isEmpty()) return session
+        if (s.respottedBlack) {
+            if (pottedBalls != setOf(SnookerBall.BLACK)) return session
+            val scorer = s.activePlayer
+            val score = s.score(scorer) + 7
+            val next = s.copy(
+                scores = s.scores + (scorer to score),
+                coloursOnTable = s.coloursOnTable - SnookerBall.BLACK,
+                currentBreak = 0,
+                frameFinished = true,
+                frameWinner = scorer,
+                respottedBlack = false
+            )
+            return record(session, next, RulesEventType.POT, timestampMillis,
+                pottedBalls.toList(), points = 7, decision = "Respotted black wins frame")
+        }
         val freeBall = s.freeBallNomination
         if (freeBall != null) {
             if (freeBall !in pottedBalls && !containsBallOn(s, pottedBalls)) return session
@@ -197,10 +213,19 @@ object SnookerRulesEngine {
         opponentSnookered: Boolean = false,
         offenderPlaysAgain: Boolean = false,
         restoreOriginalPosition: Boolean = false,
+        blackPottedOnFoul: Boolean = false,
         timestampMillis: Long = System.currentTimeMillis()
     ): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || declaredBallOnValue != null && declaredBallOnValue !in 2..7) return session
+        if (s.respottedBlack) {
+            val winner = s.activePlayer.other()
+            val next = s.copy(frameFinished = true, frameWinner = winner, respottedBlack = false,
+                freeBallAvailable = false, freeBallNomination = null, currentBreak = 0)
+            return record(session, next, RulesEventType.FOUL, timestampMillis,
+                penalty = 0, foul = type, decision = "Foul on respotted black; frame to ${winner.name}")
+        }
+        if (blackPottedOnFoul && s.ballOn != BallOn.BLACK) return session
         // When any colour is on, the referee/scorer must supply the nominated colour's value.
         // Guessing here could award the wrong foul penalty, so an unspecified value is rejected.
         val ballOnValue = declaredBallOnValue ?: s.ballOn.points ?: return session
@@ -210,20 +235,32 @@ object SnookerRulesEngine {
         val scores = s.scores + (opponent to (s.score(opponent) + penalty))
         // This model stores the last confirmed table state, not ball coordinates. Selecting
         // restoreOriginalPosition therefore retains that confirmed state as the replay base.
+        val scoreOne = scores[PlayerId.ONE] ?: 0
+        val scoreTwo = scores[PlayerId.TWO] ?: 0
+        val tiedAfterBlackFoul = blackPottedOnFoul && scoreOne == scoreTwo
+        val frameWinner = if (blackPottedOnFoul && !tiedAfterBlackFoul) {
+            if (scoreOne > scoreTwo) PlayerId.ONE else PlayerId.TWO
+        } else null
         val next = s.copy(
             scores = scores,
             activePlayer = if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
             declaredColourOn = null,
-            freeBallAvailable = opponentSnookered && !offenderPlaysAgain,
-            freeBallNomination = null
+            freeBallAvailable = opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul,
+            freeBallNomination = null,
+            respottedBlack = tiedAfterBlackFoul,
+            coloursOnTable = if (tiedAfterBlackFoul) s.coloursOnTable + SnookerBall.BLACK else s.coloursOnTable,
+            frameFinished = frameWinner != null,
+            frameWinner = frameWinner
         )
         val decision = buildString {
             append("Penalty $penalty to ${opponent.name}")
             if (type == FoulType.FOUL_AND_MISS) append("; foul and a miss")
             if (restoreOriginalPosition && type == FoulType.FOUL_AND_MISS) append("; original position restored")
             append(if (offenderPlaysAgain) "; offender plays again" else "; opponent to play")
-            if (opponentSnookered) append("; free ball available")
+            if (opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul) append("; free ball available")
+            if (blackPottedOnFoul && tiedAfterBlackFoul) append("; black respotted")
+            if (frameWinner != null) append("; frame to ${frameWinner.name}")
         }
         return record(session, next, RulesEventType.FOUL, timestampMillis,
             penalty = penalty, foul = type, decision = decision)
