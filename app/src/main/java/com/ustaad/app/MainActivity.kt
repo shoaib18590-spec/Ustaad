@@ -254,14 +254,6 @@ fun UstaadApp(store: LocalMatchStore) {
                                     SnookerRulesSession(rules, current.snookerRulesEvents), ball
                                 ))
                             }
-                        },
-                        onNominateColour = { ball ->
-                            val current = session.state
-                            current.snookerRulesState?.let { rules ->
-                                updateRules(SnookerRulesEngine.nominateColour(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents), ball
-                                ))
-                            }
                         }
                     )
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
@@ -386,8 +378,7 @@ private fun ScoreboardScreen(
     onEndVisit: () -> Unit,
     onRulesFoul: (Int) -> Unit,
     onRulesMiss: () -> Unit,
-    onNominateFreeBall: (SnookerBall) -> Unit,
-    onNominateColour: (SnookerBall) -> Unit
+    onNominateFreeBall: (SnookerBall) -> Unit
 ) {
     val state = session.state
     val rules = state.snookerRulesState
@@ -453,15 +444,6 @@ private fun ScoreboardScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     SnookerBall.values().forEach { ball ->
                         NeonActionButton(ball.name.take(1), { onNominateFreeBall(ball) },
-                            Modifier.weight(1f), Color(0xFF39F477), compact = true)
-                    }
-                }
-            }
-            if (rules.freeBallNomination != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
-                Text("FREE BALL ${rules.freeBallNomination} • NOMINATE COLOUR ON", color = Gold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf(SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN, SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).forEach { ball ->
-                        NeonActionButton(ball.points.toString(), { onNominateColour(ball) },
                             Modifier.weight(1f), Color(0xFF39F477), compact = true)
                     }
                 }
