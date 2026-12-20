@@ -13,7 +13,7 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
         assertEquals(8, game.state.score(PlayerId.ONE))
         assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
-        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+        assertEquals(BallOn.RED, game.state.ballOn)
         assertEquals(14, game.state.redsRemaining)
     }
 
@@ -81,26 +81,24 @@ class SnookerRulesEngineTest {
         assertEquals(7, resolved.state.score(PlayerId.TWO))
     }
 
-    @Test fun freeBallRedOnColourTurnIsRespottedAndScoresDeclaredColourValue() {
+    @Test fun freeBallOnColourTurnWithRedsRemainingScoresOneAndLeavesColourOn() {
         var game = SnookerRulesSession(
-            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK)
+            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR)
         )
         game = SnookerRulesEngine.foul(
             game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1
         )
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2)
         assertEquals(7, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
-        assertEquals(BallOn.RED, game.state.ballOn)
+        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
     }
 
     @Test fun freeBallAndActualColourPottedTogetherKeepActualColourOffTable() {
         var game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR))
         game = SnookerRulesEngine.foul(game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1)
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED, SnookerBall.PINK), 2)
         assertEquals(12, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
