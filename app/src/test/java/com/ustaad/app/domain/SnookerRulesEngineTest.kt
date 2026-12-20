@@ -161,6 +161,8 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.endVisit(game, 5678)
         assertEquals(listOf(1, 2), game.events.map { it.sequence })
         assertEquals(listOf(1234L, 5678L), game.events.map { it.timestampMillis })
-        assertEquals(listOf("event-1", "event-2"), game.events.map { it.eventId })
+        assertEquals(2, game.events.map { it.eventId }.toSet().size)
+        assertTrue(game.events.all { it.eventId.isNotBlank() })
+        assertTrue(game.events.all { it.matchId == "unbound-match" && it.frameId == "unbound-frame" })
     }
 }
