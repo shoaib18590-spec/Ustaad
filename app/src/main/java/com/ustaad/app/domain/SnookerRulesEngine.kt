@@ -201,7 +201,9 @@ object SnookerRulesEngine {
     ): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || declaredBallOnValue != null && declaredBallOnValue !in 2..7) return session
-        val ballOnValue = declaredBallOnValue ?: s.ballOn.points ?: 4
+        // When any colour is on, the referee/scorer must supply the nominated colour's value.
+        // Guessing here could award the wrong foul penalty, so an unspecified value is rejected.
+        val ballOnValue = declaredBallOnValue ?: s.ballOn.points ?: return session
         val penalty = maxOf(4, ballOnValue, ballConcerned?.points ?: 0)
         val offender = s.activePlayer
         val opponent = offender.other()
@@ -250,7 +252,7 @@ object SnookerRulesEngine {
     private fun ballOnValue(s: SnookerRulesState, balls: Set<SnookerBall>): Int {
         val actual = balls.firstOrNull { isActualBallOn(s, it) }
         return when (s.ballOn) {
-            BallOn.ANY_COLOUR -> s.declaredColourOn?.points ?: actual?.points ?: 4
+            BallOn.ANY_COLOUR -> s.declaredColourOn?.points ?: actual?.points ?: 0
             else -> s.ballOn.points ?: 4
         }
     }
