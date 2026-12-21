@@ -210,7 +210,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    Text("FRAME ${f.number}",color=Gold,fontSize=15.sp,letterSpacing=2.sp)
    Spacer(Modifier.height(8.dp))
    Text("SHOAIB",color=Muted,fontWeight=FontWeight.Bold);Text(f.shoaibPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
-   Divider(color=Gold.copy(alpha=.4f))
+   HorizontalDivider(color=Gold.copy(alpha=.4f))
    Text("NAEEM",color=Muted,fontWeight=FontWeight.Bold);Text(f.naeemPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
    Text("Highest breaks: Shoaib ${f.shoaibHighestBreak}  •  Naeem ${f.naeemHighestBreak}",color=Gold)
    Text("Frame winner: ${f.winner?.name?: "DRAW"}",color=Cream)
