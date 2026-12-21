@@ -113,7 +113,7 @@ fun UstaadApp(store: LocalMatchStore) {
         val event = next.events.lastOrNull()
         val label = event?.let {
             when (it.type) {
-                RulesEventType.POT -> "${it.player}: ${it.balls.joinToString { ball -> ball.name }} potted (+${it.points})"
+                RulesEventType.POT -> "${it.player}: ${if (it.redCount > 1) "${it.redCount} REDS" else it.balls.joinToString { ball -> ball.name }} potted (+${it.points})"
                 RulesEventType.FOUL, RulesEventType.MISS -> "${it.foul ?: "FOUL"}: ${it.penalty} penalty points"
                 RulesEventType.END_VISIT -> "End visit: ${rules.activePlayer}"
                 RulesEventType.COLOUR_NOMINATED -> "Colour on: ${it.balls.firstOrNull()}"
@@ -211,12 +211,13 @@ fun UstaadApp(store: LocalMatchStore) {
                         onEnd = { showEndFrame = true },
                         onNewFrame = { update(MatchEngine.newFrame(session)) },
                         onStartRules = { startRulesScoring() },
-                        onPotBall = { ball ->
+                        onPotBall = { ball, redCount ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.pot(
                                     SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
-                                    setOf(ball)
+                                    setOf(ball),
+                                    redCount = redCount
                                 ))
                             }
                         },
@@ -383,13 +384,14 @@ private fun ScoreboardScreen(
     onEnd: () -> Unit,
     onNewFrame: () -> Unit,
     onStartRules: () -> Unit,
-    onPotBall: (SnookerBall) -> Unit,
+    onPotBall: (SnookerBall, Int) -> Unit,
     onEndVisit: () -> Unit,
     onRulesFoul: (SnookerBall?, Boolean) -> Unit,
     onRulesMiss: (Boolean) -> Unit,
     onNominateFreeBall: (SnookerBall) -> Unit,
     onNominateColour: (SnookerBall) -> Unit
 ) {
+    var redsInStroke by remember { mutableIntStateOf(1) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -473,6 +475,11 @@ private fun ScoreboardScreen(
                 Text("COLOUR ON: ${rules.declaredColourOn}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            if (rules.ballOn == BallOn.RED && rules.freeBallNomination != SnookerBall.RED) {
+                NeonActionButton("RED COUNT × $redsInStroke  •  TAP TO CHANGE",
+                    { redsInStroke = if (redsInStroke >= rules.redsRemaining.coerceAtLeast(1)) 1 else redsInStroke + 1 },
+                    Modifier.fillMaxWidth(), Color(0xFFFF555D), compact = true)
+            }
             val ballRows = listOf(
                 listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN),
                 listOf(SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK)
@@ -480,7 +487,7 @@ private fun ScoreboardScreen(
             ballRows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || rules.declaredColourOn != null || rules.freeBallNomination != null), onClick = { onPotBall(ball) })
+                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || rules.declaredColourOn != null || rules.freeBallNomination != null), onClick = { onPotBall(ball, if (ball == SnookerBall.RED && rules.freeBallNomination != SnookerBall.RED) redsInStroke else 0) })
                     }
                 }
             }
