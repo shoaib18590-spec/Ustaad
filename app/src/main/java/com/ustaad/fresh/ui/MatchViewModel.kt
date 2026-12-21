@@ -18,6 +18,7 @@ class MatchViewModel(app:Application):AndroidViewModel(app){
  init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h,foulPending=a?.state?.hasPendingFoul==true,ready=true)}}}}
  fun newMatch(){viewModelScope.launch{val m=repo.create();mutable.update{it.copy(screen="LIVE",current=m,message=null)}}}
  fun resume(){mutable.update{it.copy(screen="LIVE",message=null)}}
+ fun live(){if(mutable.value.current==null)newMatch()else resume()}
  fun home(){mutable.update{it.copy(screen="HOME",selected=null)}}
  fun history(){mutable.update{it.copy(screen="HISTORY")}}
  fun stats(){mutable.update{it.copy(screen="STATS")}}
