@@ -221,11 +221,30 @@ object SnookerRulesEngine {
         offenderPlaysAgain: Boolean = false,
         restoreOriginalPosition: Boolean = false,
         timestampMillis: Long = System.currentTimeMillis()
-    ): SnookerRulesSession = foul(
-        session, if (foulAndMiss) FoulType.FOUL_AND_MISS else FoulType.MISS,
-        ballConcerned, declaredBallOnValue, opponentSnookered, offenderPlaysAgain,
-        restoreOriginalPosition, timestampMillis = timestampMillis
-    )
+    ): SnookerRulesSession {
+        if (foulAndMiss) {
+            return foul(
+                session, FoulType.FOUL_AND_MISS,
+                ballConcerned, declaredBallOnValue, opponentSnookered, offenderPlaysAgain,
+                restoreOriginalPosition, timestampMillis = timestampMillis
+            )
+        }
+        val state = session.state
+        if (state.frameFinished) return session
+        val nextPlayer = state.activePlayer.other()
+        val next = state.copy(
+            activePlayer = nextPlayer,
+            currentBreak = 0,
+            declaredColourOn = null,
+            freeBallAvailable = false,
+            freeBallNomination = null
+        )
+        return record(
+            session, next, RulesEventType.MISS, timestampMillis,
+            foul = FoulType.MISS,
+            decision = "Unsuccessful attempt recorded; no penalty points"
+        )
+    }
 
     fun foul(
         session: SnookerRulesSession,

@@ -280,6 +280,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.miss(
                                     SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
+                                    foulAndMiss = opponentSnookered,
                                     opponentSnookered = opponentSnookered
                                 ))
                             }
@@ -690,7 +691,7 @@ private fun ScoreboardScreen(
                 NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true) }, Modifier.weight(1.4f),
                     Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("MISS", { onRulesMiss(false) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("MISS + FREE BALL", { onRulesMiss(true) }, Modifier.weight(1.35f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("FOUL + MISS", { onRulesMiss(true) }, Modifier.weight(1.35f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
