@@ -139,7 +139,7 @@ class SnookerRulesEngineTest {
             game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1
         )
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2, redCount = 0)
         assertEquals(12, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
         assertEquals(BallOn.RED, game.state.ballOn)
@@ -149,7 +149,7 @@ class SnookerRulesEngineTest {
         var game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK))
         game = SnookerRulesEngine.foul(game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1)
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED, SnookerBall.PINK), 2)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED, SnookerBall.PINK), 2, redCount = 0)
         assertEquals(12, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
         assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
