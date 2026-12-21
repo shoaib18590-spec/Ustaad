@@ -74,6 +74,7 @@ private fun UstaadApp(database: UstaadDatabase) {
     fun commit(next: ScoringState) {
         undoStack = undoStack + state
         state = next
+        if (next.frameComplete) screen = Screen.FRAME_COMPLETE
         scope.launch {
             database.ustaadDao().saveMatch(
                 MatchEntity(matchId, System.currentTimeMillis(), null, next.shoaibFrames, next.naeemFrames, null, "ACTIVE", maxOf(next.shoaibHighestBreak, next.naeemHighestBreak), ScoringSnapshotCodec.encode(next))
@@ -92,7 +93,7 @@ private fun UstaadApp(database: UstaadDatabase) {
 
     Surface(Modifier.fillMaxSize(), color = Baize) {
         Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B3427), Baize, Color(0xFF03150F))))) {
-            if (screen != Screen.DASHBOARD) {
+            if (screen != Screen.DASHBOARD && screen != Screen.SPLASH) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("USTAAD", color = Champagne, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                     Spacer(Modifier.weight(1f))
@@ -115,7 +116,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.BREAK_DETAILS -> BreakDetails(state, onBack = { screen = Screen.HISTORY })
                     Screen.ANALYTICS -> Analytics(state, onBack = { screen = Screen.DASHBOARD })
                     Screen.SETTINGS -> Settings(onBack = { screen = Screen.DASHBOARD })
-                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "Match paused. Resume when you're ready." }, onSave = { dialog = "Your match is saved and ready to resume." }, onEnd = { dialog = "End this match?"; }, onUndo = { undo(); screen = Screen.SCOREBOARD }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "Match paused. Resume when you're ready." }, onSave = { dialog = "Your match is saved and ready to resume." }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { undo(); screen = Screen.SCOREBOARD }, onSettings = { screen = Screen.SETTINGS })
                 }
             }
             if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.SETUP, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
