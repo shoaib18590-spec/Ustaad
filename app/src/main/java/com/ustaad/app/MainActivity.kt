@@ -358,7 +358,7 @@ private fun FoulScreen(value: Int, onSelect: (Int)->Unit, onCancel: ()->Unit, on
 private fun FrameComplete(s: ScoringState, onNext: ()->Unit, onFinish: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("🏆", fontSize = 64.sp); Text("FRAME COMPLETE", color = Champagne, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text(if(s.shoaibScore>s.naeemScore) "SHOAIB WINS THE FRAME" else "NAEEM WINS THE FRAME", color = Gold, fontWeight = FontWeight.Bold)
+        Text(when { s.shoaibScore > s.naeemScore -> "SHOAIB WINS THE FRAME"; s.naeemScore > s.shoaibScore -> "NAEEM WINS THE FRAME"; else -> "FRAME TIED" }, color = Gold, fontWeight = FontWeight.Bold)
         Text("${s.shoaibScore}  –  ${s.naeemScore}", color = Ivory, fontSize = 42.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(24.dp)); GoldButton("NEXT FRAME", Modifier.fillMaxWidth(), onNext); TextButton(onClick = onFinish) { Text("FINISH MATCH", color = Gold) }
     }
