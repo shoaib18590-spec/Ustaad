@@ -2,7 +2,7 @@ name: Ustaad Android Verification
 
 on:
   push:
-    branches: [main, work/ustaad-clean-rebuild-2026-12-21, work/phase-2-data-safety-2026-12-21]
+    branches: [main, work/ustaad-clean-rebuild-2026-12-21]
   workflow_dispatch:
 
 permissions:
