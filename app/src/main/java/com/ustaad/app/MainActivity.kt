@@ -400,8 +400,12 @@ private fun Statistics(s: ScoringState, history: List<SavedResult>, onRivalry: (
             StatCard("NAEEM FRAMES", naeemFrames.toString(), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("SHOAIB HIGH", (history.filter { it.winner == "Shoaib" }.maxOfOrNull { it.highestBreak } ?: s.shoaibHighestBreak).toString(), Modifier.weight(1f))
-            StatCard("NAEEM HIGH", (history.filter { it.winner == "Naeem" }.maxOfOrNull { it.highestBreak } ?: s.naeemHighestBreak).toString(), Modifier.weight(1f))
+            StatCard("SHOAIB HIGH", (history.maxOfOrNull { it.shoaibHighestBreak } ?: s.shoaibHighestBreak).toString(), Modifier.weight(1f))
+            StatCard("NAEEM HIGH", (history.maxOfOrNull { it.naeemHighestBreak } ?: s.naeemHighestBreak).toString(), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB AVG", String.format("%.1f", history.map { it.shoaibAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.weight(1f))
+            StatCard("NAEEM AVG", String.format("%.1f", history.map { it.naeemAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.weight(1f))
         }
         Panel(Modifier.fillMaxWidth()) {
             Text("FRAME WINS  •  ${history.size} MATCHES", color = Gold, fontWeight = FontWeight.Bold)
