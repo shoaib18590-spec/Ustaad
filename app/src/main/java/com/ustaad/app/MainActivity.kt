@@ -3,7 +3,7 @@ package com.ustaad.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Canvas\nimport androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.Stroke\nimport androidx.compose.ui.layout.ContentScale\nimport androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -193,9 +193,12 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
 @Composable
 private fun PlayerCard(name: String, score: Int, highest: Int, active: Boolean, modifier: Modifier = Modifier) {
     Panel(modifier = modifier.border(if(active) 1.5.dp else 0.dp, if(active) Color(0xFF69C98A) else Color.Transparent, RoundedCornerShape(20.dp))) {
-        Box(Modifier.size(62.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFF527B60), Color(0xFF182C22)))).border(1.dp, Gold, CircleShape), contentAlignment = Alignment.Center) {
-            Text(name.take(1), color = Champagne, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        }
+        Image(
+            painter = painterResource(if (name == "Shoaib") R.drawable.player_shoaib else R.drawable.player_naeem),
+            contentDescription = "$name avatar",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(66.dp).clip(CircleShape).border(1.5.dp, Gold, CircleShape)
+        )
         Text(name, color = Ivory, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Text(score.toString(), color = Champagne, fontSize = 38.sp, fontWeight = FontWeight.Bold)
         Text("HIGHEST BREAK  $highest", color = Muted, fontSize = 10.sp)
