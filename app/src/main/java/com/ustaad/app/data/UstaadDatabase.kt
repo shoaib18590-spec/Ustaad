@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "matches")
@@ -62,7 +64,15 @@ interface UstaadDao {
     suspend fun deleteEventsForMatch(matchId: String)
 }
 
-@Database(entities = [MatchEntity::class, MatchEventEntity::class], version = 1, exportSchema = true)
+@Database(entities = [MatchEntity::class, MatchEventEntity::class], version = 2, exportSchema = true)
 abstract class UstaadDatabase : RoomDatabase() {
     abstract fun ustaadDao(): UstaadDao
+
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE matches ADD COLUMN undoSnapshot TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+    }
 }
