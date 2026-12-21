@@ -46,7 +46,7 @@ import java.util.UUID
 private enum class Destination(val label: String, val glyph: String) {
     SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
-private enum class Screen { SPLASH, DASHBOARD, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
+private enum class Screen { SPLASH, DASHBOARD, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, ACTIONS }
 private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0)
 
 class MainActivity : ComponentActivity() {
@@ -159,7 +159,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
-                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else startNewMatch() }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else startNewMatch() }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} })
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
@@ -170,8 +170,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); selectedFrames = database.ustaadDao().framesForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
                     Screen.BREAK_DETAILS -> EventDetails(selectedEvents, selectedFrames, onBack = { screen = Screen.HISTORY })
                     Screen.ANALYTICS -> Analytics(state, history, onBack = { screen = Screen.DASHBOARD })
-                    Screen.SETTINGS -> Settings(onBack = { screen = Screen.DASHBOARD })
-                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onSettings = { screen = Screen.SETTINGS }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
+                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
                 }
             }
             if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.RECOVERY, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
@@ -326,7 +325,7 @@ private fun PlayerCard(name: String, score: Int, highest: Int, active: Boolean, 
 @Composable
 private fun Dashboard(history: List<SavedResult>, hasActiveMatch: Boolean, onStart: () -> Unit, onHistory: () -> Unit, onNav: (Destination) -> Unit, onSettings: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { BrandTitle("Snooker Scoring"); Spacer(Modifier.weight(1f)); TextButton(onClick = onSettings) { Text("⚙", color = Gold, fontSize = 25.sp) } } }
+        item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { BrandTitle("Snooker Scoring") } }
         item { GoldButton(if (hasActiveMatch) "▶   RESUME MATCH" else "▶   START MATCH", Modifier.fillMaxWidth().height(62.dp), onStart) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { GoldButton("▤  MATCH HISTORY", Modifier.weight(1f), { onNav(Destination.HISTORY) }); GoldButton("▥  RECORDS", Modifier.weight(1f), { onNav(Destination.RECORDS) }) } }
         item { GoldButton("⚔   THE RIVALRY", Modifier.fillMaxWidth(), { onNav(Destination.RIVALRY) }) }
@@ -598,45 +597,7 @@ private fun Analytics(s: ScoringState, history: List<SavedResult>, onBack: ()->U
     }
 }
 @Composable
-private fun Settings(onBack: ()->Unit) {
-    val context = LocalContext.current
-    val preferences = remember { context.getSharedPreferences("ustaad_settings", android.content.Context.MODE_PRIVATE) }
-    var sound by remember { mutableStateOf(preferences.getBoolean("sound_enabled", true)) }
-    var vibration by remember { mutableStateOf(preferences.getBoolean("vibration_enabled", true)) }
-    var selectedOption by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("SETTINGS", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Panel(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text("Sound effects", color = Ivory); Text("Scoring and interface sounds", color = Muted, fontSize = 10.sp) }
-                Switch(checked = sound, onCheckedChange = { sound = it; preferences.edit().putBoolean("sound_enabled", it).apply() })
-            }
-            Divider(color = Gold.copy(alpha=.25f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text("Vibration", color = Ivory); Text("Haptic feedback on controls", color = Muted, fontSize = 10.sp) }
-                Switch(checked = vibration, onCheckedChange = { vibration = it; preferences.edit().putBoolean("vibration_enabled", it).apply() })
-            }
-        }
-        listOf("Appearance", "Data & Storage", "About USTAAD").forEach { item ->
-            Panel(Modifier.fillMaxWidth().clickable { selectedOption = item }) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text(item, color = Ivory, modifier = Modifier.weight(1f)); Text("›", color = Gold, fontSize = 22.sp) }
-            }
-        }
-    }
-    if (selectedOption != null) {
-        val description = when (selectedOption) {
-            "Appearance" -> "USTAAD uses its approved deep-baize green, champagne-gold and ivory palette. Supplied PNG branding and player portraits can be replaced without changing layouts."
-            "Data & Storage" -> "Matches are stored locally in the USTAAD Room database. Active-match snapshots and scoring events are saved for recovery. Android device backup is enabled. The previous app's SharedPreferences records are left untouched while legacy migration is validated."
-            else -> "USTAAD Snooker Scoring • Version 2.0.0"
-        }
-        AlertDialog(onDismissRequest = { selectedOption = null }, containerColor = DeepGreen,
-            title = { Text(selectedOption.orEmpty(), color = Champagne) },
-            text = { Text(description, color = Ivory) },
-            confirmButton = { TextButton(onClick = { selectedOption = null }) { Text("CLOSE", color = Gold) } })
-    }
-}
-@Composable
-private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onEnd: ()->Unit, onUndo: ()->Unit, onSettings: ()->Unit, onStats: ()->Unit, onBreakDetails: ()->Unit) {
+private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onEnd: ()->Unit, onUndo: ()->Unit, onStats: ()->Unit, onBreakDetails: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("MATCH ACTIONS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         GoldButton("RESUME MATCH", Modifier.fillMaxWidth(), onResume)
@@ -646,7 +607,6 @@ private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onE
         GoldButton("UNDO LAST ACTION", Modifier.fillMaxWidth(), onUndo)
         GoldButton("MATCH STATISTICS", Modifier.fillMaxWidth(), onStats)
         GoldButton("BREAK DETAILS", Modifier.fillMaxWidth(), onBreakDetails)
-        GoldButton("SETTINGS", Modifier.fillMaxWidth(), onSettings)
     }
 }
 @Composable
