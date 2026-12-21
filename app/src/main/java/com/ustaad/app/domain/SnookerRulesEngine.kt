@@ -106,6 +106,7 @@ object SnookerRulesEngine {
     ): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || pottedBalls.isEmpty()) return session
+        if (s.ballOn == BallOn.ANY_COLOUR && s.freeBallNomination == null && s.declaredColourOn == null) return session
         if (s.respottedBlack) {
             if (pottedBalls != setOf(SnookerBall.BLACK)) return session
             val scorer = s.activePlayer
@@ -148,7 +149,7 @@ object SnookerRulesEngine {
         pottedBalls.forEach { ball ->
             if (ball == SnookerBall.RED) return@forEach
             val isFreeBall = ball == freeBall
-            val respot = isFreeBall || freeBall == null && s.ballOn == BallOn.ANY_COLOUR
+            val respot = isFreeBall || freeBall == null && s.ballOn == BallOn.ANY_COLOUR && s.redsRemaining > 0
             if (!respot) colours.remove(ball)
         }
 
@@ -243,7 +244,8 @@ object SnookerRulesEngine {
         if (blackPottedOnFoul && s.ballOn != BallOn.BLACK) return session
         // When any colour is on, the referee/scorer must supply the nominated colour's value.
         // Guessing here could award the wrong foul penalty, so an unspecified value is rejected.
-        val ballOnValue = declaredBallOnValue ?: s.ballOn.points ?: 4
+        val ballOnValue = declaredBallOnValue ?: s.declaredColourOn?.points ?: s.ballOn.points
+            ?: if (s.ballOn == BallOn.ANY_COLOUR) return session else 4
         val penalty = maxOf(4, ballOnValue, ballConcerned?.points ?: 0)
         val offender = s.activePlayer
         val opponent = offender.other()
@@ -291,7 +293,8 @@ object SnookerRulesEngine {
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
+        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable &&
+            (s.declaredColourOn == null || ball == s.declaredColourOn)
         else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
@@ -318,7 +321,7 @@ object SnookerRulesEngine {
         val actualBalls = potted.filter { it != nominated && isActualBallOn(state, it) }
         return when (state.ballOn) {
             BallOn.RED -> 1 + actualBalls.count { it == SnookerBall.RED }
-            BallOn.ANY_COLOUR -> actualBalls.maxOfOrNull { it.points } ?: 0
+            BallOn.ANY_COLOUR -> (if (state.redsRemaining > 0) 1 else 0) + (actualBalls.maxOfOrNull { it.points } ?: 0)
             else -> state.ballOn.points ?: 0
         }
     }
