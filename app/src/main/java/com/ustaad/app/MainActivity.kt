@@ -336,7 +336,7 @@ private fun ScoreboardScreen(
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
             ImageActionButton(R.drawable.resume_match, "Resume saved match", onResume,
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
-            ImageActionButton(R.drawable.finish_session, "Finish match session", onEndMatch,
+            ImageActionButton(R.drawable.end_match, "Finish match session", onEndMatch,
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
         }
         Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
@@ -577,12 +577,18 @@ private fun HistoryScreen(archive: MatchArchive) {
     }
     Column(Modifier.fillMaxSize()) {
         Text("HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ImageActionButton(R.drawable.by_date, "Group completed frames by date", { showAllMatches = false; expandedDate = null },
+                Modifier.weight(1f).height(48.dp), enabled = showAllMatches)
+            ImageActionButton(R.drawable.all_matches, "Expand all completed match dates", { showAllMatches = true; expandedDate = null },
+                Modifier.weight(1f).height(48.dp), enabled = !showAllMatches)
+        }
         if (grouped.isEmpty()) {
             Text("Completed frames will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             grouped.forEach { (date, frames) ->
                 val dateKey = date.toString()
-                val expanded = expandedDate == dateKey
+                val expanded = showAllMatches || expandedDate == dateKey
                 val sh = frames.count { it.winner == PlayerId.ONE }
                 val na = frames.count { it.winner == PlayerId.TWO }
                 item(key = dateKey) {
@@ -600,7 +606,8 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 Text("${frames.size} frame(s)", color = Muted, fontSize = 11.sp)
                             }
                             Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
-                            Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
+                            Image(painterResource(R.drawable.frame_details), contentDescription = if (expanded) "Frame details expanded" else "Open frame details",
+                                modifier = Modifier.size(52.dp, 32.dp), contentScale = ContentScale.Fit)
                         }
                     }
                 }
@@ -641,6 +648,13 @@ private fun HistoryScreen(archive: MatchArchive) {
                                     Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
                                 }
                                 HorizontalDivider(color = Gold.copy(alpha=.25f))
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Image(painterResource(R.drawable.match_details), contentDescription = "Match details",
+                                        modifier = Modifier.size(90.dp, 34.dp), contentScale = ContentScale.Fit)
+                                    Spacer(Modifier.weight(1f))
+                                    Image(painterResource(R.drawable.frame_details), contentDescription = "Frame details",
+                                        modifier = Modifier.size(90.dp, 34.dp), contentScale = ContentScale.Fit)
+                                }
                                 Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 frame.events.forEach { event ->
                                     Text("•  " + event, color = Muted, fontSize = 10.sp)
