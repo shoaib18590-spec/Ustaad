@@ -130,7 +130,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp)
         }
         val frame = if (!previousState.frameComplete && next.frameComplete) {
-            FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.frameShoaibHighestBreak, next.frameNaeemHighestBreak))
+            FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, next.events.lastOrNull { it.frameId == next.frameId && it.kind == "FRAME_WIN" }?.player ?: (if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem"), System.currentTimeMillis(), maxOf(next.frameShoaibHighestBreak, next.frameNaeemHighestBreak))
         } else null
         scope.launch { persistenceMutex.withLock { database.ustaadDao().persistMatchState(match, events, frameToSave = frame) } }
     }
