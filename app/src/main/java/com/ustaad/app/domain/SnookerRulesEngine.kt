@@ -35,7 +35,8 @@ data class RulesEvent(
     val foul: FoulType? = null,
     val decision: String? = null,
     val matchId: String = "unbound-match",
-    val frameId: String = "unbound-frame"
+    val frameId: String = "unbound-frame",
+    val redCount: Int = 0
 )
 
 data class SnookerRulesState(
@@ -102,10 +103,14 @@ object SnookerRulesEngine {
     fun pot(
         session: SnookerRulesSession,
         pottedBalls: Set<SnookerBall>,
-        timestampMillis: Long = System.currentTimeMillis()
+        timestampMillis: Long = System.currentTimeMillis(),
+        redCount: Int = if (SnookerBall.RED in pottedBalls) 1 else 0
     ): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || pottedBalls.isEmpty()) return session
+        if (redCount < 0 || redCount > s.redsRemaining) return session
+        if ((SnookerBall.RED in pottedBalls && freeBallOrNull(session, pottedBalls) != SnookerBall.RED && redCount == 0) ||
+            (SnookerBall.RED !in pottedBalls && redCount != 0)) return session
         if (s.ballOn == BallOn.ANY_COLOUR && s.freeBallNomination == null && s.declaredColourOn == null) return session
         if (s.respottedBlack) {
             if (pottedBalls != setOf(SnookerBall.BLACK)) return session
@@ -132,13 +137,13 @@ object SnookerRulesEngine {
 
         val actualBallsPotted = pottedBalls.filter { it != freeBall && isActualBallOn(s, it) }
         if (s.ballOn != BallOn.RED && actualBallsPotted.size > 1) return session
-        val redsPotted = pottedBalls.count { it == SnookerBall.RED && (freeBall == null || it != freeBall) }
+        val redsPotted = if (SnookerBall.RED in pottedBalls && freeBall != SnookerBall.RED) redCount else 0
         if (redsPotted > s.redsRemaining) return session
         val actualBallOnPotted = actualBallsPotted.isNotEmpty()
         val points = if (freeBall != null) {
-            freeBallPoints(s, freeBall, pottedBalls, actualBallOnPotted)
+            freeBallPoints(s, freeBall, pottedBalls, actualBallOnPotted, redCount)
         } else {
-            if (s.ballOn == BallOn.RED) pottedBalls.size
+            if (s.ballOn == BallOn.RED) redCount
             else pottedBalls.sumOf { it.points }
         }
         if (points <= 0) return session
@@ -285,6 +290,8 @@ object SnookerRulesEngine {
         return SnookerRulesSession(previous.state, previous.events, session.undo.dropLast(1), session.matchId, session.frameId)
     }
 
+    private fun freeBallOrNull(session: SnookerRulesSession, balls: Set<SnookerBall>) = session.state.freeBallNomination
+
     private fun containsBallOn(s: SnookerRulesState, balls: Set<SnookerBall>) =
         balls.any { isActualBallOn(s, it) }
 
@@ -304,10 +311,10 @@ object SnookerRulesEngine {
         state: SnookerRulesState,
         nominated: SnookerBall,
         potted: Set<SnookerBall>,
-        actualBallOnPotted: Boolean
+        actualBallOnPotted: Boolean,
+        redCount: Int
     ): Int = when (state.ballOn) {
-        BallOn.RED -> (if (nominated in potted) 1 else 0) +
-            potted.count { it != nominated && isActualBallOn(state, it) && it == SnookerBall.RED }
+        BallOn.RED -> (if (nominated in potted) 1 else 0) + redCount
         BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
         else -> state.ballOn.points ?: 0
     }
@@ -321,7 +328,8 @@ object SnookerRulesEngine {
         points: Int = 0,
         penalty: Int = 0,
         foul: FoulType? = null,
-        decision: String? = null
+        decision: String? = null,
+        redCount: Int = 0
     ): SnookerRulesSession {
         val before = RulesSnapshot(session.state, session.events)
         val event = RulesEvent(
@@ -337,7 +345,8 @@ object SnookerRulesEngine {
             foul = foul,
             decision = decision,
             matchId = session.matchId,
-            frameId = session.frameId
+            frameId = session.frameId,
+            redCount = redCount
         )
         return SnookerRulesSession(next, session.events + event, session.undo + before, session.matchId, session.frameId)
     }
