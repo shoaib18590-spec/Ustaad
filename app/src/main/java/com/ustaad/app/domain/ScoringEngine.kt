@@ -1,5 +1,7 @@
 package com.ustaad.app.domain
 
+import java.util.UUID
+
 data class ScoringState(
     val shoaibScore: Int = 0,
     val naeemScore: Int = 0,
@@ -8,6 +10,7 @@ data class ScoringState(
     val shoaibHighestBreak: Int = 0,
     val naeemHighestBreak: Int = 0,
     val frameNumber: Int = 1,
+    val frameId: String = UUID.randomUUID().toString(),
     val shoaibFrames: Int = 0,
     val naeemFrames: Int = 0,
     val redsRemaining: Int = 15,
@@ -24,7 +27,8 @@ data class ScoringEvent(
     val kind: String,
     val value: Int,
     val frame: Int,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val frameId: String = ""
 )
 
 object ScoringEngine {
@@ -59,8 +63,8 @@ object ScoringEngine {
             frameComplete = completedOnBlack,
             shoaibFrames = state.shoaibFrames + if (completedOnBlack && isShoaib && score > state.naeemScore) 1 else 0,
             naeemFrames = state.naeemFrames + if (completedOnBlack && !isShoaib && score > state.shoaibScore) 1 else 0,
-            events = state.events + ScoringEvent(state.activePlayer, "POT", value, state.frameNumber) +
-                if (completedOnBlack) listOf(ScoringEvent(state.activePlayer, "FRAME_WIN", 0, state.frameNumber)) else emptyList()
+            events = state.events + ScoringEvent(state.activePlayer, "POT", value, state.frameNumber, frameId = state.frameId) +
+                if (completedOnBlack) listOf(ScoringEvent(state.activePlayer, "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)) else emptyList()
         )
     }
 
@@ -69,7 +73,7 @@ object ScoringEngine {
         return state.copy(
             activePlayer = other(state.activePlayer),
             currentBreak = 0,
-            events = state.events + ScoringEvent(state.activePlayer, "HANDOVER", 0, state.frameNumber)
+            events = state.events + ScoringEvent(state.activePlayer, "HANDOVER", 0, state.frameNumber, frameId = state.frameId)
         )
     }
 
@@ -83,7 +87,7 @@ object ScoringEngine {
             naeemScore = state.naeemScore + if (opponent == "Naeem") value else 0,
             activePlayer = opponent,
             currentBreak = 0,
-            events = state.events + ScoringEvent(offender, "FOUL", value, state.frameNumber)
+            events = state.events + ScoringEvent(offender, "FOUL", value, state.frameNumber, frameId = state.frameId)
         )
     }
 
@@ -93,7 +97,7 @@ object ScoringEngine {
         require(state.frameComplete && !state.matchComplete)
         return state.copy(
             shoaibScore = 0, naeemScore = 0, currentBreak = 0,
-            frameNumber = state.frameNumber + 1, redsRemaining = 15,
+            frameNumber = state.frameNumber + 1, frameId = UUID.randomUUID().toString(), redsRemaining = 15,
             redNext = true, clearanceStarted = false, nextClearanceValue = 2,
             frameComplete = false, activePlayer = other(state.activePlayer),
             events = state.events
@@ -110,7 +114,7 @@ object ScoringEngine {
             frameComplete = true,
             shoaibFrames = state.shoaibFrames + if (winner == "Shoaib") 1 else 0,
             naeemFrames = state.naeemFrames + if (winner == "Naeem") 1 else 0,
-            events = state.events + ScoringEvent(winner, "FRAME_WIN", 0, state.frameNumber)
+            events = state.events + ScoringEvent(winner, "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)
         )
     }
 
