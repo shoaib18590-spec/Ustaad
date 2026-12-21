@@ -1496,9 +1496,11 @@ private fun HistoryScreen(archive: MatchArchive) {
                         onClick = { expandedMatch = if (expanded) null else matchId },
                         modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF104832))
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box {
+                            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                            Row(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("▦", color = Gold, fontSize = 22.sp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
@@ -1507,6 +1509,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                             }
                             Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
                             Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
+                            }
                         }
                     }
                 }
@@ -1517,9 +1520,11 @@ private fun HistoryScreen(archive: MatchArchive) {
                         Card(
                             Modifier.fillMaxWidth().padding(start=12.dp).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF082D20))
+                            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                         ) {
-                            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Box {
+                                Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                                Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
                                     Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
@@ -1544,6 +1549,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 frame.events.forEach { event ->
                                     Text("•  " + event, color = Muted, fontSize = 10.sp)
+                                }
                                 }
                             }
                         }
@@ -1578,7 +1584,9 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF073322))
     ) {
-        Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF19563A), Color(0xFF052519)))).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (label == "FRAMES PLAYED") {
                 Box(Modifier.fillMaxWidth().height(252.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
@@ -1646,6 +1654,7 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                 Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
                 Text(subtitle, color = Muted, fontSize = 10.sp)
             }
+            }
         }
     }
 }
@@ -1657,10 +1666,13 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20))
     ) {
-        Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha=.2f), Color(0xFF062317)))).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(player, color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(label, color = Muted, fontSize = 9.sp)
             Text(value, color = accent, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            }
         }
     }
 }
