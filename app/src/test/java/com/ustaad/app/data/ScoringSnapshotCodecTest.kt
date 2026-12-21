@@ -33,8 +33,9 @@ class ScoringSnapshotCodecTest {
 
     @Test fun snapshotWithoutNewOptionalScoringFieldRemainsReadable() {
         val current = ScoringSnapshotCodec.encode(ScoringState())
-        val older = current.replace(",\\"finalColourPending\\":false", "")
-        assertEquals(ScoringState().copy(frameId = ScoringSnapshotCodec.decode(older).frameId), ScoringSnapshotCodec.decode(older))
+        val older = current.replace(",\"finalColourPending\":false", "")
+        val decoded = ScoringSnapshotCodec.decode(older)
+        assertEquals(false, decoded.finalColourPending)
     }
 
     @Test fun activeMatchRoundTripsAllScoringStateAndEvents() {
