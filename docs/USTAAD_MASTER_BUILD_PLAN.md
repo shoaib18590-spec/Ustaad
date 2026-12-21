@@ -1,6 +1,6 @@
 # USTAAD Master Build Plan
 
-Status: Phase 1 repository audit completed; product-spec alignment is the next gate.
+Status: Phase 1 foundation is in place; Phase 2 implementation and Phases 3-5 are being advanced in a consolidated build batch. No phase is signed off until the final batch verification passes.
 
 ## Protected development rules
 - Work only on `work/ustaad-clean-rebuild-2026-12-21` until a separately approved successor branch is created.
@@ -13,7 +13,7 @@ Status: Phase 1 repository audit completed; product-spec alignment is the next g
 - Native Android; Kotlin; Jetpack Compose; minimum Android 9 (API 28).
 - Fixed players: Shoaib and Naeem.
 - Open-ended matches; no best-of selector or predetermined frame count.
-- Selecting New Match from Home starts a new match immediately.
+- Selecting New Match from Home starts a new match immediately. (Implemented in the current batch.)
 - The white cue ball is the player/visit handover control.
 - Foul points are automatically awarded to the player sitting down. The foul popup lets the user choose the foul value (4, 5, 6, or 7) and then choose Retake or Next Player; the selection returns to the live scoreboard.
 - Completing a frame opens a popup offering Next Frame or Finish Session.
@@ -52,18 +52,24 @@ Status: Phase 1 repository audit completed; product-spec alignment is the next g
 - Exit gate: approved screen inventory and implementation sequence documented; protected branch and data rules confirmed.
 
 ### Phase 2 - Architecture and data safety
+
+Batch implementation now includes transactional Room persistence, serialized writes, corruption recovery, migration coverage, database restart and rollback tests, and a documented legacy-data boundary. Final verification and schema capture are pending.
 - Separate UI, ViewModels, repositories, Room persistence and domain rules where needed.
 - Verify active-match recovery, event persistence, undo persistence and legacy-data migration.
 - Add database migration tests and persistence/restart tests.
 - Exit gate: no data-loss path; repository and domain tests pass.
 
 ### Phase 3 - Approved screen implementation
+
+Batch implementation has removed the separate Setup route: Home now creates a new match directly, or resumes an existing active match. Remaining screen and navigation alignment is still in progress.
 - Implement Home, Live Scoreboard, Match History, Match Details, Frame Details and Match Statistics.
 - Implement the two agreed contextual popups.
 - Remove or repurpose prototype-only flows that conflict with the approved design.
 - Exit gate: all approved screens and navigation work with representative data.
 
 ### Phase 4 - Scoring engine and match lifecycle
+
+A scoring-sequence defect was found and corrected: the final colour after the fifteenth red is now modelled separately from the six-ball clearance, with snapshot persistence and regression tests. Broader edge-case coverage remains in progress.
 - Verify legal ball sequence, scoring, breaks, handovers, fouls, retakes, next frame, frame winner and finish session.
 - Ensure undo reverses every supported event correctly.
 - Exit gate: comprehensive unit tests for scoring and match lifecycle pass.
