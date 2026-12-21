@@ -229,6 +229,8 @@ fun UstaadApp(store: LocalMatchStore) {
             text = { Text("Choose where you want to go.") },
             confirmButton = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ImageActionButton(R.drawable.resume_match, "Resume saved match", { selectedTab = AppTab.SCOREBOARD; showMenu = false },
+                        Modifier.fillMaxWidth().height(44.dp), enabled = !state.matchFinished)
                     listOf(AppTab.SCOREBOARD, AppTab.RIVALRY, AppTab.HISTORY, AppTab.RECORDS).forEach { tab ->
                         val art = when (tab) {
                             AppTab.SCOREBOARD -> R.drawable.home
@@ -374,7 +376,7 @@ private fun ScoreboardScreen(
             ImageActionButton(R.drawable.menu, "Open app menu", onMenu, Modifier.weight(.75f).height(44.dp))
             ImageActionButton(R.drawable.settings, "Open app settings", onSettings, Modifier.weight(.75f).height(44.dp))
             ImageActionButton(R.drawable.new_match, "Start new match", onNewMatch,
-                Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
+                Modifier.weight(1f).height(48.dp))
             ImageActionButton(R.drawable.resume, "Resume saved match", onResume,
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
             ImageActionButton(R.drawable.end_match, "Finish match session", onEndMatch,
