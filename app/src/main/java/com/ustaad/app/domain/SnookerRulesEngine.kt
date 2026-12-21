@@ -155,7 +155,7 @@ object SnookerRulesEngine {
 
         val nextBallOn = when (s.ballOn) {
             BallOn.RED -> BallOn.ANY_COLOUR
-            BallOn.ANY_COLOUR -> if (freeBall != null || actualBallOnPotted) {
+            BallOn.ANY_COLOUR -> if (freeBallWasPotted || actualBallOnPotted) {
                 if (reds > 0) BallOn.RED else BallOn.YELLOW
             } else BallOn.RED
             else -> {
@@ -305,20 +305,11 @@ object SnookerRulesEngine {
         nominated: SnookerBall,
         potted: Set<SnookerBall>,
         actualBallOnPotted: Boolean
-    ): Int {
-        if (!actualBallOnPotted) {
-            return when (state.ballOn) {
-                BallOn.RED -> 1
-                BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
-                else -> state.ballOn.points ?: 0
-            }
-        }
-        val actualBalls = potted.filter { it != nominated && isActualBallOn(state, it) }
-        return when (state.ballOn) {
-            BallOn.RED -> 1 + actualBalls.count { it == SnookerBall.RED }
-            BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
-            else -> state.ballOn.points ?: 0
-        }
+    ): Int = when (state.ballOn) {
+        BallOn.RED -> (if (nominated in potted) 1 else 0) +
+            potted.count { it != nominated && isActualBallOn(state, it) && it == SnookerBall.RED }
+        BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
+        else -> state.ballOn.points ?: 0
     }
 
     private fun record(
