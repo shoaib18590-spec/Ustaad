@@ -61,7 +61,7 @@ Batch implementation now includes transactional Room persistence, serialized wri
 
 ### Phase 3 - Approved screen implementation
 
-Batch implementation has removed the separate Setup route: Home now creates a new match directly, or resumes an existing active match. Remaining screen and navigation alignment is still in progress.
+Batch implementation has removed the separate Setup route: Home now creates a new match directly, or resumes an existing active match. Match Details has been changed from event-by-event display to totals-only match and frame summaries. Remaining screen and navigation alignment is still in progress.
 - Implement Home, Live Scoreboard, Match History, Match Details, Frame Details and Match Statistics.
 - Implement the two agreed contextual popups.
 - Remove or repurpose prototype-only flows that conflict with the approved design.
@@ -69,12 +69,15 @@ Batch implementation has removed the separate Setup route: Home now creates a ne
 
 ### Phase 4 - Scoring engine and match lifecycle
 
-A scoring-sequence defect was found and corrected: the final colour after the fifteenth red is now modelled separately from the six-ball clearance, with snapshot persistence and regression tests. Broader edge-case coverage remains in progress.
+A scoring-sequence defect was found and corrected: the final colour after the fifteenth red is now modelled separately from the six-ball clearance, with snapshot persistence, backwards-readable snapshots and regression tests. Broader edge-case coverage remains in progress.
 - Verify legal ball sequence, scoring, breaks, handovers, fouls, retakes, next frame, frame winner and finish session.
 - Ensure undo reverses every supported event correctly.
 - Exit gate: comprehensive unit tests for scoring and match lifecycle pass.
 
 ### Phase 5 - Records and statistics
+
+Match Details now derives and displays total points and foul counts for each player, plus completed frame totals, without exposing a shot-by-shot replay. Further cross-match records/statistics verification remains in progress.
+
 - Persist complete event history and frame totals.
 - Calculate total points, highest breaks and total fouls accurately for both players.
 - Ensure Frame Details displays totals only.
