@@ -3,6 +3,9 @@ package com.ustaad.fresh
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,10 +100,15 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   Text("Shoaib  vs  Naeem",color=Cream,fontSize=29.sp,fontWeight=FontWeight.Bold)
   Text("Two players. One table. Every point recorded.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(8.dp))
-  HomeButton("NEW MATCH","Start a fresh match",true){vm.newMatch()}
-  if(current!=null)HomeButton("RESUME MATCH","Frame ${current.state.frameNumber}  •  ${current.state.shoaibScore} : ${current.state.naeemScore}",false){vm.resume()}
-  HomeButton("MATCH HISTORY","Saved sessions",false){vm.history()}
-  HomeButton("MATCH STATISTICS","Head-to-head records",false){vm.stats()}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   ArtworkAction(R.drawable.new_match,"Start a new match",Modifier.weight(1f)){vm.newMatch()}
+   if(current!=null)ArtworkAction(R.drawable.resume_match,"Resume unfinished match",Modifier.weight(1f)){vm.resume()}
+   else ArtworkAction(R.drawable.match_history,"Open match history",Modifier.weight(1f)){vm.history()}
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   if(current!=null)ArtworkAction(R.drawable.match_history,"Open match history",Modifier.weight(1f)){vm.history()}
+   ArtworkAction(R.drawable.statistics,"Open player statistics",Modifier.weight(1f)){vm.stats()}
+  }
  }
 }
 @Composable private fun HomeButton(title:String,sub:String,primary:Boolean,onClick:()->Unit){
@@ -130,14 +138,14 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    Box(Modifier.weight(1f).height(62.dp).background(Color.White,CircleShape).border(2.dp,Gold,CircleShape).clickable{vm.handover()}.padding(4.dp),contentAlignment=Alignment.Center){Text("WHITE\nEND VISIT",color=Deep,fontSize=9.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)}
   }
   Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
-   SmallAction("FOUL",Modifier.weight(1f),onFoul)
-   SmallAction("PASS",Modifier.weight(1f)){vm.handover(MatchEventType.PASS)}
-   SmallAction("MISS",Modifier.weight(1f)){vm.handover(MatchEventType.MISS)}
-   SmallAction("UNDO",Modifier.weight(1f)){vm.undo()}
+   ArtworkControl(R.drawable.foul,"Record foul",Modifier.weight(1f),onFoul)
+   ArtworkControl(R.drawable.pass,"Pass visit",Modifier.weight(1f)){vm.handover(MatchEventType.PASS)}
+   ArtworkControl(R.drawable.miss,"Record miss",Modifier.weight(1f)){vm.handover(MatchEventType.MISS)}
+   ArtworkControl(R.drawable.undo,"Undo last event",Modifier.weight(1f)){vm.undo()}
   }
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
    SmallAction("HOME",Modifier.weight(1f)){vm.home()}
-   SmallAction("END MATCH",Modifier.weight(1f),onEnd)
+   ArtworkControl(R.drawable.end_match,"End match",Modifier.weight(1f),onEnd)
   }
  }
 }
@@ -148,9 +156,19 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
 }
 @Composable private fun BallButton(ball:Ball,modifier:Modifier,onClick:()->Unit){
- val color=when(ball){Ball.RED->Color(0xFFC62835);Ball.YELLOW->Color(0xFFE7C94A);Ball.GREEN->Color(0xFF19834B);Ball.BROWN->Color(0xFF89502E);Ball.BLUE->Color(0xFF2767B4);Ball.PINK->Color(0xFFE78CB9);Ball.BLACK->Color(0xFF101010)}
- Box(modifier.height(62.dp).background(color,CircleShape).border(1.dp,Color.White.copy(alpha=.3f),CircleShape).clickable(onClick=onClick),contentAlignment=Alignment.Center){
-  Column(horizontalAlignment=Alignment.CenterHorizontally){Text(ball.points.toString(),color=if(ball==Ball.YELLOW)Deep else Color.White,fontWeight=FontWeight.Black,fontSize=20.sp);Text(ball.name,fontSize=8.sp,color=if(ball==Ball.YELLOW)Deep else Color.White,fontWeight=FontWeight.Bold)}
+ val id=when(ball){Ball.RED->R.drawable.red_ball;Ball.YELLOW->R.drawable.yellow_ball;Ball.GREEN->R.drawable.green_ball;Ball.BROWN->R.drawable.brown_ball;Ball.BLUE->R.drawable.blue_ball;Ball.PINK->R.drawable.pink_ball;Ball.BLACK->R.drawable.black_ball}
+ Box(modifier.height(68.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+  Image(painterResource(id),contentDescription="${ball.name.lowercase()} ball, ${ball.points} points",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+ }
+}
+@Composable private fun ArtworkAction(resId:Int,description:String,modifier:Modifier,onClick:()->Unit){
+ Box(modifier.height(112.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+  Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+ }
+}
+@Composable private fun ArtworkControl(resId:Int,description:String,modifier:Modifier,onClick:()->Unit){
+ Box(modifier.height(58.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+  Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
  }
 }
 @Composable private fun SmallAction(label:String,modifier:Modifier,onClick:()->Unit){
