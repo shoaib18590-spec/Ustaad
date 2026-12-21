@@ -41,6 +41,18 @@ data class MatchEventEntity(
     val timestamp: Long
 )
 
+@Entity(tableName = "frames")
+data class FrameEntity(
+    @PrimaryKey val id: String,
+    val matchId: String,
+    val frameNumber: Int,
+    val shoaibScore: Int,
+    val naeemScore: Int,
+    val winner: String,
+    val completedAt: Long,
+    val highestBreak: Int
+)
+
 @Dao
 interface UstaadDao {
     @Query("SELECT * FROM matches ORDER BY startedAt DESC")
@@ -61,11 +73,17 @@ interface UstaadDao {
     @Query("SELECT * FROM match_events WHERE matchId = :matchId ORDER BY frameNumber, sequence")
     suspend fun eventsForMatch(matchId: String): List<MatchEventEntity>
 
+    @Query("SELECT * FROM frames WHERE matchId = :matchId ORDER BY frameNumber")
+    suspend fun framesForMatch(matchId: String): List<FrameEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveFrame(frame: FrameEntity)
+
     @Query("DELETE FROM match_events WHERE matchId = :matchId")
     suspend fun deleteEventsForMatch(matchId: String)
 }
 
-@Database(entities = [MatchEntity::class, MatchEventEntity::class], version = 3, exportSchema = true)
+@Database(entities = [MatchEntity::class, MatchEventEntity::class, FrameEntity::class], version = 4, exportSchema = true)
 abstract class UstaadDatabase : RoomDatabase() {
     abstract fun ustaadDao(): UstaadDao
 
@@ -78,6 +96,11 @@ abstract class UstaadDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("ALTER TABLE match_events ADD COLUMN frameId TEXT NOT NULL DEFAULT ''")
+            }
+        }
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS frames (id TEXT NOT NULL PRIMARY KEY, matchId TEXT NOT NULL, frameNumber INTEGER NOT NULL, shoaibScore INTEGER NOT NULL, naeemScore INTEGER NOT NULL, winner TEXT NOT NULL, completedAt INTEGER NOT NULL, highestBreak INTEGER NOT NULL)")
             }
         }
     }
