@@ -48,7 +48,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 private enum class AppTab(val label: String) {
-    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks")
 }
 
 class MainActivity : ComponentActivity() {
@@ -225,6 +225,7 @@ fun UstaadApp(store: LocalMatchStore) {
                         onStatistics = { selectedTab = AppTab.STATISTICS },
                         onRecords = { selectedTab = AppTab.RECORDS },
                         onPlayerAnalytics = { selectedTab = AppTab.PLAYER_ANALYTICS },
+                        onBreakDetails = { selectedTab = AppTab.BREAK_DETAILS },
                         onHeadToHead = { selectedTab = AppTab.RIVALRY },
                         onHistory = { selectedTab = AppTab.HISTORY },
                         onSettings = { selectedTab = AppTab.SETTINGS }
@@ -319,6 +320,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     )
                     AppTab.STATISTICS -> StatisticsScreen(archive, session)
                     AppTab.PLAYER_ANALYTICS -> PlayerAnalyticsScreen(archive, session)
+                    AppTab.BREAK_DETAILS -> BreakDetailsScreen(archive, session)
                 }
             }
             Row(
@@ -329,7 +331,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS }.forEach { tab ->
+                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS && it != AppTab.BREAK_DETAILS }.forEach { tab ->
                     val active = selectedTab == tab
                     val glow = when(tab) {
                         AppTab.DASHBOARD -> Gold
@@ -341,6 +343,7 @@ fun UstaadApp(store: LocalMatchStore) {
                         AppTab.MATCH_SUMMARY -> Gold
                         AppTab.STATISTICS -> Gold
                         AppTab.PLAYER_ANALYTICS -> Gold
+                        AppTab.BREAK_DETAILS -> Gold
                     }
                     Surface(
                         onClick = { selectedTab = tab },
@@ -360,6 +363,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                             AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
+                            AppTab.BREAK_DETAILS -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                         }
                         Column(
                             Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -368,7 +372,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -470,6 +474,111 @@ fun UstaadApp(store: LocalMatchStore) {
                 }
             },
             dismissButton = { TextButton(onClick = { showFoulDecision = false }) { Text("Cancel") } })
+    }
+}
+
+private data class BreakDetailItem(
+    val player: PlayerId,
+    val matchId: String,
+    val frameId: String,
+    val score: Int,
+    val timestampMillis: Long,
+    val events: List<RulesEvent>
+)
+
+private fun buildBreakDetails(archive: MatchArchive, session: MatchSession): List<BreakDetailItem> {
+    val current = session.state
+    val history = archive.frames.flatMap { it.scoringEvents } +
+        if (!current.frameFinished && !current.matchFinished) current.snookerRulesEvents else emptyList()
+    val sorted = history.sortedWith(compareBy<RulesEvent> { it.timestampMillis }.thenBy { it.sequence })
+    val results = mutableListOf<BreakDetailItem>()
+    var activePlayer: PlayerId? = null
+    var activeMatch = ""
+    var activeFrame = ""
+    var activeEvents = mutableListOf<RulesEvent>()
+
+    fun flush() {
+        val scoring = activeEvents.filter { it.type == RulesEventType.POT && it.points > 0 }
+        if (activePlayer != null && scoring.isNotEmpty()) {
+            results += BreakDetailItem(
+                activePlayer!!, activeMatch, activeFrame,
+                scoring.sumOf { it.points },
+                scoring.first().timestampMillis,
+                activeEvents.toList()
+            )
+        }
+        activeEvents = mutableListOf()
+        activePlayer = null
+    }
+
+    sorted.forEach { event ->
+        if (activePlayer != null && (
+            activePlayer != event.player || activeMatch != event.matchId || activeFrame != event.frameId
+        )) flush()
+        if (activePlayer == null) {
+            activePlayer = event.player
+            activeMatch = event.matchId
+            activeFrame = event.frameId
+        }
+        when (event.type) {
+            RulesEventType.POT, RulesEventType.COLOUR_NOMINATED, RulesEventType.FREE_BALL_NOMINATED -> activeEvents += event
+            RulesEventType.END_VISIT, RulesEventType.FOUL, RulesEventType.MISS -> {
+                if (event.type == RulesEventType.END_VISIT) activeEvents += event
+                flush()
+            }
+        }
+    }
+    flush()
+    return results.sortedByDescending { it.timestampMillis }
+}
+
+@Composable
+private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession) {
+    val breaks = remember(archive, session.state.snookerRulesEvents) { buildBreakDetails(archive, session) }
+    var expanded by remember { mutableIntStateOf(-1) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Text("BREAK DETAILS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("${breaks.size} recorded scoring visits", color = Muted, fontSize = 11.sp)
+        if (breaks.isEmpty()) {
+            NeonPanel("NO BREAKS RECORDED") {
+                Text("Scoring visits will appear here as ball-by-ball frames are completed.", color = Muted)
+            }
+        } else {
+            breaks.forEachIndexed { index, item ->
+                val playerName = if (item.player == PlayerId.ONE) "SHOAIB" else "NAEEM"
+                NeonPanel("$playerName  •  BREAK ${item.score}") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("FRAME ${item.frameId.substringAfterLast("frame-", "1")}", color = Muted, fontSize = 10.sp)
+                        Text(
+                            Instant.ofEpochMilli(item.timestampMillis).atZone(ZoneId.systemDefault())
+                                .format(DateTimeFormatter.ofPattern("dd MMM  HH:mm")),
+                            color = Muted, fontSize = 10.sp
+                        )
+                    }
+                    val sequence = item.events.filter { it.type == RulesEventType.POT }.flatMap { event ->
+                        event.balls.flatMap { ball ->
+                            if (ball == SnookerBall.RED) List(event.redCount.coerceAtLeast(1)) { ball }
+                            else listOf(ball)
+                        }
+                    }
+                    Text(sequence.joinToString("  •  ") { it.name }, color = Cream, fontSize = 11.sp)
+                    NeonActionButton(
+                        if (expanded == index) "HIDE EVENT DETAILS" else "VIEW EVENT DETAILS",
+                        { expanded = if (expanded == index) -1 else index },
+                        Modifier.fillMaxWidth(),
+                        compact = true
+                    )
+                    if (expanded == index) {
+                        item.events.forEach { event ->
+                            Text(
+                                "${event.sequence}. ${event.type}  •  +${event.points}  •  ${event.balls.joinToString()}",
+                                color = Muted, fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -667,6 +776,7 @@ private fun DashboardScreen(
     onStatistics: () -> Unit,
     onRecords: () -> Unit,
     onPlayerAnalytics: () -> Unit,
+    onBreakDetails: () -> Unit,
     onHeadToHead: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit
@@ -722,6 +832,7 @@ private fun DashboardScreen(
         }
         DashboardImageTile(R.drawable.action_menu, "HEAD TO HEAD", "Shoaib versus Naeem", onHeadToHead)
         DashboardImageTile(R.drawable.action_statistics, "PLAYER ANALYTICS", "Individual performance", onPlayerAnalytics)
+        DashboardImageTile(R.drawable.screen_frame_details, "BREAK DETAILS", "Visit-by-visit scoring", onBreakDetails)
     }
 }
 
