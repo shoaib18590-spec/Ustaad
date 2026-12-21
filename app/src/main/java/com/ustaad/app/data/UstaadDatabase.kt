@@ -9,6 +9,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
@@ -85,6 +86,20 @@ interface UstaadDao {
 
     @Query("DELETE FROM match_events WHERE matchId = :matchId")
     suspend fun deleteEventsForMatch(matchId: String)
+
+    @Transaction
+    suspend fun persistMatchState(
+        match: MatchEntity,
+        events: List<MatchEventEntity>,
+        frameToSave: FrameEntity? = null,
+        frameToDeleteId: String? = null
+    ) {
+        saveMatch(match)
+        frameToDeleteId?.let { deleteFrame(it) }
+        frameToSave?.let { saveFrame(it) }
+        deleteEventsForMatch(match.id)
+        events.forEach { saveEvent(it) }
+    }
 }
 
 @Database(entities = [MatchEntity::class, MatchEventEntity::class, FrameEntity::class], version = 4, exportSchema = true)
