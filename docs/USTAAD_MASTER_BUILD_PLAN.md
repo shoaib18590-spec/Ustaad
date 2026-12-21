@@ -69,14 +69,15 @@ Batch implementation has removed the separate Setup route and the unapproved Set
 
 ### Phase 4 - Scoring engine and match lifecycle
 
-A scoring-sequence defect was found and corrected: the final colour after the fifteenth red is now modelled separately from the six-ball clearance, with snapshot persistence, backwards-readable snapshots and regression tests. Broader edge-case coverage remains in progress.
+A scoring-sequence defect was corrected: the final colour after the fifteenth red is modelled separately from the six-ball clearance. Foul handling now supports both Retake and Next Player decisions. A tied final black now enters a respotted-black state, permits only the black, and resolves correctly when it is potted or fouled. Snapshot persistence and regression tests cover the new states. Full edge-case verification remains pending.
 - Verify legal ball sequence, scoring, breaks, handovers, fouls, retakes, next frame, frame winner and finish session.
+- Current batch adds Retake/Next Player selection to the foul flow and respotted-black handling for a tied final black, including foul resolution and snapshot compatibility.
 - Ensure undo reverses every supported event correctly.
 - Exit gate: comprehensive unit tests for scoring and match lifecycle pass.
 
 ### Phase 5 - Records and statistics
 
-Match Details now derives and displays total points and foul counts for each player, plus completed frame totals, without exposing a shot-by-shot replay. Further cross-match records/statistics verification remains in progress.
+Match Details derives and displays total points and foul counts for each player, plus completed frame totals, without exposing a shot-by-shot replay. Saved match records now retain point and foul totals for cross-match statistics. The presentation and database-backed aggregation still need final review and verification.
 
 - Persist complete event history and frame totals.
 - Calculate total points, highest breaks and total fouls accurately for both players.
