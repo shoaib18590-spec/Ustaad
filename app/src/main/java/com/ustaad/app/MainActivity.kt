@@ -505,41 +505,6 @@ private fun StatCard(label: String, value: String, modifier: Modifier) {
     Panel(modifier) { Text(label, color = Muted, fontSize = 10.sp); Text(value, color = Champagne, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
 }
 @Composable
-private fun Rivalry(s: ScoringState, history: List<SavedResult>, onBack: ()->Unit) {
-    val shoaibFrames = history.sumOf { it.shoaibFrames }
-    val naeemFrames = history.sumOf { it.naeemFrames }
-    val shoaibWins = history.count { it.winner == "Shoaib" }
-    val naeemWins = history.count { it.winner == "Naeem" }
-    val totalMatches = history.size.coerceAtLeast(1)
-    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("THE RIVALRY", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("SHOAIB WINS", shoaibWins.toString(), Modifier.weight(1f))
-            Text("VS", color = Gold, modifier = Modifier.align(Alignment.CenterVertically))
-            StatCard("NAEEM WINS", naeemWins.toString(), Modifier.weight(1f))
-        }
-        Panel(Modifier.fillMaxWidth()) {
-            Text("MATCH WIN RATE", color = Gold, fontWeight = FontWeight.Bold)
-            Text("Shoaib ${(shoaibWins * 100 / totalMatches)}%     Naeem ${(naeemWins * 100 / totalMatches)}%", color = Ivory)
-            Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF23372D))) {
-                if (shoaibWins > 0) Box(Modifier.weight(shoaibWins.toFloat()).fillMaxHeight().background(Gold))
-                if (naeemWins > 0) Box(Modifier.weight(naeemWins.toFloat()).fillMaxHeight().background(Color(0xFF668F79)))
-                if (shoaibWins + naeemWins == 0) Box(Modifier.fillMaxSize().background(Color(0xFF23372D)))
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("SHOAIB FRAMES", shoaibFrames.toString(), Modifier.weight(1f))
-            StatCard("NAEEM FRAMES", naeemFrames.toString(), Modifier.weight(1f))
-        }
-        StatCard("MATCHES PLAYED", history.size.toString(), Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("SHOAIB AVG", String.format("%.1f", history.map { it.shoaibAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.weight(1f))
-            StatCard("NAEEM AVG", String.format("%.1f", history.map { it.naeemAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.weight(1f))
-        }
-        StatCard("HIGHEST MATCH BREAK", (history.maxOfOrNull { it.highestBreak } ?: maxOf(s.shoaibHighestBreak,s.naeemHighestBreak)).toString(), Modifier.fillMaxWidth())
-    }
-}
-@Composable
 private fun EventDetails(events: List<MatchEventEntity>, frames: List<FrameEntity>, onBack: ()->Unit) {
     val shoaibPoints = events.sumOf { event ->
         when (event.type) {
@@ -581,40 +546,6 @@ private fun EventDetails(events: List<MatchEventEntity>, frames: List<FrameEntit
             }
         }
         TextButton(onClick = onBack) { Text("BACK TO HISTORY", color = Gold) }
-    }
-}
-@Composable
-private fun Analytics(s: ScoringState, history: List<SavedResult>, onBack: ()->Unit) {
-    var selected by remember { mutableStateOf("Shoaib") }
-    val isShoaib = selected == "Shoaib"
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("PLAYER ANALYTICS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("Shoaib", "Naeem").forEachIndexed { index, name ->
-                SegmentedButton(selected = selected == name, onClick = { selected = name }, shape = SegmentedButtonDefaults.itemShape(index, 2)) { Text(name) }
-            }
-        }
-        val framesWon = history.sumOf { if (isShoaib) it.shoaibFrames else it.naeemFrames }
-        val highest = history.maxOfOrNull { if (isShoaib) it.shoaibHighestBreak else it.naeemHighestBreak } ?: if (isShoaib) s.shoaibHighestBreak else s.naeemHighestBreak
-        val matchesWon = history.count { it.winner == selected }
-        StatCard("MATCHES WON", matchesWon.toString(), Modifier.fillMaxWidth())
-        StatCard("FRAMES WON", framesWon.toString(), Modifier.fillMaxWidth())
-        StatCard("HIGHEST BREAK", highest.toString(), Modifier.fillMaxWidth())
-        StatCard("AVERAGE BREAK", String.format("%.1f", history.map { if (isShoaib) it.shoaibAverageBreak else it.naeemAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.fillMaxWidth())
-        Text("Based on completed saved matches.", color = Muted, fontSize = 11.sp)
-    }
-}
-@Composable
-private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onEnd: ()->Unit, onUndo: ()->Unit, onStats: ()->Unit, onBreakDetails: ()->Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("MATCH ACTIONS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        GoldButton("RESUME MATCH", Modifier.fillMaxWidth(), onResume)
-        GoldButton("PAUSE MATCH", Modifier.fillMaxWidth(), onPause)
-        GoldButton("SAVE & EXIT", Modifier.fillMaxWidth(), onSave)
-        GoldButton("END MATCH", Modifier.fillMaxWidth(), onEnd)
-        GoldButton("UNDO LAST ACTION", Modifier.fillMaxWidth(), onUndo)
-        GoldButton("MATCH STATISTICS", Modifier.fillMaxWidth(), onStats)
-        GoldButton("BREAK DETAILS", Modifier.fillMaxWidth(), onBreakDetails)
     }
 }
 @Composable
