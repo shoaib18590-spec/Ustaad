@@ -53,6 +53,19 @@ class SnookerRulesEngineTest {
         assertTrue(event.eventId.isNotBlank())
     }
 
+    @Test fun multipleRedsCanBeRecordedInOneStroke() {
+        val game = SnookerRulesEngine.pot(
+            SnookerRulesSession(),
+            setOf(SnookerBall.RED),
+            timestampMillis = 44,
+            redCount = 3
+        )
+        assertEquals(3, game.state.score(PlayerId.ONE))
+        assertEquals(12, game.state.redsRemaining)
+        assertEquals(3, game.state.currentBreak)
+        assertEquals(3, game.events.single().redCount)
+    }
+
     @Test fun finalBlackCompletesFrameForStriker() {
         val state = SnookerRulesState(
             redsRemaining = 0, ballOn = BallOn.BLACK,
