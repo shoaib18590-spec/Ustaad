@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -289,7 +291,7 @@ private fun Setup(onStart: () -> Unit) {
 }
 @Composable
 private fun Scoreboard(s: ScoringState, onPot: (Int)->Unit, onHandover: ()->Unit, onFoul: ()->Unit, onUndo: ()->Unit, onActions: ()->Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("FRAME ${s.frameNumber}", color = Champagne, fontWeight = FontWeight.Bold, fontSize = 18.sp); Spacer(Modifier.weight(1f)); TextButton(onClick = onActions) { Text("ACTIONS  ⋮", color = Gold) } }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PlayerCard("Shoaib", s.shoaibScore, s.shoaibHighestBreak, s.activePlayer=="Shoaib", Modifier.weight(1f))
