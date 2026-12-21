@@ -46,7 +46,7 @@ import java.util.UUID
 private enum class Destination(val label: String, val glyph: String) {
     SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
-private enum class Screen { SPLASH, DASHBOARD, SETUP, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
+private enum class Screen { SPLASH, DASHBOARD, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
 private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0)
 
 class MainActivity : ComponentActivity() {
@@ -101,6 +101,24 @@ private fun UstaadApp(database: UstaadDatabase) {
         }
     }
 
+    fun startNewMatch() {
+        val initialState = ScoringState()
+        val newMatchId = UUID.randomUUID().toString()
+        val newStartedAt = System.currentTimeMillis()
+        state = initialState
+        undoStack = emptyList()
+        matchId = newMatchId
+        matchStartedAt = newStartedAt
+        hasActiveMatch = true
+        scope.launch {
+            persistenceMutex.withLock {
+                val initialMatch = MatchEntity(newMatchId, newStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(initialState))
+                database.ustaadDao().persistMatchState(initialMatch, emptyList())
+            }
+        }
+        screen = Screen.SCOREBOARD
+    }
+
     fun commit(next: ScoringState) {
         val previousState = state
         undoStack = undoStack + state
@@ -141,25 +159,8 @@ private fun UstaadApp(database: UstaadDatabase) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
-                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else startNewMatch() }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
-                    Screen.SETUP -> Setup(onStart = {
-                        val initialState = ScoringState()
-                        val newMatchId = UUID.randomUUID().toString()
-                        val newStartedAt = System.currentTimeMillis()
-                        state = initialState
-                        undoStack = emptyList()
-                        matchId = newMatchId
-                        matchStartedAt = newStartedAt
-                        hasActiveMatch = true
-                        scope.launch {
-                            persistenceMutex.withLock {
-                                val initialMatch = MatchEntity(newMatchId, newStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(initialState))
-                                database.ustaadDao().persistMatchState(initialMatch, emptyList())
-                            }
-                        }
-                        screen = Screen.SCOREBOARD
-                    })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
@@ -173,7 +174,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onSettings = { screen = Screen.SETTINGS }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
                 }
             }
-            if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.SETUP, Screen.RECOVERY, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
+            if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.RECOVERY, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
                 BottomNavigation(destination) { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }
             }
         }
