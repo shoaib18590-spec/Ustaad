@@ -131,7 +131,20 @@ private fun UstaadApp(database: UstaadDatabase) {
             }
         }
     }
-    if (dialog != null) AlertDialog(
+    if (dialog == "END_MATCH_CONFIRM") AlertDialog(
+        onDismissRequest = { dialog = null },
+        containerColor = DeepGreen,
+        title = { Text("END MATCH?", color = Champagne) },
+        text = { Text("Finish and save this match?", color = Ivory) },
+        confirmButton = { TextButton(onClick = {
+            state = ScoringEngine.endMatch(state)
+            val winner = if (state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"
+            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak, state.naeemHighestBreak), ScoringSnapshotCodec.encode(state))) }
+            dialog = null
+            screen = Screen.SUMMARY
+        }) { Text("END MATCH", color = Gold) } },
+        dismissButton = { TextButton(onClick = { dialog = null }) { Text("CANCEL", color = Muted) } }
+    ) else if (dialog != null) AlertDialog(
         onDismissRequest = { dialog = null },
         containerColor = DeepGreen,
         title = { Text("USTAAD", color = Champagne) },
