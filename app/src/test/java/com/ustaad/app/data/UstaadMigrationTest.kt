@@ -52,7 +52,7 @@ class UstaadMigrationTest {
             .allowMainThreadQueries()
             .build()
         try {
-            val match = database.ustaadDao().activeMatch()
+            val match = runBlocking { database.ustaadDao().activeMatch() }
             assertNotNull(match)
             assertEquals("legacy-match", match?.id)
             assertEquals(2, match?.shoaibFrames)
