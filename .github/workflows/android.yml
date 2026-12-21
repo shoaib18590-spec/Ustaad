@@ -1,7 +1,5 @@
 name: USTAAD Android Verification
 on:
-  push:
-    branches: [work/ustaad-fresh-build-2026-12-21]
   workflow_dispatch:
 permissions:
   contents: read
