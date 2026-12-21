@@ -99,4 +99,38 @@ class ScoringEngineTest {
         assertEquals(0, next.frameShoaibHighestBreak)
         assertEquals(0, next.frameNaeemHighestBreak)
     }
+    @Test fun foulCanLetOffenderRetakeWhileAwardingOpponentPenalty() {
+        val result = ScoringEngine.foul(ScoringState(), 5, offenderPlaysAgain = true)
+        assertEquals(5, result.naeemScore)
+        assertEquals("Shoaib", result.activePlayer)
+        assertEquals(0, result.currentBreak)
+    }
+
+    @Test fun tiedFinalBlackRequiresRespottedBlackAndPotAwardsFrame() {
+        val tied = ScoringEngine.pot(
+            ScoringState(shoaibScore = 20, naeemScore = 13, redsRemaining = 0,
+                redNext = false, clearanceStarted = true, nextClearanceValue = 7),
+            7
+        )
+        assertTrue(tied.respottedBlack)
+        assertFalse(tied.frameComplete)
+        assertEquals(0, tied.shoaibFrames)
+        val won = ScoringEngine.pot(tied, 7)
+        assertTrue(won.frameComplete)
+        assertFalse(won.respottedBlack)
+        assertEquals(1, won.shoaibFrames)
+    }
+
+    @Test fun foulOnRespottedBlackAwardsFrameToOpponent() {
+        val tied = ScoringEngine.pot(
+            ScoringState(shoaibScore = 20, naeemScore = 13, redsRemaining = 0,
+                redNext = false, clearanceStarted = true, nextClearanceValue = 7),
+            7
+        )
+        val foul = ScoringEngine.foul(tied, 4)
+        assertTrue(foul.frameComplete)
+        assertEquals(1, foul.naeemFrames)
+        assertEquals("Naeem", foul.activePlayer)
+    }
+
 }
