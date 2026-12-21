@@ -5,7 +5,6 @@ enum class Ball(val points:Int) { RED(1), YELLOW(2), GREEN(3), BROWN(4), BLUE(5)
 enum class VisitPhase { RED, COLOUR, CLEARANCE }
 enum class MatchEventType { BALL_POTTED, FOUL, PLAYER_CHANGE, PASS, MISS, FOUL_DECISION, FRAME_COMPLETED, NEXT_FRAME, MATCH_COMPLETED, UNDO }
 enum class FoulDecision { RETAKE, NEXT_PLAYER }
-
 data class FrameRecord(val number:Int,val shoaibPoints:Int,val naeemPoints:Int,val shoaibHighestBreak:Int,val naeemHighestBreak:Int,val winner:Player?)
 data class EngineSnapshot(
  val shoaibPoints:Int=0,val naeemPoints:Int=0,val activePlayer:Player=Player.SHOAIB,
@@ -36,10 +35,8 @@ object SnookerEngine {
   if(s.frameComplete||s.matchComplete)return no("Frame is complete.")
   val legal=when(s.phase){VisitPhase.RED->ball==Ball.RED;VisitPhase.COLOUR->ball!=Ball.RED;VisitPhase.CLEARANCE->clearance.getOrNull(s.clearanceIndex)==ball}
   if(!legal)return no("That ball is not on.")
-  var n=s.copy(
-   shoaibPoints=s.shoaibPoints+if(s.activePlayer==Player.SHOAIB)ball.points else 0,
-   naeemPoints=s.naeemPoints+if(s.activePlayer==Player.NAEEM)ball.points else 0,
-   currentBreak=s.currentBreak+ball.points)
+  var n=s.copy(shoaibPoints=s.shoaibPoints+if(s.activePlayer==Player.SHOAIB)ball.points else 0,
+   naeemPoints=s.naeemPoints+if(s.activePlayer==Player.NAEEM)ball.points else 0,currentBreak=s.currentBreak+ball.points)
   n=when(s.phase){
    VisitPhase.RED->n.copy(redsRemaining=s.redsRemaining-1,phase=VisitPhase.COLOUR)
    VisitPhase.COLOUR->if(s.redsRemaining>0)n.copy(phase=VisitPhase.RED) else n.copy(phase=VisitPhase.CLEARANCE,clearanceIndex=0)
@@ -64,7 +61,7 @@ object SnookerEngine {
    shoaibFouls=s.shoaibFouls+if(s.activePlayer==Player.SHOAIB)1 else 0,
    naeemFouls=s.naeemFouls+if(s.activePlayer==Player.NAEEM)1 else 0,currentBreak=0)
   val e=MatchEvent(state.events.size.toLong()+1,MatchEventType.FOUL,s.activePlayer,penalty,recipient=recipient,before=s)
-  return EngineResult.Success(state.copy(snapshot=n,events=state.events+e,undoneEvents=emptyList()))
+  return EngineResult.Success(state.copy(snapshot=n,events=state.events+e))
  }
  fun resolveFoul(state:MatchState,decision:FoulDecision):EngineResult {
   val foul=state.events.lastOrNull()?:return no("No foul is awaiting a decision.")
@@ -79,8 +76,7 @@ object SnookerEngine {
   if(state.frames.any{it.number==s.frameNumber})return no("Frame already saved.")
   val winner=when{ s.shoaibPoints>s.naeemPoints->Player.SHOAIB;s.naeemPoints>s.shoaibPoints->Player.NAEEM;else->null }
   val frame=FrameRecord(s.frameNumber,s.shoaibPoints,s.naeemPoints,s.shoaibHighestBreak,s.naeemHighestBreak,winner)
-  val n=s.copy(shoaibFrames=s.shoaibFrames+if(winner==Player.SHOAIB)1 else 0,
-   naeemFrames=s.naeemFrames+if(winner==Player.NAEEM)1 else 0)
+  val n=s.copy(shoaibFrames=s.shoaibFrames+if(winner==Player.SHOAIB)1 else 0,naeemFrames=s.naeemFrames+if(winner==Player.NAEEM)1 else 0)
   val e=MatchEvent(state.events.size.toLong()+1,MatchEventType.FRAME_COMPLETED,s.activePlayer,before=s)
   return EngineResult.Success(state.copy(snapshot=n,frames=state.frames+frame,events=state.events+e))
  }
@@ -88,8 +84,7 @@ object SnookerEngine {
   val s=state.snapshot
   if(!s.frameComplete||state.frames.none{it.number==s.frameNumber})return no("Save the completed frame first.")
   val n=s.copy(shoaibPoints=0,naeemPoints=0,currentBreak=0,shoaibHighestBreak=0,naeemHighestBreak=0,
-   redsRemaining=15,phase=VisitPhase.RED,clearanceIndex=0,frameNumber=s.frameNumber+1,
-   frameComplete=false,activePlayer=Player.SHOAIB)
+   redsRemaining=15,phase=VisitPhase.RED,clearanceIndex=0,frameNumber=s.frameNumber+1,frameComplete=false,activePlayer=Player.SHOAIB)
   return ok(state,n,MatchEventType.NEXT_FRAME,s)
  }
  fun finishMatch(state:MatchState):EngineResult {
@@ -98,15 +93,16 @@ object SnookerEngine {
   return ok(state,state.snapshot.copy(matchComplete=true),MatchEventType.MATCH_COMPLETED,state.snapshot)
  }
  fun undo(state:MatchState):EngineResult {
-  val e=state.events.lastOrNull()?:return no("Nothing to undo.")
   if(state.isComplete)return no("Completed matches are protected.")
+  val e=state.events.asReversed().firstOrNull{it.type!=MatchEventType.UNDO && state.undoneEvents.none{u->u.sequence==it.sequence}}
+   ?:return no("Nothing to undo.")
   if(e.type in setOf(MatchEventType.FRAME_COMPLETED,MatchEventType.NEXT_FRAME,MatchEventType.MATCH_COMPLETED))return no("This lifecycle event cannot be undone here.")
   val correction=MatchEvent(state.events.size.toLong()+1,MatchEventType.UNDO,state.activePlayer,note="Undid event #${e.sequence}",before=state.snapshot)
   return EngineResult.Success(state.copy(snapshot=e.before,events=state.events+correction,undoneEvents=state.undoneEvents+e))
  }
  private fun ok(st:MatchState,n:EngineSnapshot,t:MatchEventType,b:EngineSnapshot,p:Int=0,ball:Ball?=null,decision:FoulDecision?=null):EngineResult {
   val e=MatchEvent(st.events.size.toLong()+1,t,b.activePlayer,p,ball,decision=decision,before=b)
-  return EngineResult.Success(st.copy(snapshot=n,events=st.events+e,undoneEvents=emptyList()))
+  return EngineResult.Success(st.copy(snapshot=n,events=st.events+e))
  }
  private fun no(reason:String)=EngineResult.Rejected(reason)
 }

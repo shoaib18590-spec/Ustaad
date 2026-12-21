@@ -1,0 +1,30 @@
+name: USTAAD Android Verification
+on:
+  push:
+    branches: [work/ustaad-fresh-build-2026-12-21]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unit tests and lint
+        run: gradle testDebugUnitTest lintDebug
+      - name: Debug and release packages
+        run: gradle assembleDebug assembleRelease bundleRelease
+      - name: Upload release outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ustaad-release
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
