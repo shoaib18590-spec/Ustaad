@@ -22,7 +22,8 @@ data class MatchEntity(
     val highestBreak: Int,
     val snapshot: String,
     val shoaibHighestBreak: Int = 0,
-    val naeemHighestBreak: Int = 0
+    val naeemHighestBreak: Int = 0,
+    val undoSnapshot: String = "[]"
 )
 
 @Entity(tableName = "match_events")
