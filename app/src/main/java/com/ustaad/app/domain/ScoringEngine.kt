@@ -76,10 +76,10 @@ object ScoringEngine {
             nextClearanceValue = nextClearance,
             frameComplete = completedOnBlack && !tiedOnFinalBlack,
             respottedBlack = tiedOnFinalBlack,
-            shoaibFrames = state.shoaibFrames + if (completedOnBlack && !tiedOnFinalBlack && isShoaib && score > state.naeemScore) 1 else 0,
-            naeemFrames = state.naeemFrames + if (completedOnBlack && !tiedOnFinalBlack && !isShoaib && score > state.shoaibScore) 1 else 0,
+            shoaibFrames = state.shoaibFrames + if (completedOnBlack && !tiedOnFinalBlack && shoaibAfterPot > naeemAfterPot) 1 else 0,
+            naeemFrames = state.naeemFrames + if (completedOnBlack && !tiedOnFinalBlack && naeemAfterPot > shoaibAfterPot) 1 else 0,
             events = state.events + ScoringEvent(state.activePlayer, "POT", value, state.frameNumber, frameId = state.frameId) +
-                if (completedOnBlack && !tiedOnFinalBlack) listOf(ScoringEvent(state.activePlayer, "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)) else if (tiedOnFinalBlack) listOf(ScoringEvent("SYSTEM", "RESPOTTED_BLACK", 0, state.frameNumber, frameId = state.frameId)) else emptyList()
+                if (completedOnBlack && !tiedOnFinalBlack) listOf(ScoringEvent(if (shoaibAfterPot > naeemAfterPot) "Shoaib" else "Naeem", "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)) else if (tiedOnFinalBlack) listOf(ScoringEvent("SYSTEM", "RESPOTTED_BLACK", 0, state.frameNumber, frameId = state.frameId)) else emptyList()
         )
     }
 
