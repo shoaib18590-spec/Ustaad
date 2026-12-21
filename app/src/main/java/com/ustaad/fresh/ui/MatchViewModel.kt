@@ -9,13 +9,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-data class UstaadUiState(val screen:String="HOME",val current:SavedMatch?=null,val history:List<SavedMatch> = emptyList(),val selected:SavedMatch?=null,val message:String?=null,val foulPending:Boolean=false)
+data class UstaadUiState(val screen:String="HOME",val current:SavedMatch?=null,val history:List<SavedMatch> = emptyList(),val selected:SavedMatch?=null,val message:String?=null,val foulPending:Boolean=false,val ready:Boolean=false)
 class MatchViewModel(app:Application):AndroidViewModel(app){
  private val repo=MatchRepository(UstaadDatabase.get(app).matchDao())
  private val mutex=Mutex()
  private val mutable=MutableStateFlow(UstaadUiState())
  val ui:StateFlow<UstaadUiState> = mutable.asStateFlow()
- init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h,foulPending=a?.state?.hasPendingFoul==true)}}}}
+ init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h,foulPending=a?.state?.hasPendingFoul==true,ready=true)}}}}
  fun newMatch(){viewModelScope.launch{val m=repo.create();mutable.update{it.copy(screen="LIVE",current=m,message=null)}}}
  fun resume(){mutable.update{it.copy(screen="LIVE",message=null)}}
  fun home(){mutable.update{it.copy(screen="HOME",selected=null)}}
