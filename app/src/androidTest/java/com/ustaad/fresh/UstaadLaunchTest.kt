@@ -26,5 +26,15 @@ class UstaadLaunchTest {
         }
         composeRule.onNodeWithText("FRAME 1").assertIsDisplayed()
         composeRule.onNodeWithText("AT THE TABLE: SHOAIB").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("red ball, 1 points").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("1").fetchSemanticsNodes().size >= 2
+        }
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onNodeWithText("AT THE TABLE: SHOAIB").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithText("1").fetchSemanticsNodes().size >= 2
+        }
+        composeRule.onNodeWithText("AT THE TABLE: SHOAIB").assertIsDisplayed()
     }
 }
