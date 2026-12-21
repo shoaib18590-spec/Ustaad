@@ -358,6 +358,7 @@ private fun Summary(s: ScoringState, onSave: ()->Unit, onBack: ()->Unit) {
         Text(if(s.shoaibFrames>=s.naeemFrames) "SHOAIB WINS" else "NAEEM WINS", color = Gold, fontSize = 24.sp)
         Text("${s.shoaibFrames}  –  ${s.naeemFrames}", color = Ivory, fontSize = 44.sp, fontWeight = FontWeight.Bold)
         Text("HIGHEST BREAK  ${maxOf(s.shoaibHighestBreak,s.naeemHighestBreak)}", color = Muted)
+        Text("AVERAGE BREAK  SHOAIB ${String.format("%.1f", averageBreak(s.events, "Shoaib"))}  •  NAEEM ${String.format("%.1f", averageBreak(s.events, "Naeem"))}", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(24.dp)); GoldButton("SAVE MATCH", Modifier.fillMaxWidth(), onSave); TextButton(onClick = onBack) { Text("BACK", color = Gold) }
     }
 }
