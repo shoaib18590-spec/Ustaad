@@ -16,5 +16,7 @@ class ScoringSnapshotCodecTest {
         state = ScoringEngine.handover(state)
         val decoded = ScoringSnapshotCodec.decode(ScoringSnapshotCodec.encode(state))
         assertEquals(state, decoded)
+        val previous = ScoringState()
+        assertEquals(listOf(previous, state), ScoringSnapshotCodec.decodeStack(ScoringSnapshotCodec.encodeStack(listOf(previous, state))))
     }
 }
