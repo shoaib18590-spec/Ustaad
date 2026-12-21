@@ -1,5 +1,6 @@
 package com.ustaad.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -25,7 +26,7 @@ data class MatchEntity(
     val snapshot: String,
     val shoaibHighestBreak: Int = 0,
     val naeemHighestBreak: Int = 0,
-    val undoSnapshot: String = "[]"
+    @ColumnInfo(defaultValue = "'[]'") val undoSnapshot: String = "[]"
 )
 
 @Entity(tableName = "match_events")
@@ -33,7 +34,7 @@ data class MatchEventEntity(
     @PrimaryKey val id: String,
     val matchId: String,
     val frameNumber: Int,
-    val frameId: String,
+    @ColumnInfo(defaultValue = "''") val frameId: String,
     val sequence: Int,
     val player: String,
     val type: String,
