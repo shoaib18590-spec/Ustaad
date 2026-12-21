@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +61,8 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
  LaunchedEffect(ui.foulPending){if(ui.foulPending)showFoulDecision=true}
  MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Deep,surface=Panel,onPrimary=Deep,onBackground=Cream,onSurface=Cream)){
-  Column(Modifier.fillMaxSize().background(Deep).padding(horizontal=16.dp, vertical=12.dp)){
+  Column(Modifier.fillMaxSize().background(Deep).statusBarsPadding()){
+  Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal=16.dp, vertical=10.dp)){
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     Text("USTAAD",fontSize=25.sp,fontWeight=FontWeight.Black,letterSpacing=4.sp,color=Gold)
     Spacer(Modifier.weight(1f))
@@ -80,6 +83,8 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    ui.message?.let{msg->
     AlertDialog(onDismissRequest={vm.dismissMessage()},containerColor=Panel,title={Text("USTAAD",color=Gold)},text={Text(msg,color=Cream)},confirmButton={TextButton(onClick={vm.dismissMessage()}){Text("OK",color=Gold)}})
    }
+  }
+  BottomNavigationBar(ui.screen,vm)
   }
   if(showFoul)AlertDialog(onDismissRequest={showFoul=false},containerColor=Panel,title={Text("FOUL PENALTY",color=Gold,fontWeight=FontWeight.Bold)},text={
    Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -111,16 +116,29 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   }
   Text("Two players. One table. Every point recorded.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(8.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-   if(current==null)ArtworkAction(R.drawable.new_match,"Start a new match",Modifier.weight(1f)){vm.newMatch()}
-   else ArtworkAction(R.drawable.resume_match,"Resume unfinished match",Modifier.weight(1f)){vm.resume()}
-   ArtworkAction(R.drawable.match_history,"Open match history",Modifier.weight(1f)){vm.history()}
-  }
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-   ArtworkAction(R.drawable.statistics,"Open player statistics",Modifier.weight(1f)){vm.stats()}
+  if(current==null){
+   ArtworkAction(R.drawable.new_match,"Start a new match",Modifier.fillMaxWidth().height(156.dp)){vm.newMatch()}
+  }else{
+   Text("MATCH IN PROGRESS",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+   ArtworkAction(R.drawable.resume_match,"Resume unfinished match",Modifier.fillMaxWidth().height(156.dp)){vm.resume()}
+   Text("Frame ${current.state.snapshot.frameNumber}  •  Shoaib ${current.state.snapshot.shoaibPoints} : ${current.state.snapshot.naeemPoints} Naeem",color=Cream,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
   }
  }
 }
+
+@Composable private fun BottomNavigationBar(screen:String,vm:MatchViewModel){
+ Row(Modifier.fillMaxWidth().navigationBarsPadding().background(Color(0xF20A211B)).border(1.dp,Gold.copy(alpha=.5f)).padding(horizontal=5.dp,vertical=5.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+  val tabs=listOf(Triple("HOME",R.drawable.home,"HOME"),Triple("LIVE",R.drawable.live,"LIVE"),Triple("HISTORY",R.drawable.match_history,"HISTORY"),Triple("STATS",R.drawable.match_statistics,"STATS"))
+  tabs.forEach{(label,art,route)->
+   val selected=screen==route
+   Column(Modifier.weight(1f).clickable{when(route){"HOME"->vm.home();"LIVE"->vm.live();"HISTORY"->vm.history();"STATS"->vm.stats()}}.background(if(selected)Panel else Color.Transparent,RoundedCornerShape(9.dp)).padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
+    Image(painterResource(art),contentDescription="$label navigation",modifier=Modifier.height(42.dp).fillMaxWidth(),contentScale=ContentScale.Fit)
+    Text(label,color=if(selected)Gold else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
+   }
+  }
+ }
+}
+
 @Composable private fun HomeButton(title:String,sub:String,primary:Boolean,onClick:()->Unit){
  Button(onClick=onClick,modifier=Modifier.fillMaxWidth().height(76.dp),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=if(primary)Gold else Panel,contentColor=if(primary)Deep else Cream),contentPadding=PaddingValues(horizontal=20.dp)){
   Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.Center){Text(title,fontWeight=FontWeight.ExtraBold,letterSpacing=1.2.sp,color=if(primary)Deep else Gold);Text(sub,fontSize=11.sp,color=if(primary)Deep.copy(alpha=.75f)else Muted)}
@@ -172,7 +190,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun PlayerPortraitCard(name:String,portrait:Int,avatar:Int,modifier:Modifier){
  Column(modifier.background(Panel,RoundedCornerShape(13.dp)).border(1.dp,Gold.copy(alpha=.65f),RoundedCornerShape(13.dp)).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-  Image(painterResource(portrait),contentDescription="$name player portrait",modifier=Modifier.fillMaxWidth().height(116.dp),contentScale=ContentScale.Fit)
+  Image(painterResource(portrait),contentDescription="$name player portrait",modifier=Modifier.fillMaxWidth().height(176.dp),contentScale=ContentScale.Crop)
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
    Image(painterResource(avatar),contentDescription=null,modifier=Modifier.size(25.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
    Text(name,color=Gold,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
