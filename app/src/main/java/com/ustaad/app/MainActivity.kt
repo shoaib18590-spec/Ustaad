@@ -335,20 +335,6 @@ private fun Dashboard(history: List<SavedResult>, hasActiveMatch: Boolean, onSta
     }
 }
 @Composable
-private fun Setup(onStart: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        BrandTitle("New Match")
-        Spacer(Modifier.height(36.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            PlayerCard("Shoaib", 0, 0, true, Modifier.weight(1f))
-            Text("VS", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
-            PlayerCard("Naeem", 0, 0, false, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(36.dp))
-        GoldButton("▶   START MATCH", Modifier.fillMaxWidth(), onStart)
-    }
-}
-@Composable
 private fun Scoreboard(s: ScoringState, onPot: (Int)->Unit, onHandover: ()->Unit, onFoul: ()->Unit, onUndo: ()->Unit, onActions: ()->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("FRAME ${s.frameNumber}", color = Champagne, fontWeight = FontWeight.Bold, fontSize = 18.sp); Spacer(Modifier.weight(1f)); TextButton(onClick = onActions) { Text("ACTIONS  ⋮", color = Gold) } }
