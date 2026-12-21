@@ -12,4 +12,4 @@ Design priorities:
 - Explicit foul resolution and next-player choice.
 - Accessibility, contrast, and small-screen fit.
 
-All artwork and assets must be newly created for this project or newly sourced with appropriate rights.
+Artwork explicitly uploaded by the owner for this fresh build is approved for this project. The approved source set is limited to the four player avatar/portrait files and the ball, control, and screen artwork uploaded at the repository root for this build. Do not import source code, layouts, UI components, or any unapproved artwork from earlier USTAAD projects.
