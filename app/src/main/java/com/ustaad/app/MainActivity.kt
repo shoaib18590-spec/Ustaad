@@ -698,7 +698,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
     val misses = events.count { it.type == RulesEventType.MISS }
     val potCounts = SnookerBall.values().associateWith { ball ->
         events.filter { it.type == RulesEventType.POT }.sumOf { event ->
-            if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
+            if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
             else event.balls.count { it == ball }
         }
     }
@@ -746,7 +746,7 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession) 
         frames.flatMap { it.scoringEvents }.plus(live?.snookerRulesEvents.orEmpty())
             .filter { it.type == RulesEventType.POT && it.player == player }
             .sumOf { event ->
-                if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
+                if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
                 else event.balls.count { it == ball }
             }
     }
