@@ -449,7 +449,9 @@ private fun Summary(s: ScoringState, onSave: ()->Unit, onBack: ()->Unit) {
         Text("MATCH SUMMARY", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(when { s.shoaibFrames > s.naeemFrames -> "SHOAIB WINS"; s.naeemFrames > s.shoaibFrames -> "NAEEM WINS"; else -> "MATCH DRAWN" }, color = Gold, fontSize = 24.sp)
         Text("${s.shoaibFrames}  –  ${s.naeemFrames}", color = Ivory, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-        Text("HIGHEST BREAK  ${maxOf(s.shoaibHighestBreak,s.naeemHighestBreak)}", color = Muted)
+        Text("HIGHEST BREAK  SHOAIB ${s.shoaibHighestBreak}  •  NAEEM ${s.naeemHighestBreak}", color = Muted)
+        Text("TOTAL POINTS  SHOAIB ${s.events.sumOf { e -> if ((e.kind == "POT" && e.player == "Shoaib") || (e.kind == "FOUL" && e.player == "Naeem")) e.value else 0 }}  •  NAEEM ${s.events.sumOf { e -> if ((e.kind == "POT" && e.player == "Naeem") || (e.kind == "FOUL" && e.player == "Shoaib")) e.value else 0 }}", color = Muted, fontSize = 11.sp)
+        Text("FOULS  SHOAIB ${s.events.count { e -> e.kind == "FOUL" && e.player == "Shoaib" }}  •  NAEEM ${s.events.count { e -> e.kind == "FOUL" && e.player == "Naeem" }}", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(24.dp)); GoldButton("SAVE MATCH", Modifier.fillMaxWidth(), onSave); TextButton(onClick = onBack) { Text("BACK", color = Gold) }
     }
 }
