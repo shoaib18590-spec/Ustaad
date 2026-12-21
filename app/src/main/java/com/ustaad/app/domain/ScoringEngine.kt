@@ -41,6 +41,7 @@ object ScoringEngine {
         require(!state.frameComplete && !state.matchComplete)
         require(!state.respottedBlack || value == 7) { "Only the respotted black can be played now." }
         val valid = when {
+            state.respottedBlack -> value == 7
             state.redNext -> value == 1
             state.redsRemaining > 0 -> value in 2..7
             !state.clearanceStarted -> value in 2..7
