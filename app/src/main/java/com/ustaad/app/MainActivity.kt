@@ -47,7 +47,7 @@ private data class SavedResult(val id: String, val winner: String, val score: St
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val database = Room.databaseBuilder(applicationContext, UstaadDatabase::class.java, "ustaad-v2.db").addMigrations(UstaadDatabase.MIGRATION_1_2, UstaadDatabase.MIGRATION_2_3).build()
+        val database = Room.databaseBuilder(applicationContext, UstaadDatabase::class.java, "ustaad-v2.db").addMigrations(UstaadDatabase.MIGRATION_1_2, UstaadDatabase.MIGRATION_2_3, UstaadDatabase.MIGRATION_3_4).build()
         setContent { UstaadTheme { UstaadApp(database) } }
     }
 }
@@ -84,10 +84,16 @@ private fun UstaadApp(database: UstaadDatabase) {
     }
 
     fun commit(next: ScoringState) {
+        val previousState = state
         undoStack = undoStack + state
         state = next
         if (next.frameComplete) screen = Screen.FRAME_COMPLETE
         scope.launch {
+            if (!previousState.frameComplete && next.frameComplete) {
+                database.ustaadDao().saveFrame(
+                    FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.shoaibHighestBreak, next.naeemHighestBreak))
+                )
+            }
             database.ustaadDao().saveMatch(
                 MatchEntity(matchId, matchStartedAt, null, next.shoaibFrames, next.naeemFrames, null, "ACTIVE", maxOf(next.shoaibHighestBreak, next.naeemHighestBreak), ScoringSnapshotCodec.encode(next), next.shoaibHighestBreak, next.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))
             )
