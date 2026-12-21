@@ -72,6 +72,8 @@ fun UstaadApp(store: LocalMatchStore) {
     var showEndFrame by remember { mutableStateOf(false) }
     var showNewMatch by remember { mutableStateOf(false) }
     var showEndMatch by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
     var pendingFoul by remember { mutableIntStateOf(4) }
@@ -148,6 +150,8 @@ fun UstaadApp(store: LocalMatchStore) {
                         onNewMatch = { showNewMatch = true },
                         onResume = { selectedTab = AppTab.SCOREBOARD },
                         onEndMatch = { showEndMatch = true },
+                        onMenu = { showMenu = true },
+                        onSettings = { showSettings = true },
                         onAdd = { n -> update(MatchEngine.addVisitPoints(session, n)); pointsText = "" },
                         onFoul = { n ->
                             if (session.state.respottedBlack) update(MatchEngine.foulOnRespottedBlack(session))
@@ -217,6 +221,40 @@ fun UstaadApp(store: LocalMatchStore) {
                 }
             }
         }
+    }
+
+    if (showMenu) {
+        AlertDialog(onDismissRequest = { showMenu = false },
+            title = { Text("USTAAD MENU") },
+            text = { Text("Choose where you want to go.") },
+            confirmButton = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(AppTab.SCOREBOARD, AppTab.RIVALRY, AppTab.HISTORY, AppTab.RECORDS).forEach { tab ->
+                        val art = when (tab) {
+                            AppTab.SCOREBOARD -> R.drawable.home
+                            AppTab.RIVALRY -> R.drawable.statistics
+                            AppTab.HISTORY -> R.drawable.match_history
+                            AppTab.RECORDS -> R.drawable.records
+                        }
+                        ImageActionButton(art, "Open ${tab.label}", { selectedTab = tab; showMenu = false },
+                            Modifier.fillMaxWidth().height(44.dp))
+                    }
+                }
+            },
+            dismissButton = {
+                ImageActionButton(R.drawable.back, "Close menu", { showMenu = false }, Modifier.size(100.dp, 44.dp))
+            })
+    }
+    if (showSettings) {
+        AlertDialog(onDismissRequest = { showSettings = false },
+            title = { Text("USTAAD SETTINGS") },
+            text = { Text("Your matches and completed frames are saved locally on this device. The player profiles are fixed to Shoaib and Naeem.") },
+            confirmButton = {
+                ImageActionButton(R.drawable.confirm, "Close settings", { showSettings = false }, Modifier.size(110.dp, 46.dp))
+            },
+            dismissButton = {
+                ImageActionButton(R.drawable.back, "Back from settings", { showSettings = false }, Modifier.size(100.dp, 44.dp))
+            })
     }
 
     if (showNewMatch) {
@@ -321,7 +359,8 @@ private fun ScoreboardScreen(
     session: MatchSession, pointsText: String, onPointsChange: (String) -> Unit,
     onAdd: (Int) -> Unit, onFoul: (Int) -> Unit, onPotBlack: () -> Unit,
     onSwitch: () -> Unit, onUndo: () -> Unit, onEnd: () -> Unit, onNewFrame: () -> Unit,
-    onNewMatch: () -> Unit, onResume: () -> Unit, onEndMatch: () -> Unit
+    onNewMatch: () -> Unit, onResume: () -> Unit, onEndMatch: () -> Unit,
+    onMenu: () -> Unit, onSettings: () -> Unit
 ) {
     val state = session.state
     val leftId = state.frameBreaker
@@ -331,10 +370,12 @@ private fun ScoreboardScreen(
     val leftAvatar = avatarResource(leftId, AvatarResolver.resolve(state, leftId))
     val rightAvatar = avatarResource(rightId, AvatarResolver.resolve(state, rightId))
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            ImageActionButton(R.drawable.menu, "Open app menu", onMenu, Modifier.weight(.75f).height(44.dp))
+            ImageActionButton(R.drawable.settings, "Open app settings", onSettings, Modifier.weight(.75f).height(44.dp))
             ImageActionButton(R.drawable.new_match, "Start new match", onNewMatch,
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
-            ImageActionButton(R.drawable.resume_match, "Resume saved match", onResume,
+            ImageActionButton(R.drawable.resume, "Resume saved match", onResume,
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
             ImageActionButton(R.drawable.end_match, "Finish match session", onEndMatch,
                 Modifier.weight(1f).height(48.dp), enabled = !state.matchFinished)
@@ -395,9 +436,15 @@ private fun ScoreboardScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ImageActionButton(R.drawable.next_player, "Switch player", onSwitch, Modifier.weight(1f).height(54.dp),
+                enabled = !state.frameFinished && !state.respottedBlack)
             ImageActionButton(R.drawable.pass, "Pass play to opponent", onSwitch, Modifier.weight(1f).height(54.dp),
                 enabled = !state.frameFinished && !state.respottedBlack)
-            ImageActionButton(R.drawable.retake, "Retake last scoring action", onUndo, Modifier.weight(1f).height(54.dp),
+            ImageActionButton(R.drawable.miss, "Miss, end visit without scoring", onSwitch, Modifier.weight(1f).height(54.dp),
+                enabled = !state.frameFinished && !state.respottedBlack)
+            ImageActionButton(R.drawable.undo, "Undo last action", onUndo, Modifier.weight(1f).height(54.dp),
+                enabled = session.undo.isNotEmpty())
+            ImageActionButton(R.drawable.retake, "Retake last action", onUndo, Modifier.weight(1f).height(54.dp),
                 enabled = session.undo.isNotEmpty())
         }
         if (state.frameFinished && !state.matchFinished) ImageActionButton(R.drawable.next_frame, "Start next frame", onNewFrame, Modifier.fillMaxWidth().height(58.dp))
