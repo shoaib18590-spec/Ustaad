@@ -188,7 +188,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             color = Ivory
         ) },
         confirmButton = { TextButton(onClick = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }) { Text("NEXT FRAME", color = Gold) } },
-        dismissButton = { TextButton(onClick = { screen = Screen.SUMMARY }) { Text("FINISH SESSION", color = Gold) } }
+        dismissButton = { TextButton(onClick = { state = ScoringEngine.endMatch(state); screen = Screen.SUMMARY }) { Text("FINISH SESSION", color = Gold) } }
     )
     if (dialog == "MATCH_STATS_QUICK") AlertDialog(
         onDismissRequest = { dialog = null }, containerColor = DeepGreen,
