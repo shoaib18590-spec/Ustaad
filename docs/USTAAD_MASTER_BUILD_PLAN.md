@@ -85,11 +85,13 @@ Match Details derives and displays total points and foul counts for each player,
 - Exit gate: database-backed history and statistics tests pass.
 
 ### Phase 6 - Artwork and player identity
+Current repository contains vector placeholder portraits and Compose-rendered ball controls, but no owner-supplied portrait or ball PNG files. The optional resource hooks are in place; final PNG integration remains pending the actual approved image files.
 - Integrate approved buttons and other supplied artwork.
 - Integrate Shoaib and Naeem avatars as transparent PNGs, keeping consistent sizing and crop.
 - Exit gate: assets render correctly on supported Android screen sizes.
 
 ### Phase 7 - Integration, QA and release
+No consolidated CI run has been started for this implementation batch. It remains paused until the remaining implementation and asset integration are ready.
 - Run unit tests, lint, debug and release builds.
 - Test on a physical Android device.
 - Verify accessibility, touch targets, rotation/window behaviour where supported, persistence, backup/migration and all navigation.
