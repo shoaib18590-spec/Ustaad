@@ -360,6 +360,7 @@ private fun Scoreboard(s: ScoringState, onPot: (Int)->Unit, onHandover: ()->Unit
                 Column(horizontalAlignment = Alignment.End) { Text("AT THE TABLE", color = Muted, fontSize = 10.sp); Text(s.activePlayer.uppercase(), color = Color(0xFF8DE0A7), fontWeight = FontWeight.Bold) }
             }
         }
+        if (s.respottedBlack) Text("RESPOTTED BLACK  •  BLACK ONLY", color = Champagne, fontWeight = FontWeight.Black, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Text("POT A BALL", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { BallButton(1, Color(0xFFC91E2B), Modifier.weight(1f), onPot); BallButton(2, Color(0xFFF1D32E), Modifier.weight(1f), onPot); BallButton(3, Color(0xFF239A51), Modifier.weight(1f), onPot); BallButton(4, Color(0xFF87502B), Modifier.weight(1f), onPot) }
