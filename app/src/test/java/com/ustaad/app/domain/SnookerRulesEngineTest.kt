@@ -131,6 +131,31 @@ class SnookerRulesEngineTest {
         assertEquals(7, resolved.state.score(PlayerId.TWO))
     }
 
+    @Test fun foulOnNominatedColourUsesItsValueAndPreservesTheBallOn() {
+        val initial = SnookerRulesSession(
+            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.BLUE)
+        )
+        val after = SnookerRulesEngine.foul(
+            initial, FoulType.WRONG_BALL_FIRST,
+            ballConcerned = SnookerBall.RED, opponentSnookered = true, timestampMillis = 6
+        )
+        assertEquals(5, after.state.score(PlayerId.TWO))
+        assertEquals(SnookerBall.BLUE, after.state.declaredColourOn)
+        assertTrue(after.state.freeBallAvailable)
+    }
+
+    @Test fun freeBallAndTwoActualRedsScoreOnlyTheActualRedsWhenFreeBallStaysUp() {
+        var game = SnookerRulesSession(
+            state = SnookerRulesState(freeBallAvailable = true)
+        )
+        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.BLACK)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 7, redCount = 2)
+        assertEquals(2, game.state.score(PlayerId.ONE))
+        assertEquals(13, game.state.redsRemaining)
+        assertEquals(2, game.events.last().redCount)
+        assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
+    }
+
     @Test fun freeBallOnColourTurnScoresBallOnValueAndLeavesActualColourOnTable() {
         var game = SnookerRulesSession(
             state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK)
