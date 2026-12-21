@@ -32,6 +32,10 @@ class UstaadLaunchTest {
         }
         composeRule.activityRule.scenario.recreate()
         composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onNodeWithContentDescription("Resume unfinished match").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Resume unfinished match").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onNodeWithText("AT THE TABLE: SHOAIB").fetchSemanticsNodes().isNotEmpty() &&
                 composeRule.onAllNodesWithText("1").fetchSemanticsNodes().size >= 2
         }
