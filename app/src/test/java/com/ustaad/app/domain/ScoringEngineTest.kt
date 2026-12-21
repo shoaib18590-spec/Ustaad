@@ -159,4 +159,16 @@ class ScoringEngineTest {
         catch (_: IllegalArgumentException) { }
     }
 
+    @Test fun finalBlackAwardsFrameToPlayerWithHigherFinalScore() {
+        val result = ScoringEngine.pot(
+            ScoringState(shoaibScore = 20, naeemScore = 28, redsRemaining = 0,
+                redNext = false, clearanceStarted = true, nextClearanceValue = 7),
+            7
+        )
+        assertTrue(result.frameComplete)
+        assertEquals(0, result.shoaibFrames)
+        assertEquals(1, result.naeemFrames)
+        assertEquals("Naeem", result.events.last { it.kind == "FRAME_WIN" }.player)
+    }
+
 }
