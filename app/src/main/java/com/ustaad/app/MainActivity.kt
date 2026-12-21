@@ -411,18 +411,18 @@ private fun ScoreboardScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
             ImageActionButton(R.drawable.confirm, "Confirm visit and pass turn", { onAdd(pointsText.toIntOrNull() ?: 0) },
                 Modifier.fillMaxWidth().height(56.dp),
-                enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0)
+                enabled = !state.frameFinished && !state.matchFinished && (pointsText.toIntOrNull() ?: 0) > 0)
             Text("ADD BALLS TO VISIT", color = Gold, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(R.drawable.red_ball to 1, R.drawable.yellow_ball to 2, R.drawable.green_ball to 3, R.drawable.brown_ball to 4).forEach { (image, value) ->
                     ImageActionButton(image, "Add $value point ball", { onPointsChange(((pointsText.toIntOrNull() ?: 0) + value).toString()) },
-                        Modifier.weight(1f).height(48.dp), enabled = !state.frameFinished)
+                        Modifier.weight(1f).height(48.dp), enabled = !state.frameFinished && !state.matchFinished)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(R.drawable.blue_ball to 5, R.drawable.pink_ball to 6, R.drawable.black_ball to 7).forEach { (image, value) ->
                     ImageActionButton(image, "Add $value point ball", { onPointsChange(((pointsText.toIntOrNull() ?: 0) + value).toString()) },
-                        Modifier.weight(1f).height(48.dp), enabled = !state.frameFinished)
+                        Modifier.weight(1f).height(48.dp), enabled = !state.frameFinished && !state.matchFinished)
                 }
                 ImageActionButton(R.drawable.white_ball, "Cue ball, no points", {}, Modifier.weight(1f).height(48.dp), enabled = false)
             }
@@ -431,24 +431,24 @@ private fun ScoreboardScreen(
                 (4..7).forEach { n ->
                     ImageActionButton(when (n) { 4 -> R.drawable.foul_4; 5 -> R.drawable.foul_5; 6 -> R.drawable.foul_6; else -> R.drawable.foul_7 },
                         "Foul $n points", { onFoul(n) }, Modifier.weight(1f).height(54.dp),
-                        enabled = !state.frameFinished)
+                        enabled = !state.frameFinished && !state.matchFinished)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ImageActionButton(R.drawable.next_player, "Switch player", onSwitch, Modifier.weight(1f).height(54.dp),
-                enabled = !state.frameFinished && !state.respottedBlack)
+                enabled = !state.frameFinished && !state.matchFinished && !state.respottedBlack)
             ImageActionButton(R.drawable.pass, "Pass play to opponent", onSwitch, Modifier.weight(1f).height(54.dp),
                 enabled = !state.frameFinished && !state.respottedBlack)
             ImageActionButton(R.drawable.miss, "Miss, end visit without scoring", onSwitch, Modifier.weight(1f).height(54.dp),
                 enabled = !state.frameFinished && !state.respottedBlack)
             ImageActionButton(R.drawable.undo, "Undo last action", onUndo, Modifier.weight(1f).height(54.dp),
-                enabled = session.undo.isNotEmpty())
+                enabled = session.undo.isNotEmpty() && !state.matchFinished)
             ImageActionButton(R.drawable.retake, "Retake last action", onUndo, Modifier.weight(1f).height(54.dp),
                 enabled = session.undo.isNotEmpty())
         }
         if (state.frameFinished && !state.matchFinished) ImageActionButton(R.drawable.next_frame, "Start next frame", onNewFrame, Modifier.fillMaxWidth().height(58.dp))
-        else if (!state.respottedBlack) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
+        else if (!state.respottedBlack && !state.matchFinished) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
     }
 }
 
