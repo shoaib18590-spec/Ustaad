@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -339,10 +341,12 @@ private fun Scoreboard(s: ScoringState, onPot: (Int)->Unit, onHandover: ()->Unit
 @Composable
 private fun BallButton(value: Int, colour: Color, modifier: Modifier, onPot: (Int)->Unit) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val settings = remember { context.getSharedPreferences("ustaad_settings", android.content.Context.MODE_PRIVATE) }
     val ballName = when (value) { 1 -> "ball_red"; 2 -> "ball_yellow"; 3 -> "ball_green"; 4 -> "ball_brown"; 5 -> "ball_blue"; 6 -> "ball_pink"; else -> "ball_black" }
     val imageId = remember(value) { context.resources.getIdentifier(ballName, "drawable", context.packageName) }
     Column(modifier.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(7.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable { onPot(value) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(7.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable { if (settings.getBoolean("vibration_enabled", true)) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onPot(value) }, contentAlignment = Alignment.Center) {
             if (imageId != 0) {
                 Image(painterResource(imageId), contentDescription = "Pot ${value}", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             } else {
@@ -360,9 +364,11 @@ private fun BallButton(value: Int, colour: Color, modifier: Modifier, onPot: (In
 @Composable
 private fun CueBallButton(modifier: Modifier, onClick: ()->Unit) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val settings = remember { context.getSharedPreferences("ustaad_settings", android.content.Context.MODE_PRIVATE) }
     val imageId = remember { context.resources.getIdentifier("ball_white", "drawable", context.packageName) }
     Column(modifier.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(8.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(8.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable { if (settings.getBoolean("vibration_enabled", true)) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }, contentAlignment = Alignment.Center) {
             if (imageId != 0) Image(painterResource(imageId), contentDescription = "End visit", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             else {
                 Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White, Color(0xFFF2EEDC), Color(0xFFB7B7AD)), CircleShape), CircleShape))
