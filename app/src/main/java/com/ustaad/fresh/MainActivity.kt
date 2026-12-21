@@ -107,6 +107,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   }
  }
 }
+}
 
 @Composable private fun HomeContent(current:SavedMatch?,vm:MatchViewModel){
  Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(13.dp)){
