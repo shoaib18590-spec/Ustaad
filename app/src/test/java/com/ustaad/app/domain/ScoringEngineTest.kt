@@ -133,4 +133,18 @@ class ScoringEngineTest {
         assertEquals("Naeem", foul.activePlayer)
     }
 
+    @Test fun respottedBlackStateSurvivesSnapshotRoundTrip() {
+        val tied = ScoringEngine.pot(
+            ScoringState(shoaibScore = 20, naeemScore = 27, redsRemaining = 0,
+                redNext = false, clearanceStarted = true, nextClearanceValue = 7),
+            7
+        )
+        assertTrue(tied.respottedBlack)
+        val restored = com.ustaad.app.data.ScoringSnapshotCodec.decode(
+            com.ustaad.app.data.ScoringSnapshotCodec.encode(tied)
+        )
+        assertEquals(tied, restored)
+        assertEquals(true, ScoringEngine.pot(restored, 7).frameComplete)
+    }
+
 }
