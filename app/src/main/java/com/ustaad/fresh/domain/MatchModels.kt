@@ -24,6 +24,8 @@ data class MatchState(val snapshot:EngineSnapshot=EngineSnapshot(),val frames:Li
  val currentBreak get()=snapshot.currentBreak
  val frameNumber get()=snapshot.frameNumber
  val isComplete get()=snapshot.matchComplete
+ /** True when the latest effective scoring event is a foul with no effective decision. */
+ val hasPendingFoul get()=events.asReversed().firstOrNull { event -> event.type != MatchEventType.UNDO && undoneEvents.none { it.sequence == event.sequence } }?.type == MatchEventType.FOUL
 }
 sealed interface EngineResult { data class Success(val state:MatchState):EngineResult; data class Rejected(val reason:String):EngineResult }
 
@@ -33,6 +35,7 @@ object SnookerEngine {
  fun pot(state:MatchState,ball:Ball):EngineResult {
   val s=state.snapshot
   if(s.frameComplete||s.matchComplete)return no("Frame is complete.")
+  if(state.hasPendingFoul)return no("Resolve the foul decision before continuing.")
   val legal=when(s.phase){VisitPhase.RED->ball==Ball.RED;VisitPhase.COLOUR->ball!=Ball.RED;VisitPhase.CLEARANCE->clearance.getOrNull(s.clearanceIndex)==ball}
   if(!legal)return no("That ball is not on.")
   var n=s.copy(shoaibPoints=s.shoaibPoints+if(s.activePlayer==Player.SHOAIB)ball.points else 0,
@@ -48,12 +51,14 @@ object SnookerEngine {
  fun handOver(state:MatchState,type:MatchEventType=MatchEventType.PLAYER_CHANGE):EngineResult {
   val s=state.snapshot
   if(s.frameComplete||s.matchComplete)return no("Frame is complete.")
+  if(state.hasPendingFoul)return no("Resolve the foul decision before changing the visit.")
   if(type !in setOf(MatchEventType.PLAYER_CHANGE,MatchEventType.PASS,MatchEventType.MISS))return no("Invalid visit change.")
   return ok(state,s.copy(activePlayer=s.activePlayer.opponent(),currentBreak=0),type,s)
  }
  fun foul(state:MatchState,penalty:Int):EngineResult {
   val s=state.snapshot
   if(s.frameComplete||s.matchComplete)return no("Frame is complete.")
+  if(state.hasPendingFoul)return no("Resolve the existing foul decision first.")
   if(penalty !in 4..7)return no("Penalty must be between 4 and 7.")
   val recipient=s.activePlayer.opponent()
   val n=s.copy(shoaibPoints=s.shoaibPoints+if(recipient==Player.SHOAIB)penalty else 0,
@@ -64,8 +69,8 @@ object SnookerEngine {
   return EngineResult.Success(state.copy(snapshot=n,events=state.events+e))
  }
  fun resolveFoul(state:MatchState,decision:FoulDecision):EngineResult {
-  val foul=state.events.lastOrNull()?:return no("No foul is awaiting a decision.")
-  if(foul.type!=MatchEventType.FOUL)return no("No foul is awaiting a decision.")
+  if(!state.hasPendingFoul)return no("No foul is awaiting a decision.")
+  val foul=state.events.asReversed().firstOrNull { event -> event.type != MatchEventType.UNDO && state.undoneEvents.none { it.sequence == event.sequence } } ?: return no("No foul is awaiting a decision.")
   val s=state.snapshot
   return ok(state,s.copy(activePlayer=if(decision==FoulDecision.RETAKE)foul.actor else foul.actor.opponent(),currentBreak=0),
    MatchEventType.FOUL_DECISION,s,decision=decision)
@@ -89,6 +94,7 @@ object SnookerEngine {
  }
  fun finishMatch(state:MatchState):EngineResult {
   if(state.isComplete)return no("Match is already finished.")
+  if(state.hasPendingFoul)return no("Resolve the foul decision before ending the match.")
   if(state.snapshot.frameComplete&&state.frames.none{it.number==state.frameNumber})return no("Save the completed frame first.")
   val s=state.snapshot
   val frames=if(state.frames.any{it.number==s.frameNumber}) state.frames else state.frames+FrameRecord(
