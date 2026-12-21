@@ -274,6 +274,11 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
   SectionHeading("STATISTICS & WINNERS",R.drawable.match_statistics){vm.home()}
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   SmallAction("LOAD 2026 DEMO DATA",Modifier.weight(1f)){vm.loadDemoData()}
+   SmallAction("CLEAR DEMO DATA",Modifier.weight(1f)){vm.clearDemoData()}
+  }
+  Text("Sample records are labelled internally as demo data and can be cleared without deleting real matches.",color=Muted,fontSize=10.sp)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
    listOf("WEEKLY" to R.drawable.weekly,"MONTHLY" to R.drawable.monthly,"YEARLY" to R.drawable.yearly).forEach{(label,image)->
     Box(Modifier.weight(1f).height(66.dp).border(if(period==label)2.dp else 1.dp,if(period==label)Gold else Gold.copy(alpha=.45f),RoundedCornerShape(10.dp)).clickable{period=label}.padding(3.dp),contentAlignment=Alignment.Center){
      Image(painterResource(image),contentDescription="$label statistics",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)

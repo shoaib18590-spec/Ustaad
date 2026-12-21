@@ -32,6 +32,8 @@ class MatchViewModel(app:Application):AndroidViewModel(app){
  fun nextFrame(){reduce{SnookerEngine.nextFrame(it)}}
  fun finishMatch(){reduce{SnookerEngine.finishMatch(it)}}
  fun saveFrame(){reduce{SnookerEngine.completeFrame(it)}}
+ fun loadDemoData(){viewModelScope.launch{val count=repo.loadDemoYear();mutable.update{it.copy(message=if(count>0)"Loaded $count sample matches across 2026." else "2026 demo data is already loaded. Clear it before loading again.")}}}
+ fun clearDemoData(){viewModelScope.launch{repo.clearDemoYear();mutable.update{it.copy(message="2026 demo matches cleared. Your real matches were kept.")}}}
  fun dismissMessage(){mutable.update{it.copy(message=null)}}
  private fun reduce(action:(MatchState)->EngineResult){viewModelScope.launch{mutex.withLock{
   val m=mutable.value.current?:return@withLock

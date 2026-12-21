@@ -10,6 +10,8 @@ data class MatchEntity(@PrimaryKey val id:String,val createdAt:Long,val updatedA
  @Query("SELECT * FROM matches WHERE id=:id LIMIT 1") suspend fun get(id:String):MatchEntity?
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(entity:MatchEntity)
  @Delete suspend fun delete(entity:MatchEntity)
+ @Query("DELETE FROM matches WHERE id LIKE 'DEMO-2026-%'") suspend fun deleteDemoMatches()
+ @Query("SELECT COUNT(*) FROM matches WHERE id LIKE 'DEMO-2026-%'") suspend fun countDemoMatches():Int
 }
 @Database(entities=[MatchEntity::class],version=1,exportSchema=false)
 abstract class UstaadDatabase:RoomDatabase(){
