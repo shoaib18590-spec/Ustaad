@@ -163,7 +163,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    ScorePanel("SHOAIB",s.shoaibPoints,s.activePlayer==Player.SHOAIB,R.drawable.shoaib_avatar,Modifier.weight(1f))
    ScorePanel("NAEEM",s.naeemPoints,s.activePlayer==Player.NAEEM,R.drawable.naeem_avatar,Modifier.weight(1f))
   }
-  Row(Modifier.fillMaxWidth().background(Baize,RoundedCornerShape(10.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){
+  Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(10.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){
    Column{Text("CURRENT BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text(s.currentBreak.toString(),color=Gold,fontSize=25.sp,fontWeight=FontWeight.Black)}
    Column(horizontalAlignment=Alignment.End){Text("HIGHEST BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text("S ${s.shoaibHighestBreak}   N ${s.naeemHighestBreak}",color=Cream,fontWeight=FontWeight.Bold)}
   }
@@ -397,7 +397,7 @@ private fun statsBuckets(period:String):List<PeriodBucket>{
  val maxWins=values.maxOfOrNull{maxOf(it.shoaib,it.naeem)}?.coerceAtLeast(1)?:1
  Text(when(period){"MONTHLY"->"WEEKLY MATCH WINS";"YEARLY"->"MONTHLY MATCH WINS";else->"DAILY MATCH WINS"},color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
  Text(when(period){"MONTHLY"->"Select a week in this month";"YEARLY"->"Select a month in this year";else->"Select a day this week"},color=Muted,fontSize=10.sp)
- Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Baize,RoundedCornerShape(10.dp)).padding(horizontal=8.dp,vertical=12.dp),
+ Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).feltPanel(RoundedCornerShape(10.dp)).padding(horizontal=8.dp,vertical=12.dp),
   horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.Bottom){
   values.forEachIndexed{index,item->
    val active=index==safeIndex
