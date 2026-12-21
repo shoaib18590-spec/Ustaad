@@ -155,11 +155,9 @@ object SnookerRulesEngine {
 
         val nextBallOn = when (s.ballOn) {
             BallOn.RED -> BallOn.ANY_COLOUR
-            BallOn.ANY_COLOUR -> when {
-                freeBallWasPotted && !actualBallOnPotted -> BallOn.ANY_COLOUR
-                actualBallOnPotted -> if (reds > 0) BallOn.RED else BallOn.YELLOW
-                else -> BallOn.RED
-            }
+            BallOn.ANY_COLOUR -> if (freeBall != null || actualBallOnPotted) {
+                if (reds > 0) BallOn.RED else BallOn.YELLOW
+            } else BallOn.RED
             else -> {
                 val current = SnookerBall.valueOf(s.ballOn.name)
                 if (freeBallWasPotted && !actualBallOnPotted) s.ballOn
@@ -262,7 +260,6 @@ object SnookerRulesEngine {
             scores = scores,
             activePlayer = if (blackPottedOnFoul) opponent else if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
-            declaredColourOn = null,
             freeBallAvailable = opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul,
             freeBallNomination = null,
             respottedBlack = tiedAfterBlackFoul,
@@ -293,8 +290,7 @@ object SnookerRulesEngine {
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable &&
-            (s.declaredColourOn == null || ball == s.declaredColourOn)
+        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable && ball == s.declaredColourOn
         else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
@@ -321,7 +317,7 @@ object SnookerRulesEngine {
         val actualBalls = potted.filter { it != nominated && isActualBallOn(state, it) }
         return when (state.ballOn) {
             BallOn.RED -> 1 + actualBalls.count { it == SnookerBall.RED }
-            BallOn.ANY_COLOUR -> (if (state.redsRemaining > 0) 1 else 0) + (actualBalls.maxOfOrNull { it.points } ?: 0)
+            BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
             else -> state.ballOn.points ?: 0
         }
     }
