@@ -95,7 +95,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         scope.launch {
             if (!previousState.frameComplete && next.frameComplete) {
                 database.ustaadDao().saveFrame(
-                    FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.shoaibHighestBreak, next.naeemHighestBreak))
+                    FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.frameShoaibHighestBreak, next.frameNaeemHighestBreak))
                 )
             }
             database.ustaadDao().saveMatch(
