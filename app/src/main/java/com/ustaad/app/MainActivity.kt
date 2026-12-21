@@ -429,10 +429,13 @@ private fun Analytics(s: ScoringState, history: List<SavedResult>, onBack: ()->U
                 SegmentedButton(selected = selected == name, onClick = { selected = name }, shape = SegmentedButtonDefaults.itemShape(index, 2)) { Text(name) }
             }
         }
-        StatCard("FRAMES WON", (if (isShoaib) s.shoaibFrames else s.naeemFrames).toString(), Modifier.fillMaxWidth())
-        StatCard("HIGHEST BREAK", (if (isShoaib) s.shoaibHighestBreak else s.naeemHighestBreak).toString(), Modifier.fillMaxWidth())
-        StatCard("CURRENT FRAME SCORE", (if (isShoaib) s.shoaibScore else s.naeemScore).toString(), Modifier.fillMaxWidth())
-        Text("Statistics update as completed match data is recorded.", color = Muted, fontSize = 11.sp)
+        val framesWon = history.sumOf { if (isShoaib) it.shoaibFrames else it.naeemFrames }
+        val highest = history.maxOfOrNull { if (isShoaib) it.shoaibHighestBreak else it.naeemHighestBreak } ?: if (isShoaib) s.shoaibHighestBreak else s.naeemHighestBreak
+        val matchesWon = history.count { it.winner == selected }
+        StatCard("MATCHES WON", matchesWon.toString(), Modifier.fillMaxWidth())
+        StatCard("FRAMES WON", framesWon.toString(), Modifier.fillMaxWidth())
+        StatCard("HIGHEST BREAK", highest.toString(), Modifier.fillMaxWidth())
+        Text("Based on completed saved matches.", color = Muted, fontSize = 11.sp)
     }
 }
 @Composable
