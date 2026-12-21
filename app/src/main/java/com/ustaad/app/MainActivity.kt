@@ -176,7 +176,7 @@ fun UstaadApp(store: LocalMatchStore) {
             Column(
             Modifier.fillMaxSize()
                 .drawBehind {
-                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
+                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x550B3B2B), Color(0x6606291E), Color(0x88031C15))))
                     // Fine woven baize grain: staggered horizontal and cross-grain fibres.
                     val fibreLight = Color(0xFF8BB39A)
                     val fibreDark = Color(0xFF00170F)
@@ -317,7 +317,14 @@ fun UstaadApp(store: LocalMatchStore) {
             ) {
                 AppTab.values().filter { it != AppTab.RECORDS }.forEach { tab ->
                     val active = selectedTab == tab
-                    val glow = when(tab) { AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
+                    val glow = when(tab) {
+                        AppTab.DASHBOARD -> Gold
+                        AppTab.SCOREBOARD -> Color(0xFF38F477)
+                        AppTab.RIVALRY -> Color(0xFF43D8FF)
+                        AppTab.HISTORY -> Gold
+                        AppTab.RECORDS -> Color(0xFFD6A5FF)
+                        AppTab.SETTINGS -> Color(0xFFC7C7C7)
+                    }
                     Surface(
                         onClick = { selectedTab = tab },
                         modifier = Modifier.weight(1f)
