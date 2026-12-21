@@ -38,4 +38,32 @@ class SnookerEngineTest {
   assertTrue(SnookerEngine.pot(s,Ball.RED) is EngineResult.Success)
  }
 
+ @Test fun finalBlackSavesFrameAndNextFrameStartsClean(){
+  var s=MatchState(EngineSnapshot(redsRemaining=0,phase=VisitPhase.CLEARANCE))
+  listOf(Ball.YELLOW,Ball.GREEN,Ball.BROWN,Ball.BLUE,Ball.PINK,Ball.BLACK).forEach{ball->s=ok(SnookerEngine.pot(s,ball))}
+  assertTrue(s.snapshot.frameComplete)
+  s=ok(SnookerEngine.completeFrame(s))
+  assertEquals(1,s.frames.size)
+  assertEquals(1,s.snapshot.shoaibFrames)
+  s=ok(SnookerEngine.nextFrame(s))
+  assertEquals(2,s.snapshot.frameNumber)
+  assertEquals(15,s.snapshot.redsRemaining)
+  assertEquals(VisitPhase.RED,s.snapshot.phase)
+  assertEquals(0,s.snapshot.shoaibPoints)
+ }
+ @Test fun finishingOpenEndedMatchStoresUnfinishedCurrentFrame(){
+  var s=ok(SnookerEngine.pot(MatchState(),Ball.RED))
+  s=ok(SnookerEngine.finishMatch(s))
+  assertTrue(s.isComplete)
+  assertEquals(1,s.frames.size)
+  assertFalse(s.frames.single().completed)
+  assertEquals(1,s.frames.single().shoaibPoints)
+ }
+ @Test fun eventLogRecordsEachScoringAction(){
+  var s=ok(SnookerEngine.pot(MatchState(),Ball.RED))
+  s=ok(SnookerEngine.handOver(s,MatchEventType.PASS))
+  s=ok(SnookerEngine.foul(s,4))
+  assertEquals(listOf(MatchEventType.BALL_POTTED,MatchEventType.PASS,MatchEventType.FOUL),s.events.map{it.type})
+ }
+
 }
