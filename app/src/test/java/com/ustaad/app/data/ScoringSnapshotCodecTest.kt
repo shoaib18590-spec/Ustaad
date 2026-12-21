@@ -27,7 +27,7 @@ class ScoringSnapshotCodecTest {
     @Test(expected = org.json.JSONException::class)
     fun eventWithMissingRequiredFieldsIsRejected() {
         val state = ScoringSnapshotCodec.encode(ScoringState())
-        val incompleteEvent = state.replace("\\"events\\":[]", "\\"events\\":[{\\"player\\":\\"Shoaib\\"}]")
+        val incompleteEvent = state.replace("\"events\":[]", "\"events\":[{\"player\":\"Shoaib\"}]")
         ScoringSnapshotCodec.decode(incompleteEvent)
     }
 
