@@ -47,7 +47,7 @@ private enum class Destination(val label: String, val glyph: String) {
     SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
 private enum class Screen { SPLASH, DASHBOARD, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, ACTIONS }
-private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0)
+private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0, val shoaibPoints: Int = 0, val naeemPoints: Int = 0, val shoaibFouls: Int = 0, val naeemFouls: Int = 0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,7 +98,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         } else screen = Screen.DASHBOARD
         history = database.ustaadDao().completedMatches().map { match ->
             val events = database.ustaadDao().eventsForMatch(match.id).map { ScoringEvent(it.player, it.type, it.value, it.frameNumber, it.timestamp, it.frameId) }
-            SavedResult(match.id, match.winner ?: "Unknown", "${match.shoaibFrames} – ${match.naeemFrames}", java.time.Instant.ofEpochMilli(match.completedAt ?: match.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), match.highestBreak, match.shoaibFrames, match.naeemFrames, match.shoaibHighestBreak, match.naeemHighestBreak, averageBreak(events, "Shoaib"), averageBreak(events, "Naeem"))
+            SavedResult(match.id, match.winner ?: "Unknown", "${match.shoaibFrames} – ${match.naeemFrames}", java.time.Instant.ofEpochMilli(match.completedAt ?: match.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), match.highestBreak, match.shoaibFrames, match.naeemFrames, match.shoaibHighestBreak, match.naeemHighestBreak, averageBreak(events, "Shoaib"), averageBreak(events, "Naeem"), events.sumOf { e -> if ((e.kind == "POT" && e.player == "Shoaib") || (e.kind == "FOUL" && e.player == "Naeem")) e.value else 0 }, events.sumOf { e -> if ((e.kind == "POT" && e.player == "Naeem") || (e.kind == "FOUL" && e.player == "Shoaib")) e.value else 0 }, events.count { e -> e.kind == "FOUL" && e.player == "Shoaib" }, events.count { e -> e.kind == "FOUL" && e.player == "Naeem" })
         }
     }
 
