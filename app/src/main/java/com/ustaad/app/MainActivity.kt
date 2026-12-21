@@ -117,7 +117,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
-                    Screen.DASHBOARD -> Dashboard(history, onStart = { screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.DASHBOARD -> Dashboard(history, onStart = { screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
                     Screen.SETUP -> Setup(onStart = { state = ScoringState(); undoStack = emptyList(); matchId = UUID.randomUUID().toString(); matchStartedAt = System.currentTimeMillis(); scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(state))) }; screen = Screen.SCOREBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
@@ -137,7 +137,17 @@ private fun UstaadApp(database: UstaadDatabase) {
             }
         }
     }
-    if (dialog == "UNDO_CONFIRM") AlertDialog(
+    if (dialog == "MATCH_STATS_QUICK") AlertDialog(
+        onDismissRequest = { dialog = null }, containerColor = DeepGreen,
+        title = { Text("MATCH STATISTICS", color = Champagne) },
+        text = { Text("Frames won: Shoaib ${state.shoaibFrames} • Naeem ${state.naeemFrames}\nHighest break: Shoaib ${state.shoaibHighestBreak} • Naeem ${state.naeemHighestBreak}", color = Ivory) },
+        confirmButton = { TextButton(onClick = { dialog = null }) { Text("CLOSE", color = Gold) } }
+    ) else if (dialog == "BREAK_DETAILS_QUICK") AlertDialog(
+        onDismissRequest = { dialog = null }, containerColor = DeepGreen,
+        title = { Text("BREAK DETAILS", color = Champagne) },
+        text = { Text("Current break: ${state.currentBreak}\nScoring events recorded: ${state.events.count { it.kind == "POT" }}", color = Ivory) },
+        confirmButton = { TextButton(onClick = { dialog = null }) { Text("CLOSE", color = Gold) } }
+    ) else if (dialog == "UNDO_CONFIRM") AlertDialog(
         onDismissRequest = { dialog = null }, containerColor = DeepGreen,
         title = { Text("UNDO LAST ACTION?", color = Champagne) },
         text = { Text("This will reverse the most recent scoring action.", color = Ivory) },
@@ -474,7 +484,7 @@ private fun Settings(onBack: ()->Unit) {
     }
 }
 @Composable
-private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onEnd: ()->Unit, onUndo: ()->Unit, onSettings: ()->Unit) {
+private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onEnd: ()->Unit, onUndo: ()->Unit, onSettings: ()->Unit, onStats: ()->Unit, onBreakDetails: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("MATCH ACTIONS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         GoldButton("RESUME MATCH", Modifier.fillMaxWidth(), onResume)
@@ -482,6 +492,8 @@ private fun Actions(onResume: ()->Unit, onPause: ()->Unit, onSave: ()->Unit, onE
         GoldButton("SAVE & EXIT", Modifier.fillMaxWidth(), onSave)
         GoldButton("END MATCH", Modifier.fillMaxWidth(), onEnd)
         GoldButton("UNDO LAST ACTION", Modifier.fillMaxWidth(), onUndo)
+        GoldButton("MATCH STATISTICS", Modifier.fillMaxWidth(), onStats)
+        GoldButton("BREAK DETAILS", Modifier.fillMaxWidth(), onBreakDetails)
         GoldButton("SETTINGS", Modifier.fillMaxWidth(), onSettings)
     }
 }
