@@ -19,12 +19,12 @@ object ScoringSnapshotCodec {
         put("shoaibScore", s.shoaibScore); put("naeemScore", s.naeemScore)
         put("activePlayer", s.activePlayer); put("currentBreak", s.currentBreak)
         put("shoaibHighestBreak", s.shoaibHighestBreak); put("naeemHighestBreak", s.naeemHighestBreak)
-        put("frameNumber", s.frameNumber); put("shoaibFrames", s.shoaibFrames); put("naeemFrames", s.naeemFrames)
+        put("frameNumber", s.frameNumber); put("frameId", s.frameId); put("shoaibFrames", s.shoaibFrames); put("naeemFrames", s.naeemFrames)
         put("redsRemaining", s.redsRemaining); put("redNext", s.redNext)
         put("clearanceStarted", s.clearanceStarted); put("nextClearanceValue", s.nextClearanceValue)
         put("frameComplete", s.frameComplete); put("matchComplete", s.matchComplete)
         put("events", JSONArray().apply { s.events.forEach { e -> put(JSONObject().apply {
-            put("player", e.player); put("kind", e.kind); put("value", e.value); put("frame", e.frame); put("timestamp", e.timestamp)
+            put("player", e.player); put("kind", e.kind); put("value", e.value); put("frame", e.frame); put("timestamp", e.timestamp); put("frameId", e.frameId)
         }) } })
     }.toString()
 
@@ -35,12 +35,12 @@ object ScoringSnapshotCodec {
             shoaibScore = o.optInt("shoaibScore"), naeemScore = o.optInt("naeemScore"),
             activePlayer = o.optString("activePlayer", "Shoaib"), currentBreak = o.optInt("currentBreak"),
             shoaibHighestBreak = o.optInt("shoaibHighestBreak"), naeemHighestBreak = o.optInt("naeemHighestBreak"),
-            frameNumber = o.optInt("frameNumber", 1), shoaibFrames = o.optInt("shoaibFrames"), naeemFrames = o.optInt("naeemFrames"),
+            frameNumber = o.optInt("frameNumber", 1), frameId = o.optString("frameId", java.util.UUID.randomUUID().toString()), shoaibFrames = o.optInt("shoaibFrames"), naeemFrames = o.optInt("naeemFrames"),
             redsRemaining = o.optInt("redsRemaining", 15), redNext = o.optBoolean("redNext", true),
             clearanceStarted = o.optBoolean("clearanceStarted"), nextClearanceValue = o.optInt("nextClearanceValue", 2),
             frameComplete = o.optBoolean("frameComplete"), matchComplete = o.optBoolean("matchComplete"),
             events = (0 until events.length()).map { i -> events.getJSONObject(i).let { e ->
-                ScoringEvent(e.getString("player"), e.getString("kind"), e.getInt("value"), e.getInt("frame"), e.optLong("timestamp"))
+                ScoringEvent(e.getString("player"), e.getString("kind"), e.getInt("value"), e.getInt("frame"), e.optLong("timestamp"), e.optString("frameId", ""))
             } }
         )
     }
