@@ -36,7 +36,7 @@ object ScoringSnapshotCodec {
             "shoaibHighestBreak", "naeemHighestBreak", "frameShoaibHighestBreak",
             "frameNaeemHighestBreak", "frameNumber", "frameId", "shoaibFrames",
             "naeemFrames", "redsRemaining", "redNext", "clearanceStarted",
-            "finalColourPending", "nextClearanceValue", "frameComplete", "matchComplete", "events"
+            "nextClearanceValue", "frameComplete", "matchComplete", "events"
         )
         require(required.all(o::has)) { "Active match snapshot is incomplete." }
         val activePlayer = o.getString("activePlayer")
@@ -52,7 +52,7 @@ object ScoringSnapshotCodec {
             frameNumber = o.getInt("frameNumber"), frameId = frameId,
             shoaibFrames = o.getInt("shoaibFrames"), naeemFrames = o.getInt("naeemFrames"),
             redsRemaining = o.getInt("redsRemaining"), redNext = o.getBoolean("redNext"),
-            clearanceStarted = o.getBoolean("clearanceStarted"), finalColourPending = o.getBoolean("finalColourPending"), nextClearanceValue = o.getInt("nextClearanceValue"),
+            clearanceStarted = o.getBoolean("clearanceStarted"), finalColourPending = o.optBoolean("finalColourPending", false), nextClearanceValue = o.getInt("nextClearanceValue"),
             frameComplete = o.getBoolean("frameComplete"), matchComplete = o.getBoolean("matchComplete"),
             events = (0 until events.length()).map { i ->
                 val e = events.getJSONObject(i)
