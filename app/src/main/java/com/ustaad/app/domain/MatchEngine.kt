@@ -117,6 +117,32 @@ object MatchEngine {
         return awardFrame(session, winner, "Frame finished")
     }
 
+    /** Starts a fresh open-ended match for the two fixed players. */
+    fun newMatch(session: MatchSession, startingPlayer: PlayerId = PlayerId.ONE): MatchSession {
+        val matchId = java.util.UUID.randomUUID().toString()
+        val players = mapOf(
+            PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+            PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+        )
+        val state = MatchState(
+            players = players,
+            activePlayer = startingPlayer,
+            frameBreaker = startingPlayer,
+            frameNumber = 1,
+            matchFinished = false,
+            matchId = matchId,
+            frameId = "$matchId-frame-1"
+        )
+        return MatchSession(state)
+    }
+
+    /** Ends the current match without inventing a winner or altering the unfinished frame. */
+    fun endMatch(session: MatchSession): MatchSession {
+        val state = session.state
+        if (state.matchFinished) return session
+        return save(session, state.copy(matchFinished = true), "Match ended")
+    }
+
     fun newFrame(session: MatchSession): MatchSession {
         val s = session.state
         if (!s.frameFinished) return session

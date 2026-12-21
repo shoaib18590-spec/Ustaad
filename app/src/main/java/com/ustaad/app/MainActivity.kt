@@ -48,7 +48,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 private enum class AppTab(val label: String) {
-    SCOREBOARD("Scoreboard"), RIVALRY("The Rivalry"), HISTORY("History"), RECORDS("Records")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings")
 }
 
 class MainActivity : ComponentActivity() {
@@ -66,13 +66,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun UstaadApp(store: LocalMatchStore) {
     var archive by remember { mutableStateOf(store.loadArchive()) }
-    var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
+    var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
     var showEndFrame by remember { mutableStateOf(false) }
     var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
+    var showNewMatchConfirm by remember { mutableStateOf(false) }
     var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
 
@@ -147,6 +148,24 @@ fun UstaadApp(store: LocalMatchStore) {
         update(MatchSession(updated, session.undo + MatchEvent("Start ball-by-ball scoring", current)))
     }
 
+    fun beginNewMatch() {
+        val fresh = MatchEngine.newMatch(session, PlayerId.ONE)
+        session = fresh
+        store.saveSession(fresh)
+        selectedTab = AppTab.SCOREBOARD
+        startRulesScoring()
+    }
+
+    fun hasActiveMatch(): Boolean {
+        val current = session.state
+        return !current.matchFinished && (
+            current.frameNumber > 1 ||
+            current.player(PlayerId.ONE).score > 0 ||
+            current.player(PlayerId.TWO).score > 0 ||
+            current.frameEvents.isNotEmpty()
+        )
+    }
+
     val clubBackground = painterResource(R.drawable.ustaad_club_background)
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
@@ -194,6 +213,18 @@ fun UstaadApp(store: LocalMatchStore) {
         ) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 when (selectedTab) {
+                    AppTab.DASHBOARD -> DashboardScreen(
+                        archive = archive,
+                        session = session,
+                        onNewMatch = {
+                            if (hasActiveMatch()) showNewMatchConfirm = true else beginNewMatch()
+                        },
+                        onResume = { selectedTab = AppTab.SCOREBOARD },
+                        onStatistics = { selectedTab = AppTab.RECORDS },
+                        onHeadToHead = { selectedTab = AppTab.RIVALRY },
+                        onHistory = { selectedTab = AppTab.HISTORY },
+                        onSettings = { selectedTab = AppTab.SETTINGS }
+                    )
                     AppTab.SCOREBOARD -> ScoreboardScreen(
                         session = session,
                         pointsText = pointsText,
@@ -273,6 +304,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
                     AppTab.RECORDS -> RecordsScreen(archive)
+                    AppTab.SETTINGS -> SettingsScreen()
                 }
             }
             Row(
@@ -283,7 +315,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                AppTab.values().forEach { tab ->
+                AppTab.values().filter { it != AppTab.RECORDS }.forEach { tab ->
                     val active = selectedTab == tab
                     val glow = when(tab) { AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
                     Surface(
@@ -295,10 +327,12 @@ fun UstaadApp(store: LocalMatchStore) {
                         color = Color.Transparent
                     ) {
                         val selectedFace = when(tab) {
+                            AppTab.DASHBOARD -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                             AppTab.SCOREBOARD -> listOf(Color(0xFF0B512E), Color(0xFF073B25), Color(0xFF042719))
                             AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
+                            AppTab.SETTINGS -> listOf(Color(0xFF414141), Color(0xFF292929), Color(0xFF171717))
                         }
                         Column(
                             Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -307,7 +341,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -315,6 +349,24 @@ fun UstaadApp(store: LocalMatchStore) {
             }
             }
         }
+    }
+
+    if (showNewMatchConfirm) {
+        AlertDialog(
+            onDismissRequest = { showNewMatchConfirm = false },
+            title = { Text("Start a new match?") },
+            text = { Text("Your current match is still in progress. End it and start a fresh match between Shoaib and Naeem?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNewMatchConfirm = false
+                    update(MatchEngine.endMatch(session))
+                    beginNewMatch()
+                }) { Text("START NEW MATCH") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewMatchConfirm = false }) { Text("KEEP CURRENT MATCH") }
+            }
+        )
     }
 
     if (showEndFrame) {
@@ -373,6 +425,127 @@ fun UstaadApp(store: LocalMatchStore) {
                 }
             },
             dismissButton = { TextButton(onClick = { showFoulDecision = false }) { Text("Cancel") } })
+    }
+}
+
+@Composable
+private fun DashboardScreen(
+    archive: MatchArchive,
+    session: MatchSession,
+    onNewMatch: () -> Unit,
+    onResume: () -> Unit,
+    onStatistics: () -> Unit,
+    onHeadToHead: () -> Unit,
+    onHistory: () -> Unit,
+    onSettings: () -> Unit
+) {
+    val state = session.state
+    val active = !state.matchFinished && (
+        state.frameNumber > 1 || state.player(PlayerId.ONE).score > 0 ||
+        state.player(PlayerId.TWO).score > 0 || state.frameEvents.isNotEmpty()
+    )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ustaad_logo_original),
+            contentDescription = "USTAAD",
+            modifier = Modifier.fillMaxWidth(.72f).height(94.dp),
+            contentScale = ContentScale.Fit
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(104.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                Text("SHOAIB", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            }
+            Text("VS", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(104.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                Text("NAEEM", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        if (active) {
+            DashboardImageTile(
+                R.drawable.action_resume_match,
+                "RESUME MATCH",
+                "Frame ${state.frameNumber}  •  ${state.player(PlayerId.ONE).score} - ${state.player(PlayerId.TWO).score}",
+                onResume
+            )
+        }
+        DashboardImageTile(
+            R.drawable.action_new_match,
+            "NEW MATCH",
+            "Start a fresh open-ended match",
+            onNewMatch
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardImageTile(R.drawable.action_statistics, "STATISTICS", "${archive.totalFrames} completed frames", onStatistics, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_records, "RECORDS", "Personal bests", onStatistics, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardImageTile(R.drawable.screen_match_history, "MATCH HISTORY", "Completed frames", onHistory, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_settings, "SETTINGS", "App preferences", onSettings, Modifier.weight(1f))
+        }
+        DashboardImageTile(R.drawable.action_menu, "HEAD TO HEAD", "Shoaib versus Naeem", onHeadToHead)
+    }
+}
+
+@Composable
+private fun DashboardImageTile(
+    image: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(94.dp)
+            .border(1.5.dp, Gold.copy(alpha = .85f), RoundedCornerShape(16.dp))
+            .shadow(8.dp, RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF082D20)
+    ) {
+        Box {
+            Image(painterResource(image), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(
+                Modifier.fillMaxSize().background(Color(0x99021A12)).padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text(subtitle, color = Cream, fontSize = 10.sp, maxLines = 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen() {
+    var sound by remember { mutableStateOf(false) }
+    var haptics by remember { mutableStateOf(true) }
+    var compact by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("SETTINGS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        NeonPanel("PREFERENCES") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Sound effects", color = Cream)
+                Switch(sound, { sound = it })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Haptic feedback", color = Cream)
+                Switch(haptics, { haptics = it })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Compact layout", color = Cream)
+                Switch(compact, { compact = it })
+            }
+        }
+        NeonPanel("ABOUT USTAAD") {
+            Text("USTAAD  •  Live snooker scoring for Shoaib and Naeem.", color = Cream)
+            Text("Offline-first. Match records stay on this device.", color = Muted, fontSize = 11.sp)
+        }
     }
 }
 
