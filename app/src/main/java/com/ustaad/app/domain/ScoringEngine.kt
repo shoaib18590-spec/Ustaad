@@ -12,6 +12,8 @@ data class ScoringState(
     val naeemFrames: Int = 0,
     val redsRemaining: Int = 15,
     val redNext: Boolean = true,
+    val clearanceStarted: Boolean = false,
+    val nextClearanceValue: Int = 2,
     val frameComplete: Boolean = false,
     val matchComplete: Boolean = false,
     val events: List<ScoringEvent> = emptyList()
@@ -29,23 +31,37 @@ object ScoringEngine {
     fun pot(state: ScoringState, value: Int): ScoringState {
         require(value in 1..7)
         require(!state.frameComplete && !state.matchComplete)
-        require(if (state.redNext) value == 1 else value in 2..7) {
-            "That ball is not valid in the current scoring sequence."
+        val valid = when {
+            state.redNext -> value == 1
+            state.redsRemaining > 0 -> value in 2..7
+            !state.clearanceStarted -> value in 2..7
+            else -> value == state.nextClearanceValue
         }
+        require(valid) { "That ball is not valid in the current scoring sequence." }
+
         val isShoaib = state.activePlayer == "Shoaib"
         val score = if (isShoaib) state.shoaibScore + value else state.naeemScore + value
         val current = state.currentBreak + value
-        val next = state.copy(
+        val remaining = if (value == 1) (state.redsRemaining - 1).coerceAtLeast(0) else state.redsRemaining
+        val startsClearance = !state.redNext && state.redsRemaining == 0 && !state.clearanceStarted
+        val nextClearance = if (startsClearance) 3 else if (state.clearanceStarted) state.nextClearanceValue + 1 else state.nextClearanceValue
+        val completedOnBlack = state.clearanceStarted && value == 7
+        return state.copy(
             shoaibScore = if (isShoaib) score else state.shoaibScore,
             naeemScore = if (isShoaib) state.naeemScore else score,
             currentBreak = current,
             shoaibHighestBreak = if (isShoaib) maxOf(state.shoaibHighestBreak, current) else state.shoaibHighestBreak,
             naeemHighestBreak = if (!isShoaib) maxOf(state.naeemHighestBreak, current) else state.naeemHighestBreak,
-            redsRemaining = if (value == 1) (state.redsRemaining - 1).coerceAtLeast(0) else state.redsRemaining,
-            redNext = if (value == 1) false else state.redsRemaining > 0,
-            events = state.events + ScoringEvent(state.activePlayer, "POT", value, state.frameNumber)
+            redsRemaining = remaining,
+            redNext = if (value == 1) false else remaining > 0,
+            clearanceStarted = state.clearanceStarted || startsClearance,
+            nextClearanceValue = nextClearance,
+            frameComplete = completedOnBlack,
+            shoaibFrames = state.shoaibFrames + if (completedOnBlack && isShoaib && score > state.naeemScore) 1 else 0,
+            naeemFrames = state.naeemFrames + if (completedOnBlack && !isShoaib && score > state.shoaibScore) 1 else 0,
+            events = state.events + ScoringEvent(state.activePlayer, "POT", value, state.frameNumber) +
+                if (completedOnBlack) listOf(ScoringEvent(state.activePlayer, "FRAME_WIN", 0, state.frameNumber)) else emptyList()
         )
-        return next
     }
 
     fun handover(state: ScoringState): ScoringState {
@@ -53,7 +69,6 @@ object ScoringEngine {
         return state.copy(
             activePlayer = other(state.activePlayer),
             currentBreak = 0,
-            redNext = true,
             events = state.events + ScoringEvent(state.activePlayer, "HANDOVER", 0, state.frameNumber)
         )
     }
@@ -68,27 +83,22 @@ object ScoringEngine {
             naeemScore = state.naeemScore + if (opponent == "Naeem") value else 0,
             activePlayer = opponent,
             currentBreak = 0,
-            redNext = true,
             events = state.events + ScoringEvent(offender, "FOUL", value, state.frameNumber)
         )
     }
-
-    fun undo(state: ScoringState, previous: ScoringState?): ScoringState =
-        previous ?: state
 
     fun nextFrame(state: ScoringState): ScoringState {
         require(state.frameComplete && !state.matchComplete)
         return state.copy(
             shoaibScore = 0, naeemScore = 0, currentBreak = 0,
             frameNumber = state.frameNumber + 1, redsRemaining = 15,
-            redNext = true, frameComplete = false,
-            activePlayer = other(state.activePlayer),
+            redNext = true, clearanceStarted = false, nextClearanceValue = 2,
+            frameComplete = false, activePlayer = other(state.activePlayer),
             events = state.events
         )
     }
 
-    fun endMatch(state: ScoringState): ScoringState =
-        state.copy(matchComplete = true)
+    fun endMatch(state: ScoringState): ScoringState = state.copy(matchComplete = true)
 
     fun completeFrame(state: ScoringState): ScoringState {
         require(!state.frameComplete && !state.matchComplete)
