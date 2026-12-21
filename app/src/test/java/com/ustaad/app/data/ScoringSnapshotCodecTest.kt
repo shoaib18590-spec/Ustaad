@@ -9,6 +9,16 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ScoringSnapshotCodecTest {
+    @Test(expected = org.json.JSONException::class)
+    fun malformedActiveSnapshotIsRejectedInsteadOfSilentlyDefaulted() {
+        ScoringSnapshotCodec.decode("{not-valid-json")
+    }
+
+    @Test(expected = org.json.JSONException::class)
+    fun malformedUndoSnapshotIsRejectedInsteadOfSilentlyDiscarded() {
+        ScoringSnapshotCodec.decodeStack("[{broken]")
+    }
+
     @Test fun activeMatchRoundTripsAllScoringStateAndEvents() {
         var state = ScoringState()
         state = ScoringEngine.pot(state, 1)
