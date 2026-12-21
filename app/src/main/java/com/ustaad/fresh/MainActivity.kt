@@ -90,12 +90,12 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
     else->HomeContent(current,vm)
    }
    ui.message?.let{msg->
-    AlertDialog(onDismissRequest={vm.dismissMessage()},containerColor=Panel,title={Text("USTAAD",color=Gold)},text={Text(msg,color=Cream)},confirmButton={TextButton(onClick={vm.dismissMessage()}){Text("OK",color=Gold)}})
+    AlertDialog(onDismissRequest={vm.dismissMessage()},modifier=Modifier.feltPanel(RoundedCornerShape(24.dp)).border(1.5.dp,Gold,RoundedCornerShape(24.dp)),containerColor=Color.Transparent,tonalElevation=0.dp,title={Text("USTAAD",color=Gold)},text={Text(msg,color=Cream)},confirmButton={TextButton(onClick={vm.dismissMessage()}){Text("OK",color=Gold)}})
    }
   }
   BottomNavigationBar(ui.screen,vm)
   }
-  if(showFoul)AlertDialog(onDismissRequest={showFoul=false},containerColor=Panel,title={Text("FOUL PENALTY",color=Gold,fontWeight=FontWeight.Bold)},text={
+  if(showFoul)AlertDialog(onDismissRequest={showFoul=false},modifier=Modifier.feltPanel(RoundedCornerShape(24.dp)).border(1.5.dp,Gold,RoundedCornerShape(24.dp)),containerColor=Color.Transparent,tonalElevation=0.dp,title={Text("FOUL PENALTY",color=Gold,fontWeight=FontWeight.Bold)},text={
    Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
     Text("Select the penalty awarded to the opponent.",color=Cream)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -105,18 +105,18 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
      }
     }
    }
-  },confirmButton={ArtworkControl(R.drawable.cancel,"Cancel foul",Modifier.width(100.dp)){showFoul=false}})
-  if(showFoulDecision)AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FOUL RECORDED",color=Gold)},text={Text("Choose who takes the next shot.",color=Cream)},confirmButton={ArtworkControl(R.drawable.retake,"Retake the shot",Modifier.width(112.dp)){vm.resolveFoul(FoulDecision.RETAKE);showFoulDecision=false}},dismissButton={ArtworkControl(R.drawable.next_player,"Next player",Modifier.width(112.dp)){vm.resolveFoul(FoulDecision.NEXT_PLAYER);showFoulDecision=false}})
-  if(showEnd)AlertDialog(onDismissRequest={showEnd=false},containerColor=Panel,title={Text("END MATCH?",color=Gold)},text={Text("Save this session and its recorded frames?",color=Cream)},confirmButton={ArtworkControl(R.drawable.confirm,"Confirm finish session",Modifier.width(112.dp)){vm.finishMatch();showEnd=false;vm.home()}},dismissButton={ArtworkControl(R.drawable.cancel,"Cancel ending match",Modifier.width(112.dp)){showEnd=false}})
+  },confirmButton={ArtworkControl(R.drawable.cancel,"Cancel foul",Modifier.width(116.dp)){showFoul=false}})
+  if(showFoulDecision)AlertDialog(onDismissRequest={},modifier=Modifier.feltPanel(RoundedCornerShape(24.dp)).border(1.5.dp,Gold,RoundedCornerShape(24.dp)),containerColor=Color.Transparent,tonalElevation=0.dp,title={Text("FOUL RECORDED",color=Gold)},text={Text("Choose who takes the next shot.",color=Cream)},confirmButton={ArtworkControl(R.drawable.retake,"Retake the shot",Modifier.width(128.dp)){vm.resolveFoul(FoulDecision.RETAKE);showFoulDecision=false}},dismissButton={ArtworkControl(R.drawable.next_player,"Next player",Modifier.width(128.dp)){vm.resolveFoul(FoulDecision.NEXT_PLAYER);showFoulDecision=false}})
+  if(showEnd)AlertDialog(onDismissRequest={showEnd=false},modifier=Modifier.feltPanel(RoundedCornerShape(24.dp)).border(1.5.dp,Gold,RoundedCornerShape(24.dp)),containerColor=Color.Transparent,tonalElevation=0.dp,title={Text("END MATCH?",color=Gold)},text={Text("Save this session and its recorded frames?",color=Cream)},confirmButton={ArtworkControl(R.drawable.confirm,"Confirm finish session",Modifier.width(128.dp)){vm.finishMatch();showEnd=false;vm.home()}},dismissButton={ArtworkControl(R.drawable.cancel,"Cancel ending match",Modifier.width(128.dp)){showEnd=false}})
   if(s?.frameComplete==true && current?.state?.frames?.any{it.number==s.frameNumber}==true && !s.matchComplete){
-   AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FRAME COMPLETE",color=Gold)},text={Text("Frame ${s.frameNumber} has been saved.",color=Cream)},confirmButton={ArtworkControl(R.drawable.next_frame,"Start next frame",Modifier.width(112.dp)){vm.nextFrame()}},dismissButton={ArtworkControl(R.drawable.finish_session,"Finish session",Modifier.width(112.dp)){vm.finishMatch();vm.home()}})
+   AlertDialog(onDismissRequest={},modifier=Modifier.feltPanel(RoundedCornerShape(24.dp)).border(1.5.dp,Gold,RoundedCornerShape(24.dp)),containerColor=Color.Transparent,tonalElevation=0.dp,title={Text("FRAME COMPLETE",color=Gold)},text={Text("Frame ${s.frameNumber} has been saved.",color=Cream)},confirmButton={ArtworkControl(R.drawable.next_frame,"Start next frame",Modifier.width(128.dp)){vm.nextFrame()}},dismissButton={ArtworkControl(R.drawable.finish_session,"Finish session",Modifier.width(128.dp)){vm.finishMatch();vm.home()}})
   }
  }
 }
 }
 
 @Composable private fun HomeContent(current:SavedMatch?,vm:MatchViewModel){
- Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(13.dp)){
+ Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom=8.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
   Spacer(Modifier.height(12.dp))
   Text("THE TABLE IS YOURS",color=Gold,fontSize=12.sp,letterSpacing=3.sp)
   Text("Shoaib  vs  Naeem",color=Cream,fontSize=29.sp,fontWeight=FontWeight.Bold)
@@ -131,7 +131,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   }else{
    Text("MATCH IN PROGRESS",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
    ArtworkAction(R.drawable.resume_match,"Resume unfinished match",Modifier.fillMaxWidth().height(156.dp)){vm.resume()}
-   Text("Frame ${current.state.snapshot.frameNumber}  •  Shoaib ${current.state.snapshot.shoaibPoints} : ${current.state.snapshot.naeemPoints} Naeem",color=Cream,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+   Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(10.dp)).border(1.dp,Gold.copy(alpha=.5f),RoundedCornerShape(10.dp)).padding(12.dp),horizontalArrangement=Arrangement.Center){Text("FRAME ${current.state.snapshot.frameNumber}  •  Shoaib ${current.state.snapshot.shoaibPoints} : ${current.state.snapshot.naeemPoints} Naeem",color=Cream,fontSize=14.sp,fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center)}
   }
  }
 }
@@ -142,7 +142,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   tabs.forEach{(label,art,route)->
    val selected=screen==route
    Column(Modifier.weight(1f).clickable{when(route){"HOME"->vm.home();"LIVE"->vm.live();"HISTORY"->vm.history();"STATS"->vm.stats()}}.then(if(selected)Modifier.feltPanel(RoundedCornerShape(9.dp)) else Modifier.background(Color.Transparent,RoundedCornerShape(9.dp))).padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
-    Image(painterResource(art),contentDescription="$label navigation",modifier=Modifier.height(42.dp).fillMaxWidth(),contentScale=ContentScale.FillBounds)
+    Image(painterResource(art),contentDescription="$label navigation",modifier=Modifier.height(50.dp).fillMaxWidth(),contentScale=ContentScale.FillBounds)
     Text(label,color=if(selected)Gold else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
    }
   }
@@ -150,20 +150,20 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 
 @Composable private fun HomeButton(title:String,sub:String,primary:Boolean,onClick:()->Unit){
- Button(onClick=onClick,modifier=Modifier.fillMaxWidth().height(76.dp),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=if(primary)Gold else Panel,contentColor=if(primary)Deep else Cream),contentPadding=PaddingValues(horizontal=20.dp)){
+ Button(onClick=onClick,modifier=Modifier.fillMaxWidth().height(84.dp),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=if(primary)Gold else Panel,contentColor=if(primary)Deep else Cream),contentPadding=PaddingValues(horizontal=20.dp)){
   Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.Center){Text(title,fontWeight=FontWeight.ExtraBold,letterSpacing=1.2.sp,color=if(primary)Deep else Gold);Text(sub,fontSize=11.sp,color=if(primary)Deep.copy(alpha=.75f)else Muted)}
  }
 }
 
 @Composable private fun LiveContent(match:SavedMatch,vm:MatchViewModel,onFoul:()->Unit,onEnd:()->Unit){
  val s=match.state.snapshot
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("FRAME ${s.frameNumber}",color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("AT THE TABLE: ${s.activePlayer.name}",color=Cream,fontSize=11.sp,fontWeight=FontWeight.Bold)}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("FRAME ${s.frameNumber}",color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("AT THE TABLE: ${s.activePlayer.name}",color=Cream,fontSize=12.sp,fontWeight=FontWeight.Bold,modifier=Modifier.feltPanel(RoundedCornerShape(8.dp)).padding(horizontal=9.dp,vertical=6.dp))}
   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
    ScorePanel("SHOAIB",s.shoaibPoints,s.activePlayer==Player.SHOAIB,R.drawable.shoaib_avatar,Modifier.weight(1f))
    ScorePanel("NAEEM",s.naeemPoints,s.activePlayer==Player.NAEEM,R.drawable.naeem_avatar,Modifier.weight(1f))
   }
-  Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(10.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){
+  Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(12.dp)).border(1.dp,Gold.copy(alpha=.55f),RoundedCornerShape(12.dp)).padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween){
    Column{Text("CURRENT BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text(s.currentBreak.toString(),color=Gold,fontSize=25.sp,fontWeight=FontWeight.Black)}
    Column(horizontalAlignment=Alignment.End){Text("HIGHEST BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text("S ${s.shoaibHighestBreak}   N ${s.naeemHighestBreak}",color=Cream,fontWeight=FontWeight.Bold)}
   }
@@ -191,7 +191,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun ScorePanel(name:String,score:Int,active:Boolean,avatar:Int,modifier:Modifier){
  Row(modifier.feltPanel(RoundedCornerShape(14.dp)).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2C6858),RoundedCornerShape(14.dp)).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-  Image(painterResource(avatar),contentDescription="$name player avatar",modifier=Modifier.size(48.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
+  Image(painterResource(avatar),contentDescription="$name player avatar",modifier=Modifier.size(56.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
   Column(Modifier.weight(1f)){
    Text(if(active)"● $name" else name,color=if(active)Gold else Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
    Text(score.toString(),color=Cream,fontSize=34.sp,fontWeight=FontWeight.Black)
@@ -209,22 +209,22 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun BallButton(ball:Ball,modifier:Modifier,onClick:()->Unit){
  val id=when(ball){Ball.RED->R.drawable.red_ball;Ball.YELLOW->R.drawable.yellow_ball;Ball.GREEN->R.drawable.green_ball;Ball.BROWN->R.drawable.brown_ball;Ball.BLUE->R.drawable.blue_ball;Ball.PINK->R.drawable.pink_ball;Ball.BLACK->R.drawable.black_ball}
- Box(modifier.height(68.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+ Box(modifier.height(80.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
   Image(painterResource(id),contentDescription="${ball.name.lowercase()} ball, ${ball.points} points",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
  }
 }
 @Composable private fun ArtworkAction(resId:Int,description:String,modifier:Modifier,onClick:()->Unit){
- Box(modifier.height(112.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+ Box(modifier.height(124.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
   Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
  }
 }
 @Composable private fun ArtworkControl(resId:Int,description:String,modifier:Modifier,onClick:()->Unit){
- Box(modifier.height(58.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+ Box(modifier.height(70.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
   Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
  }
 }
 @Composable private fun SmallAction(label:String,modifier:Modifier,onClick:()->Unit){
- Button(onClick=onClick,modifier=modifier.height(48.dp),shape=RoundedCornerShape(9.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Cream),contentPadding=PaddingValues(2.dp)){Text(label,fontSize=10.sp,fontWeight=FontWeight.Bold,color=Gold)}
+ Button(onClick=onClick,modifier=modifier.height(56.dp),shape=RoundedCornerShape(9.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Cream),contentPadding=PaddingValues(2.dp)){Text(label,fontSize=10.sp,fontWeight=FontWeight.Bold,color=Gold)}
 }
 
 @Composable private fun HistoryContent(matches:List<SavedMatch>,vm:MatchViewModel){
@@ -243,8 +243,10 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  Column(Modifier.fillMaxSize()){
   SectionHeading("MATCH DETAILS",R.drawable.match_details){vm.history()}
   val s=match.state.snapshot
-  Text("SHOAIB  ${s.shoaibFrames}  :  ${s.naeemFrames}  NAEEM",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-  Text(SimpleDateFormat("dd MMMM yyyy, HH:mm",Locale.UK).format(Date(match.createdAt)),color=Muted)
+  Column(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(12.dp)).border(1.dp,Gold.copy(alpha=.55f),RoundedCornerShape(12.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("SHOAIB  ${s.shoaibFrames}  :  ${s.naeemFrames}  NAEEM",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
+   Text(SimpleDateFormat("dd MMMM yyyy, HH:mm",Locale.UK).format(Date(match.createdAt)),color=Muted)
+  }
   Spacer(Modifier.height(12.dp))
   Text("FRAME RECORD",color=Cream,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
   LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(match.state.frames){f->
@@ -259,13 +261,13 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   val f=match.state.frames.firstOrNull()
   if(f==null)EmptyState("Frame record unavailable.")
   else{
-   Text("FRAME ${f.number}",color=Gold,fontSize=15.sp,letterSpacing=2.sp)
-   Spacer(Modifier.height(8.dp))
-   Text("SHOAIB",color=Muted,fontWeight=FontWeight.Bold);Text(f.shoaibPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
-   HorizontalDivider(color=Gold.copy(alpha=.4f))
-   Text("NAEEM",color=Muted,fontWeight=FontWeight.Bold);Text(f.naeemPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
-   Text("Highest breaks: Shoaib ${f.shoaibHighestBreak}  •  Naeem ${f.naeemHighestBreak}",color=Gold)
-   Text("Frame winner: ${f.winner?.name?: "DRAW"}",color=Cream)
+   Column(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(12.dp)).border(1.dp,Gold.copy(alpha=.55f),RoundedCornerShape(12.dp)).padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Text("FRAME ${f.number}",color=Gold,fontSize=15.sp,letterSpacing=2.sp)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Column{Text("SHOAIB",color=Muted,fontWeight=FontWeight.Bold);Text(f.shoaibPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)};Column(horizontalAlignment=Alignment.End){Text("NAEEM",color=Muted,fontWeight=FontWeight.Bold);Text(f.naeemPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)}}
+    HorizontalDivider(color=Gold.copy(alpha=.4f))
+    Text("Highest breaks: Shoaib ${f.shoaibHighestBreak}  •  Naeem ${f.naeemHighestBreak}",color=Gold)
+    Text("Frame winner: ${f.winner?.name?: "DRAW"}",color=Cream)
+   }
   }
  }
 }
@@ -299,7 +301,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  val shBreak=periodMatches.maxOfOrNull{m->m.state.frames.maxOfOrNull{it.shoaibHighestBreak}?:0}?:0
  val naBreak=periodMatches.maxOfOrNull{m->m.state.frames.maxOfOrNull{it.naeemHighestBreak}?:0}?:0
  val winner=when{shWins>naWins->"SHOAIB";naWins>shWins->"NAEEM";else->if(decided==0)"NO WINNER YET" else "LEVEL"}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
   SectionHeading("STATISTICS & WINNERS",R.drawable.match_statistics){vm.home()}
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
    SmallAction("LOAD 2026 DEMO DATA",Modifier.weight(1f)){vm.loadDemoData()}
@@ -425,7 +427,7 @@ private fun statsBuckets(period:String):List<PeriodBucket>{
  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
   Image(painterResource(artwork),contentDescription=null,modifier=Modifier.size(36.dp),contentScale=ContentScale.Fit)
   Text(title,color=Gold,fontWeight=FontWeight.Bold,letterSpacing=1.3.sp,fontSize=13.sp,modifier=Modifier.weight(1f))
-  ArtworkControl(R.drawable.back,"Back",Modifier.width(78.dp),onBack)
+  ArtworkControl(R.drawable.back,"Back",Modifier.width(94.dp),onBack)
  }
  Spacer(Modifier.height(10.dp))
 }
