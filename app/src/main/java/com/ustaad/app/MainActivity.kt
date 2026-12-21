@@ -164,7 +164,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, foulRetake, { foulRetake = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue, foulRetake)); foulRetake = false; screen = Screen.SCOREBOARD })
-                    Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
+                    Screen.FRAME_COMPLETE -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.SUMMARY -> Summary(state, onSave = { val winner = when { state.shoaibFrames > state.naeemFrames -> "Shoaib"; state.naeemFrames > state.shoaibFrames -> "Naeem"; else -> "Draw" }; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak, averageBreak(state.events, "Shoaib"), averageBreak(state.events, "Naeem"))) + history; val finalState = state; val finalUndoStack = undoStack; val finalMatchId = matchId; val finalStartedAt = matchStartedAt; scope.launch { persistenceMutex.withLock { val completed = MatchEntity(finalMatchId, finalStartedAt, System.currentTimeMillis(), finalState.shoaibFrames, finalState.naeemFrames, winner, "COMPLETE", maxOf(finalState.shoaibHighestBreak,finalState.naeemHighestBreak), ScoringSnapshotCodec.encode(finalState), finalState.shoaibHighestBreak, finalState.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(finalUndoStack)); val completedEvents = finalState.events.mapIndexed { index, event -> MatchEventEntity("${finalMatchId}-${index}", finalMatchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp) }; database.ustaadDao().persistMatchState(completed, completedEvents) } }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
                     Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
                     Screen.RIVALRY -> Rivalry(state, history, onBack = { screen = Screen.DASHBOARD })
@@ -179,6 +179,17 @@ private fun UstaadApp(database: UstaadDatabase) {
             }
         }
     }
+    if (screen == Screen.FRAME_COMPLETE) AlertDialog(
+        onDismissRequest = { },
+        containerColor = DeepGreen,
+        title = { Text("FRAME COMPLETE", color = Champagne, fontWeight = FontWeight.Black) },
+        text = { Text(
+            (if (state.shoaibScore > state.naeemScore) "SHOAIB WINS THE FRAME" else "NAEEM WINS THE FRAME") + "\n" + "${state.shoaibScore}  –  ${state.naeemScore}",
+            color = Ivory
+        ) },
+        confirmButton = { TextButton(onClick = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }) { Text("NEXT FRAME", color = Gold) } },
+        dismissButton = { TextButton(onClick = { screen = Screen.SUMMARY }) { Text("FINISH SESSION", color = Gold) } }
+    )
     if (dialog == "MATCH_STATS_QUICK") AlertDialog(
         onDismissRequest = { dialog = null }, containerColor = DeepGreen,
         title = { Text("MATCH STATISTICS", color = Champagne) },
@@ -435,7 +446,6 @@ private fun Summary(s: ScoringState, onSave: ()->Unit, onBack: ()->Unit) {
         Text(when { s.shoaibFrames > s.naeemFrames -> "SHOAIB WINS"; s.naeemFrames > s.shoaibFrames -> "NAEEM WINS"; else -> "MATCH DRAWN" }, color = Gold, fontSize = 24.sp)
         Text("${s.shoaibFrames}  –  ${s.naeemFrames}", color = Ivory, fontSize = 44.sp, fontWeight = FontWeight.Bold)
         Text("HIGHEST BREAK  ${maxOf(s.shoaibHighestBreak,s.naeemHighestBreak)}", color = Muted)
-        Text("AVERAGE BREAK  SHOAIB ${String.format("%.1f", averageBreak(s.events, "Shoaib"))}  •  NAEEM ${String.format("%.1f", averageBreak(s.events, "Naeem"))}", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(24.dp)); GoldButton("SAVE MATCH", Modifier.fillMaxWidth(), onSave); TextButton(onClick = onBack) { Text("BACK", color = Gold) }
     }
 }
