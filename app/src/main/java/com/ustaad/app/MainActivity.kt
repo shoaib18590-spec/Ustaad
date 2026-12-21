@@ -62,6 +62,7 @@ private fun UstaadApp(database: UstaadDatabase) {
     var dialog by remember { mutableStateOf<String?>(null) }
     var history by remember { mutableStateOf(listOf<SavedResult>()) }
     var selectedEvents by remember { mutableStateOf(listOf<MatchEventEntity>()) }
+    var selectedFrames by remember { mutableStateOf(listOf<FrameEntity>()) }
     var matchId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var matchStartedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var hasActiveMatch by remember { mutableStateOf(false) }
@@ -139,8 +140,8 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak, averageBreak(state.events, "Shoaib"), averageBreak(state.events, "Naeem"))) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))) }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
                     Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
                     Screen.RIVALRY -> Rivalry(state, history, onBack = { screen = Screen.DASHBOARD })
-                    Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
-                    Screen.BREAK_DETAILS -> EventDetails(selectedEvents, onBack = { screen = Screen.HISTORY })
+                    Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); selectedFrames = database.ustaadDao().framesForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
+                    Screen.BREAK_DETAILS -> EventDetails(selectedEvents, selectedFrames, onBack = { screen = Screen.HISTORY })
                     Screen.ANALYTICS -> Analytics(state, history, onBack = { screen = Screen.DASHBOARD })
                     Screen.SETTINGS -> Settings(onBack = { screen = Screen.DASHBOARD })
                     Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onSettings = { screen = Screen.SETTINGS }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
@@ -451,9 +452,15 @@ private fun Rivalry(s: ScoringState, history: List<SavedResult>, onBack: ()->Uni
     }
 }
 @Composable
-private fun EventDetails(events: List<MatchEventEntity>, onBack: ()->Unit) {
+private fun EventDetails(events: List<MatchEventEntity>, frames: List<FrameEntity>, onBack: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("MATCH DETAILS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        frames.forEach { frame ->
+            Panel(Modifier.fillMaxWidth()) {
+                Text("FRAME ${frame.frameNumber}", color = Gold, fontSize = 10.sp)
+                Text("${frame.winner} won  •  ${frame.shoaibScore} – ${frame.naeemScore}", color = Ivory, fontWeight = FontWeight.Bold)
+            }
+        }
         if (events.isEmpty()) Text("No event-by-event record is available for this match.", color = Muted)
         events.forEach { event ->
             Panel(Modifier.fillMaxWidth()) {
