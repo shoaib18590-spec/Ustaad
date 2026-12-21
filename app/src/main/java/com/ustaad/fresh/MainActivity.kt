@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -312,20 +313,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    Column {Text(winner,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Black);Text("$decided decided matches",color=Muted,fontSize=11.sp)}
    Text("🏆",fontSize=30.sp)
   }
-  Text("MATCH WINS",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
-  Row(Modifier.fillMaxWidth().height(100.dp).background(Baize,RoundedCornerShape(10.dp)).padding(10.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.Bottom){
-   val maxWins=maxOf(shWins,naWins,1)
-   Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Bottom){
-    Text("$shWins",color=Cream,fontWeight=FontWeight.Bold)
-    Box(Modifier.fillMaxWidth(.65f).height((58f*shWins/maxWins).dp.coerceAtLeast(4.dp)).background(Gold,RoundedCornerShape(topStart=5.dp,topEnd=5.dp)))
-    Text("SHOAIB",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold)
-   }
-   Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Bottom){
-    Text("$naWins",color=Cream,fontWeight=FontWeight.Bold)
-    Box(Modifier.fillMaxWidth(.65f).height((58f*naWins/maxWins).dp.coerceAtLeast(4.dp)).background(Color(0xFF8D9C91),RoundedCornerShape(topStart=5.dp,topEnd=5.dp)))
-    Text("NAEEM",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold)
-   }
-  }
+  InteractivePeriodGraph(period,periodMatches)
   Text("WIN PERCENTAGE",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
   Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
    Column(horizontalAlignment=Alignment.CenterHorizontally){Text("$shPct%",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Black);Text("SHOAIB",color=Cream,fontSize=10.sp)}
@@ -344,6 +332,88 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
   }
   if(periodMatches.isEmpty())Text("No completed matches recorded for this period yet.",color=Muted,fontSize=11.sp)
+ }
+}
+
+private data class PeriodBucket(val label:String,val start:Long,val end:Long)
+private data class BucketWins(val bucket:PeriodBucket,val shoaib:Int,val naeem:Int)
+
+private fun statsBuckets(period:String):List<PeriodBucket>{
+ val cal=java.util.Calendar.getInstance()
+ val year=cal.get(java.util.Calendar.YEAR)
+ val month=cal.get(java.util.Calendar.MONTH)
+ fun millis(c:java.util.Calendar)=c.timeInMillis
+ return when(period){
+  "WEEKLY"->{
+   val monday=(cal.clone() as java.util.Calendar).apply{
+    set(java.util.Calendar.DAY_OF_WEEK,java.util.Calendar.MONDAY)
+    set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)
+   }
+   (0..6).map{i->val a=(monday.clone() as java.util.Calendar).apply{add(java.util.Calendar.DAY_OF_YEAR,i)}
+    val b=(a.clone() as java.util.Calendar).apply{add(java.util.Calendar.DAY_OF_YEAR,1)}
+    PeriodBucket(SimpleDateFormat("EEE",Locale.UK).format(a.time),millis(a),millis(b))}
+  }
+  "MONTHLY"->{
+   val first=java.util.Calendar.getInstance().apply{set(year,month,1,0,0,0);set(java.util.Calendar.MILLISECOND,0)}
+   val last=(first.clone() as java.util.Calendar).apply{add(java.util.Calendar.MONTH,1)}
+   val buckets=mutableListOf<PeriodBucket>()
+   var cursor=(first.clone() as java.util.Calendar)
+   var index=1
+   while(cursor.before(last)){
+    val next=(cursor.clone() as java.util.Calendar).apply{
+     val day=get(java.util.Calendar.DAY_OF_WEEK)
+     val daysToMonday=(java.util.Calendar.SATURDAY-day+1)%7
+     add(java.util.Calendar.DAY_OF_YEAR,if(daysToMonday==0)7 else daysToMonday)
+    }
+    val stop=if(next.before(last))next else last
+    buckets+=PeriodBucket("WEEK $index",millis(cursor),millis(stop))
+    cursor=(stop.clone() as java.util.Calendar);index++
+   }
+   buckets
+  }
+  else->(0..11).map{i->
+   val a=java.util.Calendar.getInstance().apply{set(year,i,1,0,0,0);set(java.util.Calendar.MILLISECOND,0)}
+   val b=(a.clone() as java.util.Calendar).apply{add(java.util.Calendar.MONTH,1)}
+   PeriodBucket(SimpleDateFormat("MMM",Locale.UK).format(a.time),millis(a),millis(b))
+  }
+ }
+}
+
+@Composable private fun InteractivePeriodGraph(period:String,matches:List<SavedMatch>){
+ val buckets=remember(period){statsBuckets(period)}
+ val values=remember(period,matches){buckets.map{bucket->
+  val inBucket=matches.filter{it.createdAt>=bucket.start && it.createdAt<bucket.end}
+  BucketWins(bucket,inBucket.count{it.state.snapshot.shoaibFrames>it.state.snapshot.naeemFrames},
+   inBucket.count{it.state.snapshot.naeemFrames>it.state.snapshot.shoaibFrames})
+ }}
+ var selected by remember(period){mutableIntStateOf(values.indexOfLast{it.shoaib+it.naeem>0}.coerceAtLeast(0))}
+ val safeIndex=selected.coerceIn(0,values.lastIndex)
+ val chosen=values[safeIndex]
+ val maxWins=values.maxOfOrNull{maxOf(it.shoaib,it.naeem)}?.coerceAtLeast(1)?:1
+ Text(when(period){"MONTHLY"->"WEEKLY MATCH WINS";"YEARLY"->"MONTHLY MATCH WINS";else->"DAILY MATCH WINS"},color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
+ Text(when(period){"MONTHLY"->"Select a week in this month";"YEARLY"->"Select a month in this year";else->"Select a day this week"},color=Muted,fontSize=10.sp)
+ Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Baize,RoundedCornerShape(10.dp)).padding(horizontal=8.dp,vertical=12.dp),
+  horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.Bottom){
+  values.forEachIndexed{index,item->
+   val active=index==safeIndex
+   Column(Modifier.width(if(period=="MONTHLY")76.dp else 58.dp).background(if(active)Panel else Color.Transparent,RoundedCornerShape(8.dp))
+    .border(if(active)1.5.dp else 0.dp,if(active)Gold else Color.Transparent,RoundedCornerShape(8.dp))
+    .clickable{selected=index}.padding(horizontal=4.dp,vertical=5.dp),
+    horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Bottom){
+    Text("${item.shoaib}:${item.naeem}",color=Cream,fontSize=10.sp,fontWeight=FontWeight.Bold)
+    Row(Modifier.height(88.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.Bottom){
+     Box(Modifier.width(17.dp).height((72f*item.shoaib/maxWins).dp.coerceAtLeast(3.dp)).background(Gold,RoundedCornerShape(topStart=4.dp,topEnd=4.dp)))
+     Box(Modifier.width(17.dp).height((72f*item.naeem/maxWins).dp.coerceAtLeast(3.dp)).background(Color(0xFF8D9C91),RoundedCornerShape(topStart=4.dp,topEnd=4.dp)))
+    }
+    Text(item.bucket.label,color=if(active)Gold else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,maxLines=1)
+   }
+  }
+ }
+ Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).border(1.dp,Gold.copy(alpha=.45f),RoundedCornerShape(9.dp)).padding(11.dp),
+  horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+  Column {Text(chosen.bucket.label,color=Gold,fontWeight=FontWeight.Bold);Text("Selected period",color=Muted,fontSize=10.sp)}
+  Column(horizontalAlignment=Alignment.End){Text("SHO ${chosen.shoaib}   NAE ${chosen.naeem}",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
+   Text("${chosen.shoaib+chosen.naeem} decided wins",color=Muted,fontSize=10.sp)}
  }
 }
 @Composable private fun SectionHeading(title:String,artwork:Int,onBack:()->Unit){
