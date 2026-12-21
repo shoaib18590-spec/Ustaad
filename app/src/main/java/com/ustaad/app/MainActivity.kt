@@ -208,7 +208,7 @@ private fun Splash(onEnter: () -> Unit) {
 @Composable
 private fun BrandTitle(subtitle: String? = null) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("♛", color = Gold, fontSize = 30.sp)
+        Image(painter = painterResource(R.drawable.ustaad_crown), contentDescription = "USTAAD crown", modifier = Modifier.width(52.dp).height(34.dp))
         Text("USTAAD", color = Champagne, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
         if (subtitle != null) Text(subtitle.uppercase(), color = Gold, fontSize = 10.sp, letterSpacing = 2.sp)
     }
