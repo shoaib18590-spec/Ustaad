@@ -155,7 +155,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    ArtworkControl(R.drawable.undo,"Undo last event",Modifier.weight(1f)){vm.undo()}
   }
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   SmallAction("HOME",Modifier.weight(1f)){vm.home()}
+   ArtworkControl(R.drawable.home,"Return home",Modifier.weight(1f)){vm.home()}
    ArtworkControl(R.drawable.end_match,"End match",Modifier.weight(1f),onEnd)
   }
  }
@@ -200,7 +200,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 
 @Composable private fun HistoryContent(matches:List<SavedMatch>,vm:MatchViewModel){
  Column(Modifier.fillMaxSize()){
-  SectionHeading("MATCH HISTORY"){vm.home()}
+  SectionHeading("MATCH HISTORY",R.drawable.match_history){vm.home()}
   if(matches.isEmpty())EmptyState("No completed matches yet.")
   else LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp)){items(matches){m->
    val snap=m.state.snapshot
@@ -212,7 +212,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun MatchDetails(match:SavedMatch,vm:MatchViewModel){
  Column(Modifier.fillMaxSize()){
-  SectionHeading("MATCH DETAILS"){vm.history()}
+  SectionHeading("MATCH DETAILS",R.drawable.match_details){vm.history()}
   val s=match.state.snapshot
   Text("SHOAIB  ${s.shoaibFrames}  :  ${s.naeemFrames}  NAEEM",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
   Text(SimpleDateFormat("dd MMMM yyyy, HH:mm",Locale.UK).format(Date(match.createdAt)),color=Muted)
@@ -226,7 +226,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun FrameDetails(match:SavedMatch,vm:MatchViewModel){
  Column(Modifier.fillMaxSize()){
-  SectionHeading("FRAME DETAILS"){vm.backToDetails()}
+  SectionHeading("FRAME DETAILS",R.drawable.frame_details){vm.backToDetails()}
   val f=match.state.frames.firstOrNull()
   if(f==null)EmptyState("Frame record unavailable.")
   else{
@@ -242,7 +242,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun StatisticsContent(matches:List<SavedMatch>,vm:MatchViewModel){
  Column(Modifier.fillMaxSize()){
-  SectionHeading("PLAYER COMPARISON"){vm.home()}
+  SectionHeading("PLAYER COMPARISON",R.drawable.match_statistics){vm.home()}
   val shFrames=matches.sumOf{it.state.snapshot.shoaibFrames}
   val naFrames=matches.sumOf{it.state.snapshot.naeemFrames}
   val shPoints=matches.sumOf{m->m.state.frames.sumOf{it.shoaibPoints}}
@@ -260,8 +260,12 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   Text("SHOAIB                              NAEEM",color=Cream,fontSize=11.sp,fontWeight=FontWeight.Bold)
  }
 }
-@Composable private fun SectionHeading(title:String,onBack:()->Unit){
- Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(title,color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp,fontSize=14.sp);Spacer(Modifier.weight(1f));TextButton(onClick=onBack){Text("BACK",color=Cream)}}
+@Composable private fun SectionHeading(title:String,artwork:Int,onBack:()->Unit){
+ Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
+  Image(painterResource(artwork),contentDescription=null,modifier=Modifier.size(36.dp),contentScale=ContentScale.Fit)
+  Text(title,color=Gold,fontWeight=FontWeight.Bold,letterSpacing=1.3.sp,fontSize=13.sp,modifier=Modifier.weight(1f))
+  ArtworkControl(R.drawable.back,"Back",Modifier.width(78.dp),onBack)
+ }
  Spacer(Modifier.height(10.dp))
 }
 @Composable private fun CardRow(title:String,sub:String,detail:String,onClick:()->Unit){
