@@ -239,23 +239,81 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
 }
 @Composable private fun StatisticsContent(matches:List<SavedMatch>,vm:MatchViewModel){
- Column(Modifier.fillMaxSize()){
-  SectionHeading("PLAYER COMPARISON",R.drawable.match_statistics){vm.home()}
-  val shFrames=matches.sumOf{it.state.snapshot.shoaibFrames}
-  val naFrames=matches.sumOf{it.state.snapshot.naeemFrames}
-  val shPoints=matches.sumOf{m->m.state.frames.sumOf{it.shoaibPoints}}
-  val naPoints=matches.sumOf{m->m.state.frames.sumOf{it.naeemPoints}}
-  val shBreak=matches.maxOfOrNull{it.state.frames.maxOfOrNull{f->f.shoaibHighestBreak}?:0}?:0
-  val naBreak=matches.maxOfOrNull{it.state.frames.maxOfOrNull{f->f.naeemHighestBreak}?:0}?:0
-  val shFouls=matches.sumOf{it.state.snapshot.shoaibFouls}
-  val naFouls=matches.sumOf{it.state.snapshot.naeemFouls}
-  val shWins=matches.count{it.state.snapshot.shoaibFrames>it.state.snapshot.naeemFrames}
-  val naWins=matches.count{it.state.snapshot.naeemFrames>it.state.snapshot.shoaibFrames}
-  listOf("MATCHES COMPLETED" to matches.size.toString(),"MATCH WINS" to "$shWins  :  $naWins","FRAMES WON" to "$shFrames  :  $naFrames","TOTAL FRAME POINTS" to "$shPoints  :  $naPoints","HIGHEST BREAK" to "$shBreak  :  $naBreak","FOULS" to "$shFouls  :  $naFouls").forEach{(label,value)->
-   Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(15.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
-   Spacer(Modifier.height(8.dp))
+ var period by remember { mutableStateOf("WEEKLY") }
+ val now=remember { java.util.Calendar.getInstance() }
+ val start=remember(period) {
+  (now.clone() as java.util.Calendar).apply {
+   when(period){
+    "WEEKLY"->{set(java.util.Calendar.DAY_OF_WEEK,java.util.Calendar.MONDAY);set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)}
+    "MONTHLY"->{set(java.util.Calendar.DAY_OF_MONTH,1);set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)}
+    else->{set(java.util.Calendar.DAY_OF_YEAR,1);set(java.util.Calendar.HOUR_OF_DAY,0);set(java.util.Calendar.MINUTE,0);set(java.util.Calendar.SECOND,0);set(java.util.Calendar.MILLISECOND,0)}
+   }
   }
-  Text("SHOAIB                              NAEEM",color=Cream,fontSize=11.sp,fontWeight=FontWeight.Bold)
+ }
+ val end=remember(period,start.timeInMillis) {
+  (start.clone() as java.util.Calendar).apply {
+   when(period){"WEEKLY"->add(java.util.Calendar.DAY_OF_YEAR,7);"MONTHLY"->add(java.util.Calendar.MONTH,1);else->add(java.util.Calendar.YEAR,1)}
+  }
+ }
+ val periodMatches=matches.filter{it.state.snapshot.matchComplete && it.createdAt>=start.timeInMillis && it.createdAt<end.timeInMillis}
+ val shWins=periodMatches.count{it.state.snapshot.shoaibFrames>it.state.snapshot.naeemFrames}
+ val naWins=periodMatches.count{it.state.snapshot.naeemFrames>it.state.snapshot.shoaibFrames}
+ val decided=shWins+naWins
+ val shPct=if(decided==0)0 else (shWins*100/decided)
+ val naPct=if(decided==0)0 else 100-shPct
+ val shFrames=periodMatches.sumOf{it.state.snapshot.shoaibFrames}
+ val naFrames=periodMatches.sumOf{it.state.snapshot.naeemFrames}
+ val shPoints=periodMatches.sumOf{m->m.state.frames.sumOf{it.shoaibPoints}}
+ val naPoints=periodMatches.sumOf{m->m.state.frames.sumOf{it.naeemPoints}}
+ val shBreak=periodMatches.maxOfOrNull{m->m.state.frames.maxOfOrNull{it.shoaibHighestBreak}?:0}?:0
+ val naBreak=periodMatches.maxOfOrNull{m->m.state.frames.maxOfOrNull{it.naeemHighestBreak}?:0}?:0
+ val winner=when{shWins>naWins->"SHOAIB";naWins>shWins->"NAEEM";else->if(decided==0)"NO WINNER YET" else "LEVEL"}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+  SectionHeading("STATISTICS & WINNERS",R.drawable.match_statistics){vm.home()}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   listOf("WEEKLY" to R.drawable.weekly,"MONTHLY" to R.drawable.monthly,"YEARLY" to R.drawable.yearly).forEach{(label,image)->
+    Box(Modifier.weight(1f).height(66.dp).border(if(period==label)2.dp else 1.dp,if(period==label)Gold else Gold.copy(alpha=.45f),RoundedCornerShape(10.dp)).clickable{period=label}.padding(3.dp),contentAlignment=Alignment.Center){
+     Image(painterResource(image),contentDescription="$label statistics",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+    }
+   }
+  }
+  Text("$period WINNER",color=Gold,fontWeight=FontWeight.ExtraBold,letterSpacing=1.5.sp,fontSize=15.sp)
+  Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).border(1.dp,Gold.copy(alpha=.55f),RoundedCornerShape(12.dp)).padding(13.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+   Column {Text(winner,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Black);Text("$decided decided matches",color=Muted,fontSize=11.sp)}
+   Text("🏆",fontSize=30.sp)
+  }
+  Text("MATCH WINS",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
+  Row(Modifier.fillMaxWidth().height(100.dp).background(Baize,RoundedCornerShape(10.dp)).padding(10.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.Bottom){
+   val maxWins=maxOf(shWins,naWins,1)
+   Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Bottom){
+    Text("$shWins",color=Cream,fontWeight=FontWeight.Bold)
+    Box(Modifier.fillMaxWidth(.65f).height((58f*shWins/maxWins).dp.coerceAtLeast(4.dp)).background(Gold,RoundedCornerShape(topStart=5.dp,topEnd=5.dp)))
+    Text("SHOAIB",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+   }
+   Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Bottom){
+    Text("$naWins",color=Cream,fontWeight=FontWeight.Bold)
+    Box(Modifier.fillMaxWidth(.65f).height((58f*naWins/maxWins).dp.coerceAtLeast(4.dp)).background(Color(0xFF8D9C91),RoundedCornerShape(topStart=5.dp,topEnd=5.dp)))
+    Text("NAEEM",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+   }
+  }
+  Text("WIN PERCENTAGE",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
+  Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
+   Column(horizontalAlignment=Alignment.CenterHorizontally){Text("$shPct%",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Black);Text("SHOAIB",color=Cream,fontSize=10.sp)}
+   Box(Modifier.size(116.dp),contentAlignment=Alignment.Center){
+    Canvas(Modifier.fillMaxSize()){
+     val sw=16.dp.toPx()
+     drawArc(color=Color(0xFF60766B),startAngle=-90f,sweepAngle=360f,useCenter=false,style=androidx.compose.ui.graphics.drawscope.Stroke(sw))
+     if(decided>0)drawArc(color=Gold,startAngle=-90f,sweepAngle=360f*shPct/100f,useCenter=false,style=androidx.compose.ui.graphics.drawscope.Stroke(sw,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+    }
+    Text(if(decided==0)"--" else "$shPct : $naPct",color=Cream,fontSize=15.sp,fontWeight=FontWeight.ExtraBold)
+   }
+   Column(horizontalAlignment=Alignment.CenterHorizontally){Text("$naPct%",color=Color(0xFFB7C6BD),fontSize=22.sp,fontWeight=FontWeight.Black);Text("NAEEM",color=Cream,fontSize=10.sp)}
+  }
+  Text("PERIOD TOTALS",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
+  listOf("Completed matches" to periodMatches.size.toString(),"Frames won" to "$shFrames : $naFrames","Total frame points" to "$shPoints : $naPoints","Highest break" to "$shBreak : $naBreak").forEach{(label,value)->
+   Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
+  }
+  if(periodMatches.isEmpty())Text("No completed matches recorded for this period yet.",color=Muted,fontSize=11.sp)
  }
 }
 @Composable private fun SectionHeading(title:String,artwork:Int,onBack:()->Unit){
