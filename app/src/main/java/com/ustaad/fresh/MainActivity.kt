@@ -25,6 +25,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,8 @@ private val Panel=Color(0xFF124F40)
 private val Gold=Color(0xFFD6B15C)
 private val Cream=Color(0xFFF6F0E2)
 private val Muted=Color(0xFFB7C6BD)
+
+@Composable private fun Modifier.feltPanel(shape:Shape):Modifier = this.clip(shape).paint(painterResource(R.drawable.panel_felt),contentScale=ContentScale.FillBounds)
 
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{UstaadApp()}}
