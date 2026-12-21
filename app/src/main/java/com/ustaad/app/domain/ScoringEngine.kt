@@ -9,6 +9,8 @@ data class ScoringState(
     val currentBreak: Int = 0,
     val shoaibHighestBreak: Int = 0,
     val naeemHighestBreak: Int = 0,
+    val frameShoaibHighestBreak: Int = 0,
+    val frameNaeemHighestBreak: Int = 0,
     val frameNumber: Int = 1,
     val frameId: String = UUID.randomUUID().toString(),
     val shoaibFrames: Int = 0,
@@ -56,6 +58,8 @@ object ScoringEngine {
             currentBreak = current,
             shoaibHighestBreak = if (isShoaib) maxOf(state.shoaibHighestBreak, current) else state.shoaibHighestBreak,
             naeemHighestBreak = if (!isShoaib) maxOf(state.naeemHighestBreak, current) else state.naeemHighestBreak,
+            frameShoaibHighestBreak = if (isShoaib) maxOf(state.frameShoaibHighestBreak, current) else state.frameShoaibHighestBreak,
+            frameNaeemHighestBreak = if (!isShoaib) maxOf(state.frameNaeemHighestBreak, current) else state.frameNaeemHighestBreak,
             redsRemaining = remaining,
             redNext = if (value == 1) false else remaining > 0,
             clearanceStarted = state.clearanceStarted || startsClearance,
@@ -97,6 +101,7 @@ object ScoringEngine {
         require(state.frameComplete && !state.matchComplete)
         return state.copy(
             shoaibScore = 0, naeemScore = 0, currentBreak = 0,
+            frameShoaibHighestBreak = 0, frameNaeemHighestBreak = 0,
             frameNumber = state.frameNumber + 1, frameId = UUID.randomUUID().toString(), redsRemaining = 15,
             redNext = true, clearanceStarted = false, nextClearanceValue = 2,
             frameComplete = false, activePlayer = other(state.activePlayer),
