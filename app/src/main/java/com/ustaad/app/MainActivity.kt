@@ -48,7 +48,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 private enum class AppTab(val label: String) {
-    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary")
 }
 
 class MainActivity : ComponentActivity() {
@@ -74,6 +74,7 @@ fun UstaadApp(store: LocalMatchStore) {
     var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
     var showNewMatchConfirm by remember { mutableStateOf(false) }
+    var showEndMatchConfirm by remember { mutableStateOf(false) }
     var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
 
@@ -244,6 +245,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )
                         },
                         onEnd = { showEndFrame = true },
+                        onEndMatch = { showEndMatchConfirm = true },
                         onNewFrame = { update(MatchEngine.newFrame(session)) },
                         onStartRules = { startRulesScoring() },
                         onPotBall = { ball, redCount ->
@@ -306,6 +308,12 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.HISTORY -> HistoryScreen(archive)
                     AppTab.RECORDS -> RecordsScreen(archive)
                     AppTab.SETTINGS -> SettingsScreen()
+                    AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
+                        session = session,
+                        archive = archive,
+                        onDashboard = { selectedTab = AppTab.DASHBOARD },
+                        onNewMatch = { beginNewMatch() }
+                    )
                 }
             }
             Row(
@@ -316,7 +324,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                AppTab.values().filter { it != AppTab.RECORDS }.forEach { tab ->
+                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY }.forEach { tab ->
                     val active = selectedTab == tab
                     val glow = when(tab) {
                         AppTab.DASHBOARD -> Gold
@@ -357,6 +365,24 @@ fun UstaadApp(store: LocalMatchStore) {
             }
             }
         }
+    }
+
+    if (showEndMatchConfirm) {
+        AlertDialog(
+            onDismissRequest = { showEndMatchConfirm = false },
+            title = { Text("End this match?") },
+            text = { Text("The current frame will remain recorded as unfinished. Only completed frames count towards the match result.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showEndMatchConfirm = false
+                    update(MatchEngine.endMatch(session))
+                    selectedTab = AppTab.MATCH_SUMMARY
+                }) { Text("END MATCH") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndMatchConfirm = false }) { Text("CONTINUE MATCH") }
+            }
+        )
     }
 
     if (showNewMatchConfirm) {
@@ -433,6 +459,71 @@ fun UstaadApp(store: LocalMatchStore) {
                 }
             },
             dismissButton = { TextButton(onClick = { showFoulDecision = false }) { Text("Cancel") } })
+    }
+}
+
+@Composable
+private fun MatchSummaryScreen(
+    session: MatchSession,
+    archive: MatchArchive,
+    onDashboard: () -> Unit,
+    onNewMatch: () -> Unit
+) {
+    val state = session.state
+    val shoaib = state.player(PlayerId.ONE)
+    val naeem = state.player(PlayerId.TWO)
+    val completedFrames = archive.frames.filter { it.matchId == state.matchId }
+    val winner = when {
+        shoaib.framesWon > naeem.framesWon -> "SHOAIB"
+        naeem.framesWon > shoaib.framesWon -> "NAEEM"
+        else -> "MATCH LEVEL"
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("MATCH SUMMARY", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Image(
+            painterResource(R.drawable.ustaad_logo_original),
+            contentDescription = "USTAAD",
+            modifier = Modifier.fillMaxWidth(.62f).height(76.dp),
+            contentScale = ContentScale.Fit
+        )
+        NeonPanel("FINAL MATCH RESULT") {
+            Text(winner, color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(88.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("SHOAIB", color = Cream, fontWeight = FontWeight.Bold)
+                    Text(shoaib.framesWon.toString(), color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(88.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("NAEEM", color = Cream, fontWeight = FontWeight.Bold)
+                    Text(naeem.framesWon.toString(), color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            Text("${completedFrames.size} completed frames recorded", color = Muted, fontSize = 11.sp)
+            if (!state.frameFinished) {
+                Text("The final frame was unfinished and has not been counted.", color = Muted, fontSize = 10.sp)
+            }
+        }
+        NeonPanel("FRAME RESULTS") {
+            if (completedFrames.isEmpty()) {
+                Text("No completed frames in this match.", color = Muted)
+            } else {
+                completedFrames.sortedBy { it.frameNumber }.forEach { frame ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("FRAME ${frame.frameNumber}", color = Cream, fontWeight = FontWeight.Bold)
+                        Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Gold, fontWeight = FontWeight.Black)
+                        Text(if (frame.winner == PlayerId.ONE) "SHO" else "NAE", color = Cream, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        DashboardImageTile(R.drawable.action_new_match, "NEW MATCH", "Start another open-ended match", onNewMatch)
+        DashboardImageTile(R.drawable.action_home, "HOME", "Return to Match Centre", onDashboard)
     }
 }
 
@@ -568,6 +659,7 @@ private fun ScoreboardScreen(
     onSwitch: () -> Unit,
     onUndo: () -> Unit,
     onEnd: () -> Unit,
+    onEndMatch: () -> Unit,
     onNewFrame: () -> Unit,
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
@@ -717,6 +809,13 @@ private fun ScoreboardScreen(
         if (rules != null && !rules.frameFinished && !state.respottedBlack) {
             Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
         }
+        NeonActionButton(
+            "END MATCH",
+            onEndMatch,
+            Modifier.fillMaxWidth(),
+            Color(0xFFFF555D),
+            outlined = true
+        )
     }
 }
 

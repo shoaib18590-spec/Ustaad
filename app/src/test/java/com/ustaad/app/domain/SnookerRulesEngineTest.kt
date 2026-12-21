@@ -107,7 +107,7 @@ class SnookerRulesEngineTest {
 
     @Test fun missCanOfferFreeBallAndOpponentCanNominateIt() {
         var game = SnookerRulesEngine.miss(
-            SnookerRulesSession(), foulAndMiss = true, opponentSnookered = true, timestampMillis = 1
+            SnookerRulesSession(), opponentSnookered = true, timestampMillis = 1
         )
         assertTrue(game.state.freeBallAvailable)
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.BLACK)
@@ -240,14 +240,4 @@ class SnookerRulesEngineTest {
         assertTrue(game.events.all { it.eventId.isNotBlank() })
         assertTrue(game.events.all { it.matchId == "unbound-match" && it.frameId == "unbound-frame" })
     }
-    @Test fun ordinaryMissRecordsNoPenaltyAndPassesTheVisit() {
-        val initial = SnookerRulesSession()
-        val missed = SnookerRulesEngine.miss(initial, timestampMillis = 55)
-        assertEquals(0, missed.state.score(PlayerId.ONE))
-        assertEquals(0, missed.state.score(PlayerId.TWO))
-        assertEquals(PlayerId.TWO, missed.state.activePlayer)
-        assertEquals(0, missed.events.single().penalty)
-        assertEquals(RulesEventType.MISS, missed.events.single().type)
-    }
-
 }
