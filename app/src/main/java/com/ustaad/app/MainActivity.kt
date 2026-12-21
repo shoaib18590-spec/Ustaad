@@ -379,8 +379,15 @@ private fun BallButton(value: Int, colour: Color, modifier: Modifier, onPot: (In
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val settings = remember { context.getSharedPreferences("ustaad_settings", android.content.Context.MODE_PRIVATE) }
-    val ballName = when (value) { 1 -> "ball_red"; 2 -> "ball_yellow"; 3 -> "ball_green"; 4 -> "ball_brown"; 5 -> "ball_blue"; 6 -> "ball_pink"; else -> "ball_black" }
-    val imageId = remember(value) { context.resources.getIdentifier(ballName, "drawable", context.packageName) }
+    val imageId = when (value) {
+        1 -> R.drawable.ball_red
+        2 -> R.drawable.ball_yellow
+        3 -> R.drawable.ball_green
+        4 -> R.drawable.ball_brown
+        5 -> R.drawable.ball_blue
+        6 -> R.drawable.ball_pink
+        else -> R.drawable.ball_black
+    }
     Column(modifier.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(7.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable { if (settings.getBoolean("vibration_enabled", true)) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onPot(value) }, contentAlignment = Alignment.Center) {
             if (imageId != 0) {
@@ -402,7 +409,7 @@ private fun CueBallButton(modifier: Modifier, onClick: ()->Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val settings = remember { context.getSharedPreferences("ustaad_settings", android.content.Context.MODE_PRIVATE) }
-    val imageId = remember { context.resources.getIdentifier("ball_white", "drawable", context.packageName) }
+    val imageId = R.drawable.ball_white
     Column(modifier.padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(8.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable { if (settings.getBoolean("vibration_enabled", true)) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }, contentAlignment = Alignment.Center) {
             if (imageId != 0) Image(painterResource(imageId), contentDescription = "End visit", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
