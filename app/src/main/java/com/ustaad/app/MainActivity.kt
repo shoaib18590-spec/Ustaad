@@ -339,11 +339,17 @@ private fun Rivalry(s: ScoringState, onBack: ()->Unit) {
     }
 }
 @Composable
-private fun BreakDetails(s: ScoringState, onBack: ()->Unit) {
+private fun EventDetails(events: List<MatchEventEntity>, onBack: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("BREAK DETAILS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        s.events.filter { it.kind=="POT" }.forEach { Text("${it.player}  •  ${it.value} points  •  Frame ${it.frame}", color = Ivory) }
-        Text("Current break: ${s.currentBreak}", color = Gold)
+        Text("MATCH DETAILS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        if (events.isEmpty()) Text("No event-by-event record is available for this match.", color = Muted)
+        events.forEach { event ->
+            Panel(Modifier.fillMaxWidth()) {
+                Text("FRAME ${event.frame}", color = Gold, fontSize = 10.sp)
+                Text("${event.player}  •  ${event.type} ${if (event.value > 0) event.value else ""}", color = Ivory)
+            }
+        }
+        TextButton(onClick = onBack) { Text("BACK TO HISTORY", color = Gold) }
     }
 }
 @Composable
