@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
@@ -146,11 +147,14 @@ fun UstaadApp(store: LocalMatchStore) {
         update(MatchSession(updated, session.undo + MatchEvent("Start ball-by-ball scoring", current)))
     }
 
+    val clubBackground = painterResource(R.drawable.ustaad_club_background)
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
-        Column(
+        Box(Modifier.fillMaxSize()) {
+            Image(clubBackground, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(
             Modifier.fillMaxSize()
                 .drawBehind {
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
@@ -308,6 +312,7 @@ fun UstaadApp(store: LocalMatchStore) {
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -536,30 +541,33 @@ private fun ScoreboardScreen(
 
 @Composable
 private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
-    val face = when (ball) {
-        SnookerBall.RED -> Color(0xFFE12624)
-        SnookerBall.YELLOW -> Color(0xFFFFD52F)
-        SnookerBall.GREEN -> Color(0xFF20B94E)
-        SnookerBall.BROWN -> Color(0xFF8A4C25)
-        SnookerBall.BLUE -> Color(0xFF1477E8)
-        SnookerBall.PINK -> Color(0xFFED6B9A)
-        SnookerBall.BLACK -> Color(0xFF171B1A)
-    }
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = face,
-        modifier = Modifier.size(54.dp)
-            .border(2.dp, Color(0xFFFFE9A8), CircleShape)
-            .shadow(7.dp, CircleShape),
-        tonalElevation = 5.dp
+        color = Color.Transparent,
+        modifier = Modifier.size(58.dp)
+            .border(1.5.dp, Color(0xFFFFE9A8), CircleShape)
+            .shadow(8.dp, CircleShape),
+        tonalElevation = 0.dp
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(ball.points.toString(), color = if (ball == SnookerBall.YELLOW || ball == SnookerBall.PINK) Color(0xFF20170B) else Color.White,
-                fontSize = 20.sp, fontWeight = FontWeight.Black)
-        }
+        Image(
+            painter = painterResource(ballResource(ball)),
+            contentDescription = ball.name,
+            modifier = Modifier.fillMaxSize().padding(1.dp),
+            contentScale = ContentScale.Fit
+        )
     }
+}
+
+private fun ballResource(ball: SnookerBall): Int = when (ball) {
+    SnookerBall.RED -> R.drawable.ball_red
+    SnookerBall.YELLOW -> R.drawable.ball_yellow
+    SnookerBall.GREEN -> R.drawable.ball_green
+    SnookerBall.BROWN -> R.drawable.ball_brown
+    SnookerBall.BLUE -> R.drawable.ball_blue
+    SnookerBall.PINK -> R.drawable.ball_pink
+    SnookerBall.BLACK -> R.drawable.ball_black
 }
 
 @Composable
@@ -579,14 +587,19 @@ private fun PlayerScorePanel(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20)),
         border = androidx.compose.foundation.BorderStroke(1.dp, edge.copy(alpha = if (isActive) 0.9f else 0.3f))
     ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(if (isActive) Color(0xFF17633D) else Color(0xFF10382B), Color(0xFF062319))
-                )).padding(horizontal = 5.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
+        Box(Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(R.drawable.ustaad_content_panel_background),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop
+            )
+            Column(
+                Modifier.fillMaxWidth().background(Color(0x99031D14))
+                    .padding(horizontal = 5.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
             Text(
                 when {
                     isActive && respottedBlack -> "AT BLACK"
@@ -619,6 +632,7 @@ private fun PlayerScorePanel(
             )
             Text("Highest break ${player.highestBreak}", color = Cream, fontSize = 11.sp)
             Text("Frames ${player.framesWon}", color = Muted, fontSize = 11.sp)
+            }
         }
     }
 }
@@ -926,31 +940,39 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
 
 private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
     PlayerId.ONE -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.shoaib_active_blend
-        AvatarState.SEATED -> R.drawable.shoaib_seated_blend
-        AvatarState.CRYING -> R.drawable.shoaib_crying_blend
-        AvatarState.GRINNING -> R.drawable.shoaib_grinning_blend
+        AvatarState.ACTIVE -> R.drawable.shoaib_avatar
+        AvatarState.SEATED -> R.drawable.shoaib_player_portrait
+        AvatarState.CRYING -> R.drawable.shoaib_crying
+        AvatarState.GRINNING -> R.drawable.shoaib_grinning
     }
     PlayerId.TWO -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.naeem_active_blend
-        AvatarState.SEATED -> R.drawable.naeem_seated_blend
-        AvatarState.CRYING -> R.drawable.naeem_crying_blend
-        AvatarState.GRINNING -> R.drawable.naeem_grinning_blend
+        AvatarState.ACTIVE -> R.drawable.naeem_avatar
+        AvatarState.SEATED -> R.drawable.naeem_player_portrait
+        AvatarState.CRYING -> R.drawable.naeem_crying
+        AvatarState.GRINNING -> R.drawable.naeem_grinning
     }
 }
 
 
 @Composable
 private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(
+    Box(
         Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xCC176044), Color(0xD9083022), Color(0xE6031D14))), RoundedCornerShape(18.dp))
-            .border(2.dp, Gold.copy(alpha = .72f), RoundedCornerShape(18.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .border(2.dp, Gold.copy(alpha = .78f), RoundedCornerShape(18.dp))
     ) {
-        Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-        content()
+        Image(
+            painter = painterResource(R.drawable.ustaad_content_panel_background),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop
+        )
+        Column(
+            Modifier.fillMaxWidth().background(Color(0x88031D14)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            content()
+        }
     }
 }
 
