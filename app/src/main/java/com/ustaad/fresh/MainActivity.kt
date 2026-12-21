@@ -9,6 +9,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -81,23 +83,30 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
     Text("Select the penalty awarded to the opponent.",color=Cream)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-     listOf(4,5,6,7).forEach{v->Button(onClick={penalty=v;vm.foul(v);showFoul=false},colors=ButtonDefaults.buttonColors(containerColor=if(penalty==v)Gold else Baize,contentColor=if(penalty==v)Deep else Cream)){Text("$v")}}
+     listOf(4,5,6,7).forEach{v->
+      val image=when(v){4->R.drawable.foul_4;5->R.drawable.foul_5;6->R.drawable.foul_6;else->R.drawable.foul_7}
+      ArtworkControl(image,"Foul penalty $v",Modifier.weight(1f)){penalty=v;vm.foul(v);showFoul=false}
+     }
     }
    }
   },confirmButton={TextButton(onClick={showFoul=false}){Text("CANCEL",color=Cream)}})
-  if(showFoulDecision)AlertDialog(onDismissRequest={showFoulDecision=false},containerColor=Panel,title={Text("FOUL RECORDED",color=Gold)},text={Text("Who takes the next shot?",color=Cream)},confirmButton={TextButton(onClick={vm.resolveFoul(FoulDecision.RETAKE);showFoulDecision=false}){Text("RETAKE",color=Gold)}},dismissButton={TextButton(onClick={vm.resolveFoul(FoulDecision.NEXT_PLAYER);showFoulDecision=false}){Text("NEXT PLAYER",color=Cream)}})
-  if(showEnd)AlertDialog(onDismissRequest={showEnd=false},containerColor=Panel,title={Text("END MATCH?",color=Gold)},text={Text("Save this session and its recorded frames?",color=Cream)},confirmButton={TextButton(onClick={vm.finishMatch();showEnd=false;vm.home()}){Text("FINISH SESSION",color=Gold)}},dismissButton={TextButton(onClick={showEnd=false}){Text("CANCEL",color=Cream)}})
+  if(showFoulDecision)AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FOUL RECORDED",color=Gold)},text={Text("Choose who takes the next shot.",color=Cream)},confirmButton={ArtworkControl(R.drawable.retake,"Retake the shot",Modifier.width(112.dp)){vm.resolveFoul(FoulDecision.RETAKE);showFoulDecision=false}},dismissButton={ArtworkControl(R.drawable.next_player,"Next player",Modifier.width(112.dp)){vm.resolveFoul(FoulDecision.NEXT_PLAYER);showFoulDecision=false}})
+  if(showEnd)AlertDialog(onDismissRequest={showEnd=false},containerColor=Panel,title={Text("END MATCH?",color=Gold)},text={Text("Save this session and its recorded frames?",color=Cream)},confirmButton={ArtworkControl(R.drawable.confirm,"Confirm finish session",Modifier.width(112.dp)){vm.finishMatch();showEnd=false;vm.home()}},dismissButton={ArtworkControl(R.drawable.cancel,"Cancel ending match",Modifier.width(112.dp)){showEnd=false}})
   if(s?.frameComplete==true && current?.state?.frames?.any{it.number==s.frameNumber}==true && !s.matchComplete){
-   AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FRAME COMPLETE",color=Gold)},text={Text("Frame ${s.frameNumber} has been saved.",color=Cream)},confirmButton={TextButton(onClick={vm.nextFrame()}){Text("NEXT FRAME",color=Gold)}},dismissButton={TextButton(onClick={vm.finishMatch();vm.home()}){Text("FINISH SESSION",color=Cream)}})
+   AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FRAME COMPLETE",color=Gold)},text={Text("Frame ${s.frameNumber} has been saved.",color=Cream)},confirmButton={ArtworkControl(R.drawable.next_frame,"Start next frame",Modifier.width(112.dp)){vm.nextFrame()}},dismissButton={ArtworkControl(R.drawable.finish_session,"Finish session",Modifier.width(112.dp)){vm.finishMatch();vm.home()}})
   }
  }
 }
 
 @Composable private fun HomeContent(current:SavedMatch?,vm:MatchViewModel){
- Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(13.dp)){
+ Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(13.dp)){
   Spacer(Modifier.height(12.dp))
   Text("THE TABLE IS YOURS",color=Gold,fontSize=12.sp,letterSpacing=3.sp)
   Text("Shoaib  vs  Naeem",color=Cream,fontSize=29.sp,fontWeight=FontWeight.Bold)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   PlayerPortraitCard("SHOAIB",R.drawable.shoaib_portrait,R.drawable.shoaib_avatar,Modifier.weight(1f))
+   PlayerPortraitCard("NAEEM",R.drawable.naeem_portrait,R.drawable.naeem_avatar,Modifier.weight(1f))
+  }
   Text("Two players. One table. Every point recorded.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(8.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -119,11 +128,11 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 
 @Composable private fun LiveContent(match:SavedMatch,vm:MatchViewModel,onFoul:()->Unit,onEnd:()->Unit){
  val s=match.state.snapshot
- Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("FRAME ${s.frameNumber}",color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("AT THE TABLE: ${s.activePlayer.name}",color=Cream,fontSize=11.sp,fontWeight=FontWeight.Bold)}
   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-   ScorePanel("SHOAIB",s.shoaibPoints,s.activePlayer==Player.SHOAIB,Modifier.weight(1f))
-   ScorePanel("NAEEM",s.naeemPoints,s.activePlayer==Player.NAEEM,Modifier.weight(1f))
+   ScorePanel("SHOAIB",s.shoaibPoints,s.activePlayer==Player.SHOAIB,R.drawable.shoaib_avatar,Modifier.weight(1f))
+   ScorePanel("NAEEM",s.naeemPoints,s.activePlayer==Player.NAEEM,R.drawable.naeem_avatar,Modifier.weight(1f))
   }
   Row(Modifier.fillMaxWidth().background(Baize,RoundedCornerShape(10.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){
    Column{Text("CURRENT BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text(s.currentBreak.toString(),color=Gold,fontSize=25.sp,fontWeight=FontWeight.Black)}
@@ -135,7 +144,9 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   }
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
    balls.drop(4).forEach{BallButton(it,Modifier.weight(1f)){vm.score(it)}}
-   Box(Modifier.weight(1f).height(62.dp).background(Color.White,CircleShape).border(2.dp,Gold,CircleShape).clickable{vm.handover()}.padding(4.dp),contentAlignment=Alignment.Center){Text("WHITE\nEND VISIT",color=Deep,fontSize=9.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)}
+   Box(Modifier.weight(1f).height(68.dp).clickable{vm.handover()},contentAlignment=Alignment.Center){
+   Image(painterResource(R.drawable.white_ball),contentDescription="White ball, end visit",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+  }
   }
   Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
    ArtworkControl(R.drawable.foul,"Record foul",Modifier.weight(1f),onFoul)
@@ -149,10 +160,22 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   }
  }
 }
-@Composable private fun ScorePanel(name:String,score:Int,active:Boolean,modifier:Modifier){
- Column(modifier.background(if(active)Color(0xFF1B604A)else Panel,RoundedCornerShape(14.dp)).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2C6858),RoundedCornerShape(14.dp)).padding(12.dp)){
-  Text(if(active)"● $name" else name,color=if(active)Gold else Muted,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
-  Text(score.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
+@Composable private fun ScorePanel(name:String,score:Int,active:Boolean,avatar:Int,modifier:Modifier){
+ Row(modifier.background(if(active)Color(0xFF1B604A)else Panel,RoundedCornerShape(14.dp)).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2C6858),RoundedCornerShape(14.dp)).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  Image(painterResource(avatar),contentDescription="$name player avatar",modifier=Modifier.size(48.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
+  Column(Modifier.weight(1f)){
+   Text(if(active)"● $name" else name,color=if(active)Gold else Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
+   Text(score.toString(),color=Cream,fontSize=34.sp,fontWeight=FontWeight.Black)
+  }
+ }
+}
+@Composable private fun PlayerPortraitCard(name:String,portrait:Int,avatar:Int,modifier:Modifier){
+ Column(modifier.background(Panel,RoundedCornerShape(13.dp)).border(1.dp,Gold.copy(alpha=.65f),RoundedCornerShape(13.dp)).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+  Image(painterResource(portrait),contentDescription="$name player portrait",modifier=Modifier.fillMaxWidth().height(116.dp),contentScale=ContentScale.Fit)
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+   Image(painterResource(avatar),contentDescription=null,modifier=Modifier.size(25.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
+   Text(name,color=Gold,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
+  }
  }
 }
 @Composable private fun BallButton(ball:Ball,modifier:Modifier,onClick:()->Unit){
