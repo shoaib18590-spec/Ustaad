@@ -19,6 +19,7 @@ object ScoringSnapshotCodec {
         put("shoaibScore", s.shoaibScore); put("naeemScore", s.naeemScore)
         put("activePlayer", s.activePlayer); put("currentBreak", s.currentBreak)
         put("shoaibHighestBreak", s.shoaibHighestBreak); put("naeemHighestBreak", s.naeemHighestBreak)
+        put("frameShoaibHighestBreak", s.frameShoaibHighestBreak); put("frameNaeemHighestBreak", s.frameNaeemHighestBreak)
         put("frameNumber", s.frameNumber); put("frameId", s.frameId); put("shoaibFrames", s.shoaibFrames); put("naeemFrames", s.naeemFrames)
         put("redsRemaining", s.redsRemaining); put("redNext", s.redNext)
         put("clearanceStarted", s.clearanceStarted); put("nextClearanceValue", s.nextClearanceValue)
@@ -35,6 +36,7 @@ object ScoringSnapshotCodec {
             shoaibScore = o.optInt("shoaibScore"), naeemScore = o.optInt("naeemScore"),
             activePlayer = o.optString("activePlayer", "Shoaib"), currentBreak = o.optInt("currentBreak"),
             shoaibHighestBreak = o.optInt("shoaibHighestBreak"), naeemHighestBreak = o.optInt("naeemHighestBreak"),
+            frameShoaibHighestBreak = o.optInt("frameShoaibHighestBreak"), frameNaeemHighestBreak = o.optInt("frameNaeemHighestBreak"),
             frameNumber = o.optInt("frameNumber", 1), frameId = o.optString("frameId", java.util.UUID.randomUUID().toString()), shoaibFrames = o.optInt("shoaibFrames"), naeemFrames = o.optInt("naeemFrames"),
             redsRemaining = o.optInt("redsRemaining", 15), redNext = o.optBoolean("redNext", true),
             clearanceStarted = o.optBoolean("clearanceStarted"), nextClearanceValue = o.optInt("nextClearanceValue", 2),
