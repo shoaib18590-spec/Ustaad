@@ -11,4 +11,31 @@ class SnookerEngineTest {
  @Test fun passHandsOver(){var s=ok(SnookerEngine.pot(MatchState(),Ball.RED));s=ok(SnookerEngine.handOver(s,MatchEventType.PASS));assertEquals(Player.NAEEM,s.activePlayer);assertEquals(0,s.currentBreak)}
  @Test fun matchCompletionLocksUndo(){val s=ok(SnookerEngine.finishMatch(MatchState()));assertTrue(SnookerEngine.undo(s) is EngineResult.Rejected)}
  @Test fun clearanceOrderIsEnforced(){var s=MatchState(EngineSnapshot(redsRemaining=0,phase=VisitPhase.CLEARANCE));assertTrue(SnookerEngine.pot(s,Ball.GREEN) is EngineResult.Rejected);s=ok(SnookerEngine.pot(s,Ball.YELLOW));assertEquals(1,s.snapshot.clearanceIndex)}
+ @Test fun unresolvedFoulBlocksScoringAndVisitChanges(){
+  val s=ok(SnookerEngine.foul(MatchState(),5))
+  assertTrue(s.hasPendingFoul)
+  assertTrue(SnookerEngine.pot(s,Ball.RED) is EngineResult.Rejected)
+  assertTrue(SnookerEngine.handOver(s) is EngineResult.Rejected)
+  assertTrue(SnookerEngine.foul(s,4) is EngineResult.Rejected)
+  assertTrue(SnookerEngine.finishMatch(s) is EngineResult.Rejected)
+ }
+ @Test fun undoingFoulDecisionRestoresPendingDecision(){
+  var s=ok(SnookerEngine.foul(MatchState(),6))
+  s=ok(SnookerEngine.resolveFoul(s,FoulDecision.NEXT_PLAYER))
+  assertFalse(s.hasPendingFoul)
+  s=ok(SnookerEngine.undo(s))
+  assertTrue(s.hasPendingFoul)
+  assertTrue(SnookerEngine.pot(s,Ball.RED) is EngineResult.Rejected)
+  s=ok(SnookerEngine.resolveFoul(s,FoulDecision.RETAKE))
+  assertFalse(s.hasPendingFoul)
+  assertEquals(Player.SHOAIB,s.activePlayer)
+ }
+ @Test fun undoingFoulItselfClearsPendingDecision(){
+  var s=ok(SnookerEngine.foul(MatchState(),4))
+  s=ok(SnookerEngine.undo(s))
+  assertFalse(s.hasPendingFoul)
+  assertEquals(0,s.naeemScore)
+  assertTrue(SnookerEngine.pot(s,Ball.RED) is EngineResult.Success)
+ }
+
 }
