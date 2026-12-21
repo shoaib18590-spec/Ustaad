@@ -2,7 +2,7 @@ name: Ustaad Android Verification
 
 on:
   push:
-    branches: [main, 'work/**']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
