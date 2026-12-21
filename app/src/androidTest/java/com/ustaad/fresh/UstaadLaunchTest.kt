@@ -25,6 +25,8 @@ class UstaadLaunchTest {
         composeRule.onNodeWithText("FRAME 1").assertIsDisplayed()
         composeRule.onNodeWithText("AT THE TABLE: SHOAIB").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("red ball, 1 points").performClick()
+        composeRule.onNodeWithContentDescription("Return home").performClick()
+        composeRule.onNodeWithText("THE TABLE IS YOURS").assertIsDisplayed()
         composeRule.activityRule.scenario.recreate()
         composeRule.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Resume unfinished match"), 10_000)
         composeRule.onNodeWithContentDescription("Resume unfinished match").performClick()
