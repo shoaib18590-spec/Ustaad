@@ -532,20 +532,22 @@ private fun Analytics(s: ScoringState, history: List<SavedResult>, onBack: ()->U
 }
 @Composable
 private fun Settings(onBack: ()->Unit) {
-    var sound by remember { mutableStateOf(true) }
-    var vibration by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("ustaad_settings", android.content.Context.MODE_PRIVATE) }
+    var sound by remember { mutableStateOf(preferences.getBoolean("sound_enabled", true)) }
+    var vibration by remember { mutableStateOf(preferences.getBoolean("vibration_enabled", true)) }
     var selectedOption by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Panel(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Sound effects", color = Ivory); Text("Scoring and interface sounds", color = Muted, fontSize = 10.sp) }
-                Switch(checked = sound, onCheckedChange = { sound = it })
+                Switch(checked = sound, onCheckedChange = { sound = it; preferences.edit().putBoolean("sound_enabled", it).apply() })
             }
             Divider(color = Gold.copy(alpha=.25f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Vibration", color = Ivory); Text("Haptic feedback on controls", color = Muted, fontSize = 10.sp) }
-                Switch(checked = vibration, onCheckedChange = { vibration = it })
+                Switch(checked = vibration, onCheckedChange = { vibration = it; preferences.edit().putBoolean("vibration_enabled", it).apply() })
             }
         }
         listOf("Appearance", "Data & Storage", "About USTAAD").forEach { item ->
