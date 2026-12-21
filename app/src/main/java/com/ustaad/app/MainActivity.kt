@@ -125,12 +125,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.BREAK_DETAILS -> EventDetails(selectedEvents, onBack = { screen = Screen.HISTORY })
                     Screen.ANALYTICS -> Analytics(state, onBack = { screen = Screen.DASHBOARD })
                     Screen.SETTINGS -> Settings(onBack = { screen = Screen.DASHBOARD })
-                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = {
-            scope.launch {
-                database.ustaadDao().saveMatch(MatchEntity(matchId, System.currentTimeMillis(), null, state.shoaibFrames, state.naeemFrames, null, "ACTIVE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state)))
-            }
-            screen = Screen.DASHBOARD
-        }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { undo(); screen = Screen.SCOREBOARD }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onSettings = { screen = Screen.SETTINGS })
                 }
             }
             if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.SETUP, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
