@@ -309,8 +309,7 @@ object SnookerRulesEngine {
         if (!actualBallOnPotted) {
             return when (state.ballOn) {
                 BallOn.RED -> 1
-                BallOn.ANY_COLOUR -> if (state.redsRemaining > 0) 1
-                    else state.coloursOnTable.minByOrNull { it.points }?.points ?: 0
+                BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
                 else -> state.ballOn.points ?: 0
             }
         }
