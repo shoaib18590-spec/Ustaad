@@ -105,9 +105,11 @@ private fun UstaadApp(database: UstaadDatabase) {
     }
     fun undo() {
         val previous = undoStack.lastOrNull() ?: return
+        val undoneState = state
         undoStack = undoStack.dropLast(1)
         state = previous
         scope.launch {
+            if (undoneState.frameComplete && !previous.frameComplete) database.ustaadDao().deleteFrame(undoneState.frameId)
             database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, previous.shoaibFrames, previous.naeemFrames, null, "ACTIVE", maxOf(previous.shoaibHighestBreak, previous.naeemHighestBreak), ScoringSnapshotCodec.encode(previous), previous.shoaibHighestBreak, previous.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack)))
             database.ustaadDao().deleteEventsForMatch(matchId)
             previous.events.forEachIndexed { index, event ->
