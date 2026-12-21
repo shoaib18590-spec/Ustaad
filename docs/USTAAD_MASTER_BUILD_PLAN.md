@@ -61,7 +61,7 @@ Batch implementation now includes transactional Room persistence, serialized wri
 
 ### Phase 3 - Approved screen implementation
 
-Batch implementation has removed the separate Setup route and the unapproved Settings page: Home now creates a new match directly, or resumes an existing active match. Match Details has been changed from event-by-event display to totals-only match and frame summaries. Remaining screen and navigation alignment is still in progress.
+Batch implementation has removed the separate Setup route, unapproved Settings page, and retired Rivalry/Analytics/Actions pages. Home now starts a new match directly or resumes an active match. Navigation follows the approved Home, Live Scoreboard, Match History, Match Details, Frame Details and Match Statistics inventory. Frame completion is presented as a compact Next Frame / Finish Session popup. Remaining visual review and consolidated verification are pending.
 - Implement Home, Live Scoreboard, Match History, Match Details, Frame Details and Match Statistics.
 - Implement the two agreed contextual popups.
 - Remove or repurpose prototype-only flows that conflict with the approved design.
@@ -77,7 +77,7 @@ A scoring-sequence defect was corrected: the final colour after the fifteenth re
 
 ### Phase 5 - Records and statistics
 
-Match Details derives and displays total points and foul counts for each player, plus completed frame totals, without exposing a shot-by-shot replay. Saved match records now retain point and foul totals for cross-match statistics. The presentation and database-backed aggregation still need final review and verification.
+Match Details derives and displays total points and foul counts for each player, plus completed frame totals, without exposing a shot-by-shot replay. Saved match records retain player points and foul totals, and the Records screen displays their cross-match aggregates. Final database-backed aggregation and verification remain pending.
 
 - Persist complete event history and frame totals.
 - Calculate total points, highest breaks and total fouls accurately for both players.
