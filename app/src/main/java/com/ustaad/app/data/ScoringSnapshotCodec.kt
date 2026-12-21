@@ -22,7 +22,7 @@ object ScoringSnapshotCodec {
         put("frameShoaibHighestBreak", s.frameShoaibHighestBreak); put("frameNaeemHighestBreak", s.frameNaeemHighestBreak)
         put("frameNumber", s.frameNumber); put("frameId", s.frameId); put("shoaibFrames", s.shoaibFrames); put("naeemFrames", s.naeemFrames)
         put("redsRemaining", s.redsRemaining); put("redNext", s.redNext)
-        put("clearanceStarted", s.clearanceStarted); put("nextClearanceValue", s.nextClearanceValue)
+        put("clearanceStarted", s.clearanceStarted); put("finalColourPending", s.finalColourPending); put("nextClearanceValue", s.nextClearanceValue)
         put("frameComplete", s.frameComplete); put("matchComplete", s.matchComplete)
         put("events", JSONArray().apply { s.events.forEach { e -> put(JSONObject().apply {
             put("player", e.player); put("kind", e.kind); put("value", e.value); put("frame", e.frame); put("timestamp", e.timestamp); put("frameId", e.frameId)
@@ -36,7 +36,7 @@ object ScoringSnapshotCodec {
             "shoaibHighestBreak", "naeemHighestBreak", "frameShoaibHighestBreak",
             "frameNaeemHighestBreak", "frameNumber", "frameId", "shoaibFrames",
             "naeemFrames", "redsRemaining", "redNext", "clearanceStarted",
-            "nextClearanceValue", "frameComplete", "matchComplete", "events"
+            "finalColourPending", "nextClearanceValue", "frameComplete", "matchComplete", "events"
         )
         require(required.all(o::has)) { "Active match snapshot is incomplete." }
         val activePlayer = o.getString("activePlayer")
@@ -52,7 +52,7 @@ object ScoringSnapshotCodec {
             frameNumber = o.getInt("frameNumber"), frameId = frameId,
             shoaibFrames = o.getInt("shoaibFrames"), naeemFrames = o.getInt("naeemFrames"),
             redsRemaining = o.getInt("redsRemaining"), redNext = o.getBoolean("redNext"),
-            clearanceStarted = o.getBoolean("clearanceStarted"), nextClearanceValue = o.getInt("nextClearanceValue"),
+            clearanceStarted = o.getBoolean("clearanceStarted"), finalColourPending = o.getBoolean("finalColourPending"), nextClearanceValue = o.getInt("nextClearanceValue"),
             frameComplete = o.getBoolean("frameComplete"), matchComplete = o.getBoolean("matchComplete"),
             events = (0 until events.length()).map { i ->
                 val e = events.getJSONObject(i)
