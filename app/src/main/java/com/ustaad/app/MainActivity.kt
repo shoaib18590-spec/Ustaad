@@ -62,6 +62,7 @@ private fun UstaadApp(database: UstaadDatabase) {
     var selectedEvents by remember { mutableStateOf(listOf<MatchEventEntity>()) }
     var matchId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var matchStartedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var hasActiveMatch by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -69,6 +70,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         if (saved != null) {
             matchId = saved.id
             matchStartedAt = saved.startedAt
+            hasActiveMatch = true
             state = runCatching { ScoringSnapshotCodec.decode(saved.snapshot) }.getOrDefault(ScoringState())
             screen = Screen.SCOREBOARD
         } else screen = Screen.DASHBOARD
@@ -117,12 +119,12 @@ private fun UstaadApp(database: UstaadDatabase) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
-                    Screen.DASHBOARD -> Dashboard(history, onStart = { screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
-                    Screen.SETUP -> Setup(onStart = { state = ScoringState(); undoStack = emptyList(); matchId = UUID.randomUUID().toString(); matchStartedAt = System.currentTimeMillis(); scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(state))) }; screen = Screen.SCOREBOARD })
+                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (hasActiveMatch) screen = Screen.SCOREBOARD else screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.SETUP -> Setup(onStart = { state = ScoringState(); undoStack = emptyList(); matchId = UUID.randomUUID().toString(); matchStartedAt = System.currentTimeMillis(); hasActiveMatch = true; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(state))) }; screen = Screen.SCOREBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
-                    Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak)) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
+                    Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak)) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
                     Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
                     Screen.RIVALRY -> Rivalry(state, history, onBack = { screen = Screen.DASHBOARD })
                     Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
@@ -172,6 +174,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             val winner = if (state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"
             scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak, state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }
             dialog = null
+            hasActiveMatch = false
             screen = Screen.SUMMARY
         }) { Text("END MATCH", color = Gold) } },
         dismissButton = { TextButton(onClick = { dialog = null }) { Text("CANCEL", color = Muted) } }
@@ -236,10 +239,10 @@ private fun PlayerCard(name: String, score: Int, highest: Int, active: Boolean, 
     }
 }
 @Composable
-private fun Dashboard(history: List<SavedResult>, onStart: () -> Unit, onHistory: () -> Unit, onNav: (Destination) -> Unit, onSettings: () -> Unit) {
+private fun Dashboard(history: List<SavedResult>, hasActiveMatch: Boolean, onStart: () -> Unit, onHistory: () -> Unit, onNav: (Destination) -> Unit, onSettings: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { BrandTitle("Snooker Scoring"); Spacer(Modifier.weight(1f)); TextButton(onClick = onSettings) { Text("⚙", color = Gold, fontSize = 25.sp) } } }
-        item { GoldButton("▶   START MATCH", Modifier.fillMaxWidth().height(62.dp), onStart) }
+        item { GoldButton(if (hasActiveMatch) "▶   RESUME MATCH" else "▶   START MATCH", Modifier.fillMaxWidth().height(62.dp), onStart) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { GoldButton("▤  MATCH HISTORY", Modifier.weight(1f), { onNav(Destination.HISTORY) }); GoldButton("▥  RECORDS", Modifier.weight(1f), { onNav(Destination.RECORDS) }) } }
         item { GoldButton("⚔   THE RIVALRY", Modifier.fillMaxWidth(), { onNav(Destination.RIVALRY) }) }
         item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("RECENT MATCHES", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); TextButton(onClick = onHistory) { Text("VIEW ALL", color = Champagne) } } }
