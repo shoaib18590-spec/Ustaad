@@ -65,15 +65,17 @@ Decision and safety handling:
 - Treat this as a documented non-recoverable legacy-data boundary, not as a migration that can be proven complete.
 - A future importer would require a separately approved archival-only format and explicit user acceptance of its limited fidelity. The legacy class and preference keys remain isolated and are not invoked by the clean rebuild.
 
-### P2-005 - Persistence tests are too narrow
+### P2-005 - Persistence tests were too narrow
 
-**Remediation implemented:** Robolectric tests now cover DAO atomic replacement, supported Room migrations and malformed active/undo snapshot rejection. Close-and-reopen persistence and transaction rollback regression tests are now included. Match finalisation also uses the atomic persistence transaction.
-Current tests cover a few scoring transitions and a single snapshot/undo-stack round-trip. They do not test Room DAO behaviour, crash/restart recovery, transaction atomicity, malformed snapshots, migration, duplicate events or active-match lifecycle.
+**Remediation implemented:** Robolectric tests now cover:
+- Room migration from each supported historical database version (1, 2 and 3) to version 4.
+- Atomic snapshot, event and frame replacement.
+- Transaction rollback when event insertion fails.
+- Persistence across database close and reopen.
+- Rejection of malformed and incomplete active snapshots, undo stacks and event payloads.
+- Scoring snapshot round-trips.
 
-Required remediation:
-- Add focused tests for database writes, restart recovery, malformed/corrupt data handling, event replacement, undo durability, frame completion and match finalisation.
-- Add regression tests for any defects discovered during remediation.
-
+The final verification run must confirm all tests pass. The phase still needs the generated Room schema snapshot committed.
 ## Architecture recommendations
 - Keep scoring rules independent from Compose.
 - Introduce a repository boundary for match persistence.
@@ -95,6 +97,6 @@ Phase 2 cannot be marked complete until:
 
 ## Remaining work before sign-off
 - Generate and commit Room schema version 4 from the Room compiler output after the full verification build.
-- Expand CI to run release APK and AAB builds and publish the generated schema.
-- Perform a final whole-phase code and acceptance review, then run one full CI verification cycle.
+- CI now includes release APK and AAB builds and publishes the generated schema as a verification artifact.
+- Finish the final whole-phase code and acceptance review, then run one deliberate full CI verification cycle.
 - No data deletion, unsafe legacy import, UI rewrite or main-branch merge is authorised.
