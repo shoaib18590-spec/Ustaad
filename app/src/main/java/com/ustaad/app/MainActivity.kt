@@ -619,6 +619,8 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 @Composable
 private fun HistoryScreen(archive: MatchArchive) {
     var expandedDate by remember { mutableStateOf<String?>(null) }
+    var showAllMatches by remember { mutableStateOf(false) }
+    var showFrameEvents by remember { mutableStateOf(false) }
     val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy {
         Instant.ofEpochMilli(it.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
     }
