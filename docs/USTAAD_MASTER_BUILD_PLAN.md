@@ -85,7 +85,7 @@ Match Details derives and displays total points and foul counts for each player,
 - Exit gate: database-backed history and statistics tests pass.
 
 ### Phase 6 - Artwork and player identity
-Current repository contains vector placeholder portraits and Compose-rendered ball controls, but no owner-supplied portrait or ball PNG files. The optional resource hooks are in place; final PNG integration remains pending the actual approved image files.
+Live scoring now has dedicated glossy Android ball drawables for cue white, red, yellow, green, brown, blue, pink and black, wired directly into the scoring controls. The original high-resolution transparent PNG pack is retained separately for a later higher-resolution resource swap. Player portrait integration remains a separate artwork task.
 - Integrate approved buttons and other supplied artwork.
 - Integrate Shoaib and Naeem avatars as transparent PNGs, keeping consistent sizing and crop.
 - Exit gate: assets render correctly on supported Android screen sizes.
