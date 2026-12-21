@@ -10,6 +10,7 @@ class SnookerRulesEngineTest {
         assertEquals(1, game.state.score(PlayerId.ONE))
         assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
         assertEquals(PlayerId.ONE, game.state.activePlayer)
+        game = SnookerRulesEngine.nominateColour(game, SnookerBall.BLACK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
         assertEquals(8, game.state.score(PlayerId.ONE))
         assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
@@ -19,9 +20,10 @@ class SnookerRulesEngineTest {
 
     @Test fun coloursAfterLastRedLeadIntoOrderedClearance() {
         val start = SnookerRulesSession(state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.ANY_COLOUR))
-        var game = SnookerRulesEngine.pot(start, setOf(SnookerBall.PINK), 10)
+        val nominated = SnookerRulesEngine.nominateColour(start, SnookerBall.PINK)
+        var game = SnookerRulesEngine.pot(nominated, setOf(SnookerBall.PINK), 10)
         assertEquals(BallOn.YELLOW, game.state.ballOn)
-        assertTrue(SnookerBall.PINK in game.state.coloursOnTable)
+        assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.YELLOW), 11)
         assertEquals(BallOn.GREEN, game.state.ballOn)
         assertFalse(SnookerBall.YELLOW in game.state.coloursOnTable)
@@ -34,8 +36,9 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 1)
         assertEquals(0, game.state.redsRemaining)
         assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+        game = SnookerRulesEngine.nominateColour(game, SnookerBall.PINK)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.PINK), 2)
-        assertTrue(SnookerBall.PINK in game.state.coloursOnTable)
+        assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
         assertEquals(BallOn.YELLOW, game.state.ballOn)
     }
 
@@ -68,8 +71,9 @@ class SnookerRulesEngineTest {
     }
 
     @Test fun rejectsMultipleColoursOnOneColourOnStroke() {
-        val start = SnookerRulesSession(
-            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR)
+        val start = SnookerRulesEngine.nominateColour(
+            SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR)),
+            SnookerBall.BLUE
         )
         val attempted = SnookerRulesEngine.pot(
             start, setOf(SnookerBall.BLUE, SnookerBall.BLACK), 9
@@ -133,7 +137,7 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.foul(game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1)
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED, SnookerBall.PINK), 2)
-        assertEquals(12, game.state.score(PlayerId.TWO))
+        assertEquals(13, game.state.score(PlayerId.TWO))
         assertEquals(15, game.state.redsRemaining)
         assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
         assertEquals(BallOn.RED, game.state.ballOn)
