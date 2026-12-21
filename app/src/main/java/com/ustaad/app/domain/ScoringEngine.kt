@@ -18,6 +18,7 @@ data class ScoringState(
     val redsRemaining: Int = 15,
     val redNext: Boolean = true,
     val clearanceStarted: Boolean = false,
+    val finalColourPending: Boolean = false,
     val nextClearanceValue: Int = 2,
     val frameComplete: Boolean = false,
     val matchComplete: Boolean = false,
@@ -49,8 +50,9 @@ object ScoringEngine {
         val score = if (isShoaib) state.shoaibScore + value else state.naeemScore + value
         val current = state.currentBreak + value
         val remaining = if (value == 1) (state.redsRemaining - 1).coerceAtLeast(0) else state.redsRemaining
-        val startsClearance = !state.redNext && state.redsRemaining == 0 && !state.clearanceStarted
-        val nextClearance = if (startsClearance) 3 else if (state.clearanceStarted) state.nextClearanceValue + 1 else state.nextClearanceValue
+        val finalColourPotted = state.finalColourPending && !state.redNext && value in 2..7
+        val startsClearance = !state.redNext && state.redsRemaining == 0 && !state.clearanceStarted && !state.finalColourPending
+        val nextClearance = if (startsClearance) 3 else if (state.clearanceStarted) state.nextClearanceValue + 1 else 2
         val completedOnBlack = state.clearanceStarted && value == 7
         return state.copy(
             shoaibScore = if (isShoaib) score else state.shoaibScore,
@@ -63,6 +65,7 @@ object ScoringEngine {
             redsRemaining = remaining,
             redNext = if (value == 1) false else remaining > 0,
             clearanceStarted = state.clearanceStarted || startsClearance,
+            finalColourPending = if (value == 1 && remaining == 0) true else if (finalColourPotted) false else state.finalColourPending,
             nextClearanceValue = nextClearance,
             frameComplete = completedOnBlack,
             shoaibFrames = state.shoaibFrames + if (completedOnBlack && isShoaib && score > state.naeemScore) 1 else 0,
@@ -103,7 +106,7 @@ object ScoringEngine {
             shoaibScore = 0, naeemScore = 0, currentBreak = 0,
             frameShoaibHighestBreak = 0, frameNaeemHighestBreak = 0,
             frameNumber = state.frameNumber + 1, frameId = UUID.randomUUID().toString(), redsRemaining = 15,
-            redNext = true, clearanceStarted = false, nextClearanceValue = 2,
+            redNext = true, clearanceStarted = false, finalColourPending = false, nextClearanceValue = 2,
             frameComplete = false, activePlayer = other(state.activePlayer),
             events = state.events
         )
