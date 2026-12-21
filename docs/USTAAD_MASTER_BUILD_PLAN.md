@@ -61,7 +61,7 @@ Batch implementation now includes transactional Room persistence, serialized wri
 
 ### Phase 3 - Approved screen implementation
 
-Batch implementation has removed the separate Setup route: Home now creates a new match directly, or resumes an existing active match. Match Details has been changed from event-by-event display to totals-only match and frame summaries. Remaining screen and navigation alignment is still in progress.
+Batch implementation has removed the separate Setup route and the unapproved Settings page: Home now creates a new match directly, or resumes an existing active match. Match Details has been changed from event-by-event display to totals-only match and frame summaries. Remaining screen and navigation alignment is still in progress.
 - Implement Home, Live Scoreboard, Match History, Match Details, Frame Details and Match Statistics.
 - Implement the two agreed contextual popups.
 - Remove or repurpose prototype-only flows that conflict with the approved design.
