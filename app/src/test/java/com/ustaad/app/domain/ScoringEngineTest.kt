@@ -108,7 +108,7 @@ class ScoringEngineTest {
 
     @Test fun tiedFinalBlackRequiresRespottedBlackAndPotAwardsFrame() {
         val tied = ScoringEngine.pot(
-            ScoringState(shoaibScore = 20, naeemScore = 13, redsRemaining = 0,
+            ScoringState(shoaibScore = 20, naeemScore = 27, redsRemaining = 0,
                 redNext = false, clearanceStarted = true, nextClearanceValue = 7),
             7
         )
@@ -123,7 +123,7 @@ class ScoringEngineTest {
 
     @Test fun foulOnRespottedBlackAwardsFrameToOpponent() {
         val tied = ScoringEngine.pot(
-            ScoringState(shoaibScore = 20, naeemScore = 13, redsRemaining = 0,
+            ScoringState(shoaibScore = 20, naeemScore = 27, redsRemaining = 0,
                 redNext = false, clearanceStarted = true, nextClearanceValue = 7),
             7
         )
