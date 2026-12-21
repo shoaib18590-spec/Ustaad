@@ -63,5 +63,6 @@ class ScoringEngineTest {
         assertEquals(0, next.shoaibScore)
         assertEquals("Naeem", next.activePlayer)
         assertEquals(1, next.shoaibFrames)
+        assertTrue(next.frameId != completed.frameId)
     }
 }
