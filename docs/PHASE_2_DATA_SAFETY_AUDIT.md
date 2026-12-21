@@ -53,7 +53,7 @@ Required remediation:
 
 ### P2-004 - Legacy SharedPreferences data is not safely importable
 
-The previous implementation used SharedPreferences file `ustaad_local_match` and four data keys: `active_session_v1`, `active_session_backup_v1`, `completed_frames_v1` and `completed_frames_backup_v1`. The legacy `MainActivity` called `LocalMatchStore.resetTrialDataOnce()` during startup. That method clears the entire preference file and then records `trial_data_reset_v1=true`.
+The previous implementation used SharedPreferences file `ustaad_local_match` and four data keys: `active_session_v1`, `active_session_backup_v1`, `completed_frames_v1` and `completed_frames_backup_v1`. The legacy `MainActivity` called `LocalMatchStore.resetTrialDataOnce()` during startup. That method clears the entire preference file and then records `trial_data_reset_v1=true`. Therefore, devices that launched that legacy build after the reset was introduced had their old preference data cleared before the clean rebuild could inspect it.
 
 The old active-session model (`MatchSession` / `MatchState`) is structurally different from the new scoring model. Its frame event archive is a list of display strings rather than typed, timestamped scoring events. A direct conversion would fabricate missing event detail and cannot faithfully restore a live break or undo history.
 
@@ -63,11 +63,11 @@ Decision and safety handling:
 - Leave any surviving legacy preference file untouched.
 - If the one-time reset has already run, the cleared data cannot be reconstructed from repository code.
 - Treat this as a documented non-recoverable legacy-data boundary, not as a migration that can be proven complete.
-- A future importer would require a separately approved archival-only format and explicit user acceptance of its limited fidelity.
+- A future importer would require a separately approved archival-only format and explicit user acceptance of its limited fidelity. The legacy class and preference keys remain isolated and are not invoked by the clean rebuild.
 
 ### P2-005 - Persistence tests are too narrow
 
-**Remediation implemented:** Robolectric tests now cover DAO atomic replacement, supported Room migrations and malformed active/undo snapshot rejection. A close-and-reopen persistence test and transaction rollback regression test remain to be added.
+**Remediation implemented:** Robolectric tests now cover DAO atomic replacement, supported Room migrations and malformed active/undo snapshot rejection. Close-and-reopen persistence and transaction rollback regression tests are now included. Match finalisation also uses the atomic persistence transaction.
 Current tests cover a few scoring transitions and a single snapshot/undo-stack round-trip. They do not test Room DAO behaviour, crash/restart recovery, transaction atomicity, malformed snapshots, migration, duplicate events or active-match lifecycle.
 
 Required remediation:
@@ -94,9 +94,7 @@ Phase 2 cannot be marked complete until:
 8. CI is green on the Phase 2 branch.
 
 ## Remaining work before sign-off
-- Add database reopen and transaction rollback tests.
-- Route match finalisation through the same atomic persistence transaction.
-- Generate and commit Room schema version 4.
+- Generate and commit Room schema version 4 from the Room compiler output after the full verification build.
 - Expand CI to run release APK and AAB builds and publish the generated schema.
 - Perform a final whole-phase code and acceptance review, then run one full CI verification cycle.
 - No data deletion, unsafe legacy import, UI rewrite or main-branch merge is authorised.
