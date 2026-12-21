@@ -239,12 +239,20 @@ fun UstaadApp(store: LocalMatchStore) {
                                 ))
                             }
                         },
-                        onRulesMiss = {
+                        onRulesMiss = { opponentSnookered ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.miss(
                                     SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
-                                    opponentSnookered = false
+                                    opponentSnookered = opponentSnookered
+                                ))
+                            }
+                        },
+                        onNominateColour = { ball ->
+                            val current = session.state
+                            current.snookerRulesState?.let { rules ->
+                                updateRules(SnookerRulesEngine.nominateColour(
+                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId), ball
                                 ))
                             }
                         },
@@ -378,8 +386,9 @@ private fun ScoreboardScreen(
     onPotBall: (SnookerBall) -> Unit,
     onEndVisit: () -> Unit,
     onRulesFoul: (SnookerBall?, Boolean) -> Unit,
-    onRulesMiss: () -> Unit,
-    onNominateFreeBall: (SnookerBall) -> Unit
+    onRulesMiss: (Boolean) -> Unit,
+    onNominateFreeBall: (SnookerBall) -> Unit,
+    onNominateColour: (SnookerBall) -> Unit
 ) {
     val state = session.state
     val rules = state.snookerRulesState
@@ -449,6 +458,20 @@ private fun ScoreboardScreen(
                     }
                 }
             }
+            if (rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null && rules.freeBallNomination == null) {
+                Text("NOMINATE THE COLOUR ON", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                listOf(SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN, SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK)
+                    .chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { ball ->
+                                NeonActionButton(ball.name, { onNominateColour(ball) }, Modifier.weight(1f),
+                                    Color(0xFF39F477), compact = true)
+                            }
+                        }
+                    }
+            } else if (rules.declaredColourOn != null) {
+                Text("COLOUR ON: ${rules.declaredColourOn}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
             val ballRows = listOf(
                 listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN),
@@ -457,21 +480,27 @@ private fun ScoreboardScreen(
             ballRows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = !rules.frameFinished, onClick = { onPotBall(ball) })
+                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || rules.declaredColourOn != null || rules.freeBallNomination != null), onClick = { onPotBall(ball) })
                     }
                 }
             }
             Text("FOUL • BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(SnookerBall.BROWN, SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).forEach { ball ->
-                    NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
-                        Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
+                    SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).chunked(4).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        row.forEach { ball ->
+                            NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
+                                Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                        }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true) }, Modifier.weight(1.4f),
                     Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("MISS", onRulesMiss, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("MISS", { onRulesMiss(false) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("MISS + FREE BALL", { onRulesMiss(true) }, Modifier.weight(1.35f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
