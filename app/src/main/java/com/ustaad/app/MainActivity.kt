@@ -323,7 +323,7 @@ private fun PlayerCard(name: String, score: Int, highest: Int, active: Boolean, 
     }
 }
 @Composable
-private fun Dashboard(history: List<SavedResult>, hasActiveMatch: Boolean, onStart: () -> Unit, onHistory: () -> Unit, onNav: (Destination) -> Unit, onSettings: () -> Unit) {
+private fun Dashboard(history: List<SavedResult>, hasActiveMatch: Boolean, onStart: () -> Unit, onHistory: () -> Unit, onNav: (Destination) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { BrandTitle("Snooker Scoring") } }
         item { GoldButton(if (hasActiveMatch) "▶   RESUME MATCH" else "▶   START MATCH", Modifier.fillMaxWidth().height(62.dp), onStart) }
