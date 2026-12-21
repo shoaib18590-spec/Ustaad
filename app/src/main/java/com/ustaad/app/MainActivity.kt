@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -301,30 +302,31 @@ private fun ScoreboardScreen(
             )
         }
         if (state.respottedBlack) {
-            NeonActionButton("POT BLACK • WIN FRAME", onPotBlack, Modifier.fillMaxWidth(), Color(0xFF39F477), enabled = !state.frameFinished)
-            NeonActionButton("FOUL • LOSE FRAME", { onFoul(4) }, Modifier.fillMaxWidth(), Color(0xFFFF555D), enabled = !state.frameFinished)
+            ImageActionButton(R.drawable.black_ball, "Pot black and win frame", onPotBlack, Modifier.fillMaxWidth().height(58.dp), enabled = !state.frameFinished)
+            ImageActionButton(R.drawable.foul, "Foul and lose frame", { onFoul(4) }, Modifier.fillMaxWidth().height(54.dp), enabled = !state.frameFinished)
         } else {
             OutlinedTextField(value = pointsText, onValueChange = { onPointsChange(it.filter(Char::isDigit).take(4)) },
                 modifier = Modifier.fillMaxWidth(), label = { Text("Points for ${state.player(state.activePlayer).name}") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-            NeonActionButton("DONE • END VISIT", { onAdd(pointsText.toIntOrNull() ?: 0) },
-                Modifier.fillMaxWidth(), Color(0xFF39F477),
+            ImageActionButton(R.drawable.confirm, "Confirm visit and pass turn", { onAdd(pointsText.toIntOrNull() ?: 0) },
+                Modifier.fillMaxWidth().height(56.dp),
                 enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0)
             Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (4..7).forEach { n ->
-                    NeonActionButton("+$n", { onFoul(n) }, Modifier.weight(1f), Color(0xFFFF555D),
-                        enabled = !state.frameFinished, compact = true)
+                    ImageActionButton(when (n) { 4 -> R.drawable.foul_4; 5 -> R.drawable.foul_5; 6 -> R.drawable.foul_6; else -> R.drawable.foul_7 },
+                        "Foul $n points", { onFoul(n) }, Modifier.weight(1f).height(54.dp),
+                        enabled = !state.frameFinished)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonActionButton("SWITCH", onSwitch, Modifier.weight(1f), Color(0xFF35C9FF),
-                enabled = !state.frameFinished && !state.respottedBlack, compact = true)
-            NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857),
-                enabled = session.undo.isNotEmpty(), compact = true)
+            ImageActionButton(R.drawable.next_player, "Switch player", onSwitch, Modifier.weight(1f).height(54.dp),
+                enabled = !state.frameFinished && !state.respottedBlack)
+            ImageActionButton(R.drawable.undo, "Undo last action", onUndo, Modifier.weight(1f).height(54.dp),
+                enabled = session.undo.isNotEmpty())
         }
-        if (state.frameFinished) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
+        if (state.frameFinished) ImageActionButton(R.drawable.next_frame, "Start next frame", onNewFrame, Modifier.fillMaxWidth().height(58.dp))
         else if (!state.respottedBlack) NeonActionButton("🏁  END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
     }
 }
@@ -786,6 +788,36 @@ private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>, onMonthSelecte
     }
 }
 
+
+
+@Composable
+private fun ImageActionButton(
+    imageRes: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .shadow(if (enabled) 10.dp else 0.dp, RoundedCornerShape(12.dp))
+            .border(1.dp, Gold.copy(alpha = if (enabled) .75f else .22f), RoundedCornerShape(12.dp)),
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFF06251A)
+    ) {
+        Box(Modifier.fillMaxSize().padding(3.dp), contentAlignment = Alignment.Center) {
+            Image(
+                painter = painterResource(imageRes),
+                contentDescription = description,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                alpha = if (enabled) 1f else .32f
+            )
+        }
+    }
+}
 
 @Composable
 private fun NeonActionButton(
