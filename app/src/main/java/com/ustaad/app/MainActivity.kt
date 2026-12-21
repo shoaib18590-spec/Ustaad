@@ -448,6 +448,10 @@ private fun Rivalry(s: ScoringState, history: List<SavedResult>, onBack: ()->Uni
             StatCard("NAEEM FRAMES", naeemFrames.toString(), Modifier.weight(1f))
         }
         StatCard("MATCHES PLAYED", history.size.toString(), Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB AVG", String.format("%.1f", history.map { it.shoaibAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.weight(1f))
+            StatCard("NAEEM AVG", String.format("%.1f", history.map { it.naeemAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.weight(1f))
+        }
         StatCard("HIGHEST MATCH BREAK", (history.maxOfOrNull { it.highestBreak } ?: maxOf(s.shoaibHighestBreak,s.naeemHighestBreak)).toString(), Modifier.fillMaxWidth())
     }
 }
