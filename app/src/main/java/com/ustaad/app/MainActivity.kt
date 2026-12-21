@@ -183,7 +183,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         title = { Text("SAVE AND EXIT?", color = Champagne) },
         text = { Text("Your current match will be saved so you can resume it later.", color = Ivory) },
         confirmButton = { TextButton(onClick = {
-            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, state.shoaibFrames, state.naeemFrames, null, "ACTIVE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))) }
+            val savedState = state; val savedUndo = undoStack; val savedId = matchId; val savedStartedAt = matchStartedAt; scope.launch { persistenceMutex.withLock { val savedMatch = MatchEntity(savedId, savedStartedAt, null, savedState.shoaibFrames, savedState.naeemFrames, null, "ACTIVE", maxOf(savedState.shoaibHighestBreak,savedState.naeemHighestBreak), ScoringSnapshotCodec.encode(savedState), savedState.shoaibHighestBreak, savedState.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(savedUndo)); val savedEvents = savedState.events.mapIndexed { index, event -> MatchEventEntity("${savedId}-${index}", savedId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp) }; database.ustaadDao().persistMatchState(savedMatch, savedEvents) } }
             dialog = null; screen = Screen.DASHBOARD
         }) { Text("SAVE & EXIT", color = Gold) } },
         dismissButton = { TextButton(onClick = { dialog = null }) { Text("CANCEL", color = Muted) } }
@@ -193,9 +193,11 @@ private fun UstaadApp(database: UstaadDatabase) {
         title = { Text("END MATCH?", color = Champagne) },
         text = { Text("Finish and save this match?", color = Ivory) },
         confirmButton = { TextButton(onClick = {
-            state = ScoringEngine.endMatch(state)
-            val winner = when { state.shoaibFrames > state.naeemFrames -> "Shoaib"; state.naeemFrames > state.shoaibFrames -> "Naeem"; else -> "Draw" }
-            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak, state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))) }
+            val endedState = ScoringEngine.endMatch(state)
+            state = endedState
+            val finalUndo = undoStack; val finalId = matchId; val finalStarted = matchStartedAt
+            val winner = when { endedState.shoaibFrames > endedState.naeemFrames -> "Shoaib"; endedState.naeemFrames > endedState.shoaibFrames -> "Naeem"; else -> "Draw" }
+            scope.launch { persistenceMutex.withLock { val completed = MatchEntity(finalId, finalStarted, System.currentTimeMillis(), endedState.shoaibFrames, endedState.naeemFrames, winner, "COMPLETE", maxOf(endedState.shoaibHighestBreak, endedState.naeemHighestBreak), ScoringSnapshotCodec.encode(endedState), endedState.shoaibHighestBreak, endedState.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(finalUndo)); val completedEvents = endedState.events.mapIndexed { index, event -> MatchEventEntity("${finalId}-${index}", finalId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp) }; database.ustaadDao().persistMatchState(completed, completedEvents) } }
             dialog = null
             hasActiveMatch = false
             screen = Screen.SUMMARY
