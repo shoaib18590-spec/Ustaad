@@ -141,7 +141,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   val tabs=listOf(Triple("HOME",R.drawable.home,"HOME"),Triple("LIVE",R.drawable.live,"LIVE"),Triple("HISTORY",R.drawable.match_history,"HISTORY"),Triple("STATS",R.drawable.match_statistics,"STATS"))
   tabs.forEach{(label,art,route)->
    val selected=screen==route
-   Column(Modifier.weight(1f).clickable{when(route){"HOME"->vm.home();"LIVE"->vm.live();"HISTORY"->vm.history();"STATS"->vm.stats()}}.background(if(selected)Panel else Color.Transparent,RoundedCornerShape(9.dp)).padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
+   Column(Modifier.weight(1f).clickable{when(route){"HOME"->vm.home();"LIVE"->vm.live();"HISTORY"->vm.history();"STATS"->vm.stats()}}.then(if(selected)Modifier.feltPanel(RoundedCornerShape(9.dp)) else Modifier.background(Color.Transparent,RoundedCornerShape(9.dp))).padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
     Image(painterResource(art),contentDescription="$label navigation",modifier=Modifier.height(42.dp).fillMaxWidth(),contentScale=ContentScale.FillBounds)
     Text(label,color=if(selected)Gold else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
    }
@@ -190,7 +190,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
 }
 @Composable private fun ScorePanel(name:String,score:Int,active:Boolean,avatar:Int,modifier:Modifier){
- Row(modifier.background(if(active)Color(0xFF1B604A)else Panel,RoundedCornerShape(14.dp)).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2C6858),RoundedCornerShape(14.dp)).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+ Row(modifier.feltPanel(RoundedCornerShape(14.dp)).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2C6858),RoundedCornerShape(14.dp)).padding(9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
   Image(painterResource(avatar),contentDescription="$name player avatar",modifier=Modifier.size(48.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
   Column(Modifier.weight(1f)){
    Text(if(active)"● $name" else name,color=if(active)Gold else Muted,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
@@ -199,7 +199,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
 }
 @Composable private fun PlayerPortraitCard(name:String,portrait:Int,avatar:Int,modifier:Modifier){
- Column(modifier.background(Panel,RoundedCornerShape(13.dp)).border(1.dp,Gold.copy(alpha=.65f),RoundedCornerShape(13.dp)).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+ Column(modifier.feltPanel(RoundedCornerShape(13.dp)).border(1.dp,Gold.copy(alpha=.65f),RoundedCornerShape(13.dp)).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
   Image(painterResource(portrait),contentDescription="$name player portrait",modifier=Modifier.fillMaxWidth().height(176.dp),contentScale=ContentScale.Crop)
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
    Image(painterResource(avatar),contentDescription=null,modifier=Modifier.size(25.dp).border(1.dp,Gold,CircleShape),contentScale=ContentScale.Crop)
@@ -314,13 +314,13 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    }
   }
   Text("$period WINNER",color=Gold,fontWeight=FontWeight.ExtraBold,letterSpacing=1.5.sp,fontSize=15.sp)
-  Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).border(1.dp,Gold.copy(alpha=.55f),RoundedCornerShape(12.dp)).padding(13.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+  Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(12.dp)).border(1.dp,Gold.copy(alpha=.55f),RoundedCornerShape(12.dp)).padding(13.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
    Column {Text(winner,color=Gold,fontSize=20.sp,fontWeight=FontWeight.Black);Text("$decided decided matches",color=Muted,fontSize=11.sp)}
    Text("🏆",fontSize=30.sp)
   }
   InteractivePeriodGraph(period,periodMatches)
   Text("WIN PERCENTAGE",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
-  Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
+  Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(12.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
    Column(horizontalAlignment=Alignment.CenterHorizontally){Text("$shPct%",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Black);Text("SHOAIB",color=Cream,fontSize=10.sp)}
    Box(Modifier.size(116.dp),contentAlignment=Alignment.Center){
     Canvas(Modifier.fillMaxSize()){
@@ -334,7 +334,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   }
   Text("PERIOD TOTALS",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
   listOf("Completed matches" to periodMatches.size.toString(),"Frames won" to "$shFrames : $naFrames","Total frame points" to "$shPoints : $naPoints","Highest break" to "$shBreak : $naBreak").forEach{(label,value)->
-   Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
+   Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(9.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
   }
   if(periodMatches.isEmpty())Text("No completed matches recorded for this period yet.",color=Muted,fontSize=11.sp)
  }
@@ -414,7 +414,7 @@ private fun statsBuckets(period:String):List<PeriodBucket>{
    }
   }
  }
- Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).border(1.dp,Gold.copy(alpha=.45f),RoundedCornerShape(9.dp)).padding(11.dp),
+ Row(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(9.dp)).border(1.dp,Gold.copy(alpha=.45f),RoundedCornerShape(9.dp)).padding(11.dp),
   horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
   Column {Text(chosen.bucket.label,color=Gold,fontWeight=FontWeight.Bold);Text("Selected period",color=Muted,fontSize=10.sp)}
   Column(horizontalAlignment=Alignment.End){Text("SHO ${chosen.shoaib}   NAE ${chosen.naeem}",color=Cream,fontWeight=FontWeight.Bold,fontSize=12.sp)
@@ -430,7 +430,7 @@ private fun statsBuckets(period:String):List<PeriodBucket>{
  Spacer(Modifier.height(10.dp))
 }
 @Composable private fun CardRow(title:String,sub:String,detail:String,onClick:()->Unit){
- Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(14.dp)){
+ Column(Modifier.fillMaxWidth().feltPanel(RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(14.dp)){
   Text(title,color=Gold,fontWeight=FontWeight.Bold);Text(sub,color=Cream,fontSize=12.sp);Text(detail,color=Muted,fontSize=10.sp)
  }
 }
