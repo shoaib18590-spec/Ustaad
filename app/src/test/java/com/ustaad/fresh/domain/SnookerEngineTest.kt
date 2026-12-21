@@ -5,6 +5,21 @@ class SnookerEngineTest {
  private fun ok(r:EngineResult)= when(r){ is EngineResult.Success->r.state; is EngineResult.Rejected->throw AssertionError("Snooker action rejected: ${r.reason}") }
  @Test fun redColourAlternationAndBreak(){var s=ok(SnookerEngine.pot(MatchState(),Ball.RED));assertEquals(VisitPhase.COLOUR,s.snapshot.phase);s=ok(SnookerEngine.pot(s,Ball.BLACK));assertEquals(8,s.shoaibScore);assertEquals(VisitPhase.RED,s.snapshot.phase)}
  @Test fun illegalBallRejected(){assertTrue(SnookerEngine.pot(MatchState(),Ball.BLUE) is EngineResult.Rejected)}
+ @Test fun multipleRedsCanBePottedBeforeChoosingAColour(){
+  var s=ok(SnookerEngine.pot(MatchState(),Ball.RED))
+  assertEquals(14,s.snapshot.redsRemaining)
+  assertEquals(VisitPhase.COLOUR,s.snapshot.phase)
+  s=ok(SnookerEngine.pot(s,Ball.RED))
+  s=ok(SnookerEngine.pot(s,Ball.RED))
+  assertEquals(12,s.snapshot.redsRemaining)
+  assertEquals(VisitPhase.COLOUR,s.snapshot.phase)
+  assertEquals(3,s.shoaibScore)
+  s=ok(SnookerEngine.pot(s,Ball.BLACK))
+  assertEquals(VisitPhase.RED,s.snapshot.phase)
+  assertEquals(10,s.currentBreak)
+  assertEquals(12,s.snapshot.redsRemaining)
+ }
+
  @Test fun foulAwardsOpponentAndRetake(){var s=ok(SnookerEngine.foul(MatchState(),6));assertEquals(6,s.naeemScore);s=ok(SnookerEngine.resolveFoul(s,FoulDecision.RETAKE));assertEquals(Player.SHOAIB,s.activePlayer)}
  @Test fun foulNextPlayer(){var s=ok(SnookerEngine.foul(MatchState(),4));s=ok(SnookerEngine.resolveFoul(s,FoulDecision.NEXT_PLAYER));assertEquals(Player.NAEEM,s.activePlayer);assertEquals(4,s.naeemScore)}
  @Test fun undoRestoresPreviousSnapshot(){var s=ok(SnookerEngine.pot(MatchState(),Ball.RED));s=ok(SnookerEngine.pot(s,Ball.BLUE));s=ok(SnookerEngine.undo(s));assertEquals(1,s.shoaibScore);assertEquals(VisitPhase.COLOUR,s.snapshot.phase);assertEquals(1,s.currentBreak);s=ok(SnookerEngine.undo(s));assertEquals(0,s.shoaibScore)}
