@@ -44,9 +44,9 @@ import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 private enum class Destination(val label: String, val glyph: String) {
-    SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
+    SCOREBOARD("Scoreboard", "♟"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
-private enum class Screen { SPLASH, DASHBOARD, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, ACTIONS }
+private enum class Screen { SPLASH, DASHBOARD, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, HISTORY, BREAK_DETAILS }
 private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0, val shoaibPoints: Int = 0, val naeemPoints: Int = 0, val shoaibFouls: Int = 0, val naeemFouls: Int = 0)
 
 class MainActivity : ComponentActivity() {
@@ -154,28 +154,25 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Text("USTAAD", color = Champagne, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                     Spacer(Modifier.weight(1f))
                     Text("♛", color = Gold, fontSize = 25.sp)
-                    TextButton(onClick = { screen = Screen.ACTIONS }) { Text("⋮", color = Gold, fontSize = 24.sp) }
+                    TextButton(onClick = { dialog = "PAUSE_MENU" }) { Text("⋮", color = Gold, fontSize = 24.sp) }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
-                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else startNewMatch() }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} })
+                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else startNewMatch() }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} })
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
-                    Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
+                    Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { dialog = "PAUSE_MENU" })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, foulRetake, { foulRetake = it }, !state.respottedBlack, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue, foulRetake)); foulRetake = false; screen = Screen.SCOREBOARD })
-                    Screen.FRAME_COMPLETE -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
+                    Screen.FRAME_COMPLETE -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { dialog = "PAUSE_MENU" })
                     Screen.SUMMARY -> Summary(state, onSave = { val winner = when { state.shoaibFrames > state.naeemFrames -> "Shoaib"; state.naeemFrames > state.shoaibFrames -> "Naeem"; else -> "Draw" }; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak, averageBreak(state.events, "Shoaib"), averageBreak(state.events, "Naeem"), state.events.sumOf { e -> if ((e.kind == "POT" && e.player == "Shoaib") || (e.kind == "FOUL" && e.player == "Naeem")) e.value else 0 }, state.events.sumOf { e -> if ((e.kind == "POT" && e.player == "Naeem") || (e.kind == "FOUL" && e.player == "Shoaib")) e.value else 0 }, state.events.count { e -> e.kind == "FOUL" && e.player == "Shoaib" }, state.events.count { e -> e.kind == "FOUL" && e.player == "Naeem" })) + history; val finalState = state; val finalUndoStack = undoStack; val finalMatchId = matchId; val finalStartedAt = matchStartedAt; scope.launch { persistenceMutex.withLock { val completed = MatchEntity(finalMatchId, finalStartedAt, System.currentTimeMillis(), finalState.shoaibFrames, finalState.naeemFrames, winner, "COMPLETE", maxOf(finalState.shoaibHighestBreak,finalState.naeemHighestBreak), ScoringSnapshotCodec.encode(finalState), finalState.shoaibHighestBreak, finalState.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(finalUndoStack)); val completedEvents = finalState.events.mapIndexed { index, event -> MatchEventEntity("${finalMatchId}-${index}", finalMatchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp) }; database.ustaadDao().persistMatchState(completed, completedEvents) } }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
-                    Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
-                    Screen.RIVALRY -> Rivalry(state, history, onBack = { screen = Screen.DASHBOARD })
+                    Screen.STATISTICS -> Statistics(state, history)
                     Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); selectedFrames = database.ustaadDao().framesForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
                     Screen.BREAK_DETAILS -> EventDetails(selectedEvents, selectedFrames, onBack = { screen = Screen.HISTORY })
-                    Screen.ANALYTICS -> Analytics(state, history, onBack = { screen = Screen.DASHBOARD })
-                    Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
                 }
             }
-            if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.RECOVERY, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
-                BottomNavigation(destination) { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }
+            if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.RECOVERY, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.BREAK_DETAILS)) {
+                BottomNavigation(destination) { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }
             }
         }
     }
@@ -340,7 +337,6 @@ private fun Dashboard(history: List<SavedResult>, hasActiveMatch: Boolean, onSta
         item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { BrandTitle("Snooker Scoring") } }
         item { GoldButton(if (hasActiveMatch) "▶   RESUME MATCH" else "▶   START MATCH", Modifier.fillMaxWidth().height(62.dp), onStart) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { GoldButton("▤  MATCH HISTORY", Modifier.weight(1f), { onNav(Destination.HISTORY) }); GoldButton("▥  RECORDS", Modifier.weight(1f), { onNav(Destination.RECORDS) }) } }
-        item { GoldButton("⚔   THE RIVALRY", Modifier.fillMaxWidth(), { onNav(Destination.RIVALRY) }) }
         item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("RECENT MATCHES", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); TextButton(onClick = onHistory) { Text("VIEW ALL", color = Champagne) } } }
         if (history.isEmpty()) item { Panel(Modifier.fillMaxWidth()) { Text("Your match history will appear here.", color = Muted) } }
         items(history) { result -> MatchHistoryCard(result) }
@@ -471,7 +467,7 @@ private fun History(history: List<SavedResult>, onOpen: (SavedResult)->Unit, onB
     Column(Modifier.fillMaxSize().padding(18.dp)) { Text("MATCH HISTORY", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if(history.isEmpty()) Text("Completed matches will appear here.", color = Muted) else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(history) { result -> MatchHistoryCard(result) { onOpen(result) } } } }
 }
 @Composable
-private fun Statistics(s: ScoringState, history: List<SavedResult>, onRivalry: ()->Unit, onAnalytics: ()->Unit) {
+private fun Statistics(s: ScoringState, history: List<SavedResult>) {
     val shoaibFrames = history.sumOf { it.shoaibFrames }
     val naeemFrames = history.sumOf { it.naeemFrames }
     val highBreak = history.maxOfOrNull { it.highestBreak } ?: maxOf(s.shoaibHighestBreak, s.naeemHighestBreak)
@@ -502,8 +498,6 @@ private fun Statistics(s: ScoringState, history: List<SavedResult>, onRivalry: (
             }
             Text("Shoaib ${shoaibFrames}     Naeem ${naeemFrames}", color = Muted, fontSize = 11.sp)
         }
-        GoldButton("THE RIVALRY", Modifier.fillMaxWidth(), onRivalry)
-        GoldButton("PLAYER ANALYTICS", Modifier.fillMaxWidth(), onAnalytics)
     }
 }
 @Composable
