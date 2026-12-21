@@ -103,6 +103,7 @@ fun UstaadApp(store: LocalMatchStore) {
     fun updateRules(next: SnookerRulesSession) {
         if (next.state == session.state.snookerRulesState && next.events == session.state.snookerRulesEvents) return
         val previous = session
+        if (previous.state.matchFinished) return
         val old = previous.state
         val rules = next.state
         val players = old.players.mapValues { (id, player) ->
@@ -333,6 +334,7 @@ fun UstaadApp(store: LocalMatchStore) {
                         AppTab.HISTORY -> Gold
                         AppTab.RECORDS -> Color(0xFFD6A5FF)
                         AppTab.SETTINGS -> Color(0xFFC7C7C7)
+                        AppTab.MATCH_SUMMARY -> Gold
                     }
                     Surface(
                         onClick = { selectedTab = tab },
@@ -349,6 +351,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
                             AppTab.SETTINGS -> listOf(Color(0xFF414141), Color(0xFF292929), Color(0xFF171717))
+                            AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                         }
                         Column(
                             Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -357,7 +360,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
