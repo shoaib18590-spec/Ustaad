@@ -61,7 +61,10 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
  LaunchedEffect(ui.foulPending){if(ui.foulPending)showFoulDecision=true}
  MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Deep,surface=Panel,onPrimary=Deep,onBackground=Cream,onSurface=Cream)){
-  Column(Modifier.fillMaxSize().background(Deep).statusBarsPadding()){
+  Box(Modifier.fillMaxSize()){
+  Image(painterResource(R.drawable.ustaad_background),contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+  Box(Modifier.fillMaxSize().background(Deep.copy(alpha=0.62f)))
+  Column(Modifier.fillMaxSize().statusBarsPadding()){
   Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal=16.dp, vertical=10.dp)){
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     Text("USTAAD",fontSize=25.sp,fontWeight=FontWeight.Black,letterSpacing=4.sp,color=Gold)
