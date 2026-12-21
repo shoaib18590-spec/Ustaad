@@ -375,10 +375,33 @@ private fun StatCard(label: String, value: String, modifier: Modifier) {
 }
 @Composable
 private fun Rivalry(s: ScoringState, history: List<SavedResult>, onBack: ()->Unit) {
+    val shoaibFrames = history.sumOf { it.shoaibFrames }
+    val naeemFrames = history.sumOf { it.naeemFrames }
+    val shoaibWins = history.count { it.winner == "Shoaib" }
+    val naeemWins = history.count { it.winner == "Naeem" }
+    val totalMatches = history.size.coerceAtLeast(1)
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("THE RIVALRY", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { StatCard("SHOAIB", s.shoaibFrames.toString(), Modifier.weight(1f)); Text("VS", color = Gold, modifier = Modifier.align(Alignment.CenterVertically)); StatCard("NAEEM", s.naeemFrames.toString(), Modifier.weight(1f)) }
-        StatCard("HIGHEST BREAK", maxOf(s.shoaibHighestBreak,s.naeemHighestBreak).toString(), Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatCard("SHOAIB WINS", shoaibWins.toString(), Modifier.weight(1f))
+            Text("VS", color = Gold, modifier = Modifier.align(Alignment.CenterVertically))
+            StatCard("NAEEM WINS", naeemWins.toString(), Modifier.weight(1f))
+        }
+        Panel(Modifier.fillMaxWidth()) {
+            Text("MATCH WIN RATE", color = Gold, fontWeight = FontWeight.Bold)
+            Text("Shoaib ${(shoaibWins * 100 / totalMatches)}%     Naeem ${(naeemWins * 100 / totalMatches)}%", color = Ivory)
+            Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF23372D))) {
+                if (shoaibWins > 0) Box(Modifier.weight(shoaibWins.toFloat()).fillMaxHeight().background(Gold))
+                if (naeemWins > 0) Box(Modifier.weight(naeemWins.toFloat()).fillMaxHeight().background(Color(0xFF668F79)))
+                if (shoaibWins + naeemWins == 0) Box(Modifier.fillMaxSize().background(Color(0xFF23372D)))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB FRAMES", shoaibFrames.toString(), Modifier.weight(1f))
+            StatCard("NAEEM FRAMES", naeemFrames.toString(), Modifier.weight(1f))
+        }
+        StatCard("MATCHES PLAYED", history.size.toString(), Modifier.fillMaxWidth())
+        StatCard("HIGHEST MATCH BREAK", (history.maxOfOrNull { it.highestBreak } ?: maxOf(s.shoaibHighestBreak,s.naeemHighestBreak)).toString(), Modifier.fillMaxWidth())
     }
 }
 @Composable
