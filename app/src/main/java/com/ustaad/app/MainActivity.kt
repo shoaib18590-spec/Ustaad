@@ -485,14 +485,12 @@ private fun ScoreboardScreen(
                 }
             }
             Text("FOUL • BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
-                    SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).chunked(4).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        row.forEach { ball ->
-                            NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
-                                Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                        }
+            listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
+                SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    row.forEach { ball ->
+                        NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
+                            Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                     }
                 }
             }
