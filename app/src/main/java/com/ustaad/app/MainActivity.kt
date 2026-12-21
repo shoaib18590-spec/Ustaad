@@ -282,14 +282,12 @@ fun UstaadApp(store: LocalMatchStore) {
     if (showEndMatch) {
         AlertDialog(onDismissRequest = { showEndMatch = false },
             title = { Text("Finish this match?") },
-            text = { Text("The current frame must be completed first. Completed frames will remain in history.") },
+            text = { Text("The match will be closed now. Only completed frames will be kept in match history.") },
             confirmButton = {
                 ImageActionButton(R.drawable.finish_session, "Finish match session", {
-                    if (session.state.frameFinished) {
-                        update(session.copy(state = session.state.copy(matchFinished = true)))
-                        showEndMatch = false
-                    }
-                }, Modifier.size(width = 132.dp, height = 52.dp), enabled = session.state.frameFinished)
+                    update(session.copy(state = session.state.copy(matchFinished = true)))
+                    showEndMatch = false
+                }, Modifier.size(width = 132.dp, height = 52.dp))
             },
             dismissButton = {
                 ImageActionButton(R.drawable.cancel, "Cancel finishing match", { showEndMatch = false },
