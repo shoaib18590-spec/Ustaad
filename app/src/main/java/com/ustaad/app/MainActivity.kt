@@ -1131,7 +1131,7 @@ private fun ScoreboardScreen(
                     enabled = !rules.frameFinished
                 )
                 NeonActionButton("MISS", { onRulesMiss(false) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("FOUL + MISS", { onRulesMiss(true) }, Modifier.weight(1.25f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("FOUL + MISS", { selectedFoulType = FoulType.FOUL_AND_MISS; showFoulEntry = true }, Modifier.weight(1.25f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
@@ -1175,7 +1175,7 @@ private fun ScoreboardScreen(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Text("FOUL TYPE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    FoulType.values().filter { it != FoulType.MISS && it != FoulType.FOUL_AND_MISS }
+                    FoulType.values().filter { it != FoulType.MISS }
                         .chunked(2).forEach { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 row.forEach { type ->
@@ -1225,7 +1225,7 @@ private fun ScoreboardScreen(
                             }
                         }
                     }
-                    if (rules?.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
+                    if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
                         Text("BALL-ON VALUE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             (2..7).forEach { value ->
@@ -1249,7 +1249,7 @@ private fun ScoreboardScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val currentBallOnValue = if (rules?.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
+                    val currentBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
                     onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue, opponentSnookered)
                     showFoulEntry = false
                 }) { Text("CONFIRM FOUL") }
