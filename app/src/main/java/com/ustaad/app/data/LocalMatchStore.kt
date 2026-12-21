@@ -216,6 +216,13 @@ class LocalMatchStore(context: Context) {
         PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
     )))
 
+    fun loadBooleanSetting(name: String, defaultValue: Boolean): Boolean =
+        prefs.getBoolean("setting_$name", defaultValue)
+
+    fun saveBooleanSetting(name: String, value: Boolean) {
+        prefs.edit().putBoolean("setting_$name", value).apply()
+    }
+
     companion object {
         private const val KEY_ARCHIVE = "completed_frames_v1"
         private const val KEY_ARCHIVE_BACKUP = "completed_frames_backup_v1"

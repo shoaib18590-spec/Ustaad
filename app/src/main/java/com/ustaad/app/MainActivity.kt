@@ -325,7 +325,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
                     AppTab.RECORDS -> RecordsScreen(archive)
-                    AppTab.SETTINGS -> SettingsScreen()
+                    AppTab.SETTINGS -> SettingsScreen(store)
                     AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
                         session = session,
                         archive = archive,
@@ -968,29 +968,40 @@ private fun DashboardImageTile(
 }
 
 @Composable
-private fun SettingsScreen() {
-    var sound by remember { mutableStateOf(false) }
-    var haptics by remember { mutableStateOf(true) }
-    var compact by remember { mutableStateOf(false) }
+private fun SettingsScreen(store: LocalMatchStore) {
+    var sound by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
+    var haptics by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        NeonPanel("APPEARANCE") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Theme", color = Cream)
+                Text("Emerald & Gold", color = Gold, fontWeight = FontWeight.Bold)
+            }
+            Text("The approved USTAAD club theme is the default appearance.", color = Muted, fontSize = 10.sp)
+        }
         NeonPanel("PREFERENCES") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Sound effects", color = Cream)
-                Switch(sound, { sound = it })
+                Text("Sound preference", color = Cream)
+                Switch(sound, {
+                    sound = it
+                    store.saveBooleanSetting("sound", it)
+                })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Haptic feedback", color = Cream)
-                Switch(haptics, { haptics = it })
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Compact layout", color = Cream)
-                Switch(compact, { compact = it })
+                Text("Haptic preference", color = Cream)
+                Switch(haptics, {
+                    haptics = it
+                    store.saveBooleanSetting("haptics", it)
+                })
             }
         }
-        NeonPanel("ABOUT USTAAD") {
+        NeonPanel("BACKUP & ABOUT") {
+            Text("Match records are stored locally on this device.", color = Cream)
+            Text("Backup and restore controls will be enabled after the safe archive workflow is completed.", color = Muted, fontSize = 10.sp)
+            HorizontalDivider(color = Gold.copy(alpha = .25f))
             Text("USTAAD  •  Live snooker scoring for Shoaib and Naeem.", color = Cream)
-            Text("Offline-first. Match records stay on this device.", color = Muted, fontSize = 11.sp)
+            Text("Offline-first scoring. No account required.", color = Muted, fontSize = 10.sp)
         }
     }
 }
@@ -1466,23 +1477,23 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 
 @Composable
 private fun HistoryScreen(archive: MatchArchive) {
-    var expandedDate by remember { mutableStateOf<String?>(null) }
-    val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy {
-        Instant.ofEpochMilli(it.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-    }
+    var expandedMatch by remember { mutableStateOf<String?>(null) }
+    val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy { it.matchId }
     Column(Modifier.fillMaxSize()) {
-        Text("HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         if (grouped.isEmpty()) {
             Text("Completed frames will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            grouped.forEach { (date, frames) ->
-                val dateKey = date.toString()
-                val expanded = expandedDate == dateKey
+            grouped.forEach { (matchId, frames) ->
+                val orderedFrames = frames.sortedBy { it.frameNumber }
+                val latest = frames.maxByOrNull { it.completedAtMillis }!!
+                val date = Instant.ofEpochMilli(latest.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+                val expanded = expandedMatch == matchId
                 val sh = frames.count { it.winner == PlayerId.ONE }
                 val na = frames.count { it.winner == PlayerId.TWO }
-                item(key = dateKey) {
+                item(key = matchId) {
                     Card(
-                        onClick = { expandedDate = if (expanded) null else dateKey },
+                        onClick = { expandedMatch = if (expanded) null else matchId },
                         modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF104832))
@@ -1491,8 +1502,8 @@ private fun HistoryScreen(archive: MatchArchive) {
                             Text("▦", color = Gold, fontSize = 22.sp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(date.format(DateTimeFormatter.ofPattern("dd MMM yyyy")), color = Cream, fontWeight = FontWeight.Bold)
-                                Text("${frames.size} frame(s)", color = Muted, fontSize = 11.sp)
+                                Text("MATCH  •  ${date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}", color = Cream, fontWeight = FontWeight.Bold)
+                                Text("${frames.size} completed frame(s)  •  Ref ${matchId.takeLast(6)}", color = Muted, fontSize = 10.sp)
                             }
                             Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
                             Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
@@ -1500,15 +1511,9 @@ private fun HistoryScreen(archive: MatchArchive) {
                     }
                 }
                 if (expanded) {
-                    items(frames.sortedBy { it.frameNumber }, key = { "frame-${dateKey}-${it.completedAtMillis}-${it.frameNumber}" }) { frame ->
-                        val shoaibFouls = frame.events.count {
-                            (it.startsWith("Foul:") && it.contains("points to Naeem")) ||
-                                (it.startsWith("Foul on respotted black:") && it.contains("frame to Naeem"))
-                        }
-                        val naeemFouls = frame.events.count {
-                            (it.startsWith("Foul:") && it.contains("points to Shoaib")) ||
-                                (it.startsWith("Foul on respotted black:") && it.contains("frame to Shoaib"))
-                        }
+                    items(orderedFrames, key = { "frame-${matchId}-${it.frameNumber}-${it.frameId}" }) { frame ->
+                        val shoaibFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE }
+                        val naeemFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO }
                         Card(
                             Modifier.fillMaxWidth().padding(start=12.dp).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
                             shape = RoundedCornerShape(14.dp),
