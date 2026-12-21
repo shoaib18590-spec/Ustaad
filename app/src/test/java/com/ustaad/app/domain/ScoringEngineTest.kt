@@ -44,6 +44,38 @@ class ScoringEngineTest {
         assertEquals(initial, ScoringEngine.undo(changed, initial))
     }
 
+    @Test fun finalColourIsPottedBeforeSixBallClearanceBegins() {
+        var state = ScoringState()
+        repeat(15) {
+            state = ScoringEngine.pot(state, 1)
+            state = ScoringEngine.pot(state, 2)
+        }
+        assertEquals(0, state.redsRemaining)
+        assertTrue(state.finalColourPending)
+        state = ScoringEngine.pot(state, 6)
+        assertFalse(state.finalColourPending)
+        assertFalse(state.clearanceStarted)
+        state = ScoringEngine.pot(state, 2)
+        assertTrue(state.clearanceStarted)
+        assertEquals(3, state.nextClearanceValue)
+        listOf(3, 4, 5, 6, 7).forEach { state = ScoringEngine.pot(state, it) }
+        assertTrue(state.frameComplete)
+    }
+
+    @Test fun finalColourPendingSurvivesSnapshotRoundTrip() {
+        var state = ScoringState()
+        repeat(15) {
+            state = ScoringEngine.pot(state, 1)
+            state = ScoringEngine.pot(state, 2)
+        }
+        assertTrue(state.finalColourPending)
+        val restored = com.ustaad.app.data.ScoringSnapshotCodec.decode(
+            com.ustaad.app.data.ScoringSnapshotCodec.encode(state)
+        )
+        assertEquals(state, restored)
+        assertEquals(false, ScoringEngine.pot(restored, 6).clearanceStarted)
+    }
+
     @Test fun clearanceFollowsYellowGreenBrownBluePinkBlack() {
         var s = ScoringState(redsRemaining = 0, redNext = false)
         s = ScoringEngine.pot(s, 2)
