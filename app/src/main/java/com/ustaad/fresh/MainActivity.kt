@@ -52,7 +52,6 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  var showFoul by remember{mutableStateOf(false)}
  var showFoulDecision by remember{mutableStateOf(false)}
  var showEnd by remember{mutableStateOf(false)}
- var penalty by remember{mutableIntStateOf(4)}
  val s=current?.state?.snapshot
  LaunchedEffect(s?.frameComplete,s?.frameNumber,current?.state?.frames?.size){
   if(s?.frameComplete==true && current?.state?.frames?.none{it.number==s.frameNumber}==true)vm.saveFrame()
@@ -88,11 +87,11 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
      listOf(4,5,6,7).forEach{v->
       val image=when(v){4->R.drawable.foul_4;5->R.drawable.foul_5;6->R.drawable.foul_6;else->R.drawable.foul_7}
-      ArtworkControl(image,"Foul penalty $v",Modifier.weight(1f)){penalty=v;vm.foul(v);showFoul=false}
+      ArtworkControl(image,"Foul penalty $v",Modifier.weight(1f)){vm.foul(v);showFoul=false}
      }
     }
    }
-  },confirmButton={TextButton(onClick={showFoul=false}){Text("CANCEL",color=Cream)}})
+  },confirmButton={ArtworkControl(R.drawable.cancel,"Cancel foul",Modifier.width(100.dp)){showFoul=false}})
   if(showFoulDecision)AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FOUL RECORDED",color=Gold)},text={Text("Choose who takes the next shot.",color=Cream)},confirmButton={ArtworkControl(R.drawable.retake,"Retake the shot",Modifier.width(112.dp)){vm.resolveFoul(FoulDecision.RETAKE);showFoulDecision=false}},dismissButton={ArtworkControl(R.drawable.next_player,"Next player",Modifier.width(112.dp)){vm.resolveFoul(FoulDecision.NEXT_PLAYER);showFoulDecision=false}})
   if(showEnd)AlertDialog(onDismissRequest={showEnd=false},containerColor=Panel,title={Text("END MATCH?",color=Gold)},text={Text("Save this session and its recorded frames?",color=Cream)},confirmButton={ArtworkControl(R.drawable.confirm,"Confirm finish session",Modifier.width(112.dp)){vm.finishMatch();showEnd=false;vm.home()}},dismissButton={ArtworkControl(R.drawable.cancel,"Cancel ending match",Modifier.width(112.dp)){showEnd=false}})
   if(s?.frameComplete==true && current?.state?.frames?.any{it.number==s.frameNumber}==true && !s.matchComplete){
