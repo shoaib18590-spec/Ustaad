@@ -137,7 +137,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   tabs.forEach{(label,art,route)->
    val selected=screen==route
    Column(Modifier.weight(1f).clickable{when(route){"HOME"->vm.home();"LIVE"->vm.live();"HISTORY"->vm.history();"STATS"->vm.stats()}}.background(if(selected)Panel else Color.Transparent,RoundedCornerShape(9.dp)).padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)){
-    Image(painterResource(art),contentDescription="$label navigation",modifier=Modifier.height(42.dp).fillMaxWidth(),contentScale=ContentScale.Fit)
+    Image(painterResource(art),contentDescription="$label navigation",modifier=Modifier.height(42.dp).fillMaxWidth(),contentScale=ContentScale.FillBounds)
     Text(label,color=if(selected)Gold else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=.6.sp)
    }
   }
@@ -210,12 +210,12 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
 }
 @Composable private fun ArtworkAction(resId:Int,description:String,modifier:Modifier,onClick:()->Unit){
  Box(modifier.height(112.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
-  Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+  Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
  }
 }
 @Composable private fun ArtworkControl(resId:Int,description:String,modifier:Modifier,onClick:()->Unit){
  Box(modifier.height(58.dp).clickable(onClick=onClick),contentAlignment=Alignment.Center){
-  Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+  Image(painterResource(resId),contentDescription=description,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
  }
 }
 @Composable private fun SmallAction(label:String,modifier:Modifier,onClick:()->Unit){
@@ -304,7 +304,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
    listOf("WEEKLY" to R.drawable.weekly,"MONTHLY" to R.drawable.monthly,"YEARLY" to R.drawable.yearly).forEach{(label,image)->
     Box(Modifier.weight(1f).height(66.dp).border(if(period==label)2.dp else 1.dp,if(period==label)Gold else Gold.copy(alpha=.45f),RoundedCornerShape(10.dp)).clickable{period=label}.padding(3.dp),contentAlignment=Alignment.Center){
-     Image(painterResource(image),contentDescription="$label statistics",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+     Image(painterResource(image),contentDescription="$label statistics",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
     }
    }
   }
