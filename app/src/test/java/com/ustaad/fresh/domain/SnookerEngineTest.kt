@@ -2,7 +2,7 @@ package com.ustaad.fresh.domain
 import org.junit.Assert.*
 import org.junit.Test
 class SnookerEngineTest {
- private fun ok(r:EngineResult)= (r as EngineResult.Success).state
+ private fun ok(r:EngineResult)= when(r){ is EngineResult.Success->r.state; is EngineResult.Rejected->throw AssertionError("Snooker action rejected: ${r.reason}") }
  @Test fun redColourAlternationAndBreak(){var s=ok(SnookerEngine.pot(MatchState(),Ball.RED));assertEquals(VisitPhase.COLOUR,s.snapshot.phase);s=ok(SnookerEngine.pot(s,Ball.BLACK));assertEquals(8,s.shoaibScore);assertEquals(VisitPhase.RED,s.snapshot.phase)}
  @Test fun illegalBallRejected(){assertTrue(SnookerEngine.pot(MatchState(),Ball.BLUE) is EngineResult.Rejected)}
  @Test fun foulAwardsOpponentAndRetake(){var s=ok(SnookerEngine.foul(MatchState(),6));assertEquals(6,s.naeemScore);s=ok(SnookerEngine.resolveFoul(s,FoulDecision.RETAKE));assertEquals(Player.SHOAIB,s.activePlayer)}
@@ -37,7 +37,6 @@ class SnookerEngineTest {
   assertEquals(0,s.naeemScore)
   assertTrue(SnookerEngine.pot(s,Ball.RED) is EngineResult.Success)
  }
-
  @Test fun finalBlackSavesFrameAndNextFrameStartsClean(){
   var s=MatchState(EngineSnapshot(redsRemaining=0,phase=VisitPhase.CLEARANCE))
   listOf(Ball.YELLOW,Ball.GREEN,Ball.BROWN,Ball.BLUE,Ball.PINK,Ball.BLACK).forEach{ball->s=ok(SnookerEngine.pot(s,ball))}
@@ -77,5 +76,4 @@ class SnookerEngineTest {
   s=ok(SnookerEngine.foul(s,4))
   assertEquals(listOf(MatchEventType.BALL_POTTED,MatchEventType.PASS,MatchEventType.FOUL),s.events.map{it.type})
  }
-
 }
