@@ -283,13 +283,14 @@ fun UstaadApp(store: LocalMatchStore) {
                                 ))
                             }
                         },
-                        onRulesFoul = { ballConcerned, opponentSnookered ->
+                        onRulesFoul = { foulType, ballConcerned, declaredBallOnValue, opponentSnookered ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
                                 updateRules(SnookerRulesEngine.foul(
-                                    engineSession, FoulType.WRONG_BALL_FIRST,
+                                    engineSession, foulType,
                                     ballConcerned = ballConcerned,
+                                    declaredBallOnValue = declaredBallOnValue,
                                     opponentSnookered = opponentSnookered
                                 ))
                             }
@@ -1010,12 +1011,17 @@ private fun ScoreboardScreen(
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (SnookerBall?, Boolean) -> Unit,
+    onRulesFoul: (FoulType, SnookerBall?, Int?, Boolean) -> Unit,
     onRulesMiss: (Boolean) -> Unit,
     onNominateFreeBall: (SnookerBall) -> Unit,
     onNominateColour: (SnookerBall) -> Unit
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
+    var showFoulEntry by remember { mutableStateOf(false) }
+    var selectedFoulType by remember { mutableStateOf(FoulType.WRONG_BALL_FIRST) }
+    var selectedBallConcerned by remember { mutableStateOf<SnookerBall?>(null) }
+    var foulBallOnValue by remember { mutableIntStateOf(4) }
+    var opponentSnookered by remember { mutableStateOf(false) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -1115,21 +1121,17 @@ private fun ScoreboardScreen(
                     }
                 }
             }
-            Text("FOUL • BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
-                SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    row.forEach { ball ->
-                        NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
-                            Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                    }
-                }
-            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true) }, Modifier.weight(1.4f),
-                    Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton(
+                    "RECORD FOUL",
+                    { showFoulEntry = true },
+                    Modifier.weight(1.25f),
+                    Color(0xFFFF555D),
+                    compact = true,
+                    enabled = !rules.frameFinished
+                )
                 NeonActionButton("MISS", { onRulesMiss(false) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("FOUL + MISS", { onRulesMiss(true) }, Modifier.weight(1.35f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("FOUL + MISS", { onRulesMiss(true) }, Modifier.weight(1.25f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
@@ -1161,6 +1163,100 @@ private fun ScoreboardScreen(
             Modifier.fillMaxWidth(),
             Color(0xFFFF555D),
             outlined = true
+        )
+    }
+    if (showFoulEntry) {
+        AlertDialog(
+            onDismissRequest = { showFoulEntry = false },
+            title = { Text("FOUL ENTRY") },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("FOUL TYPE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    FoulType.values().filter { it != FoulType.MISS && it != FoulType.FOUL_AND_MISS }
+                        .chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                row.forEach { type ->
+                                    NeonActionButton(
+                                        type.name.replace('_', ' '),
+                                        { selectedFoulType = type },
+                                        Modifier.weight(1f),
+                                        accent = if (selectedFoulType == type) Gold else Color(0xFFFF555D),
+                                        selected = selectedFoulType == type,
+                                        compact = true
+                                    )
+                                }
+                            }
+                        }
+                    Text("BALL INVOLVED", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        NeonActionButton(
+                            "UNKNOWN",
+                            { selectedBallConcerned = null },
+                            Modifier.weight(1f),
+                            accent = if (selectedBallConcerned == null) Gold else Color(0xFF52645A),
+                            selected = selectedBallConcerned == null,
+                            compact = true
+                        )
+                        SnookerBall.values().take(3).forEach { ball ->
+                            NeonActionButton(
+                                ball.name,
+                                { selectedBallConcerned = ball },
+                                Modifier.weight(1f),
+                                accent = if (selectedBallConcerned == ball) Gold else Color(0xFF52645A),
+                                selected = selectedBallConcerned == ball,
+                                compact = true
+                            )
+                        }
+                    }
+                    SnookerBall.values().drop(3).chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            row.forEach { ball ->
+                                NeonActionButton(
+                                    ball.name,
+                                    { selectedBallConcerned = ball },
+                                    Modifier.weight(1f),
+                                    accent = if (selectedBallConcerned == ball) Gold else Color(0xFF52645A),
+                                    selected = selectedBallConcerned == ball,
+                                    compact = true
+                                )
+                            }
+                        }
+                    }
+                    if (rules?.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
+                        Text("BALL-ON VALUE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            (2..7).forEach { value ->
+                                NeonActionButton(
+                                    value.toString(),
+                                    { foulBallOnValue = value },
+                                    Modifier.weight(1f),
+                                    accent = if (foulBallOnValue == value) Gold else Color(0xFF52645A),
+                                    selected = foulBallOnValue == value,
+                                    compact = true
+                                )
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Opponent snookered", color = Cream, fontSize = 12.sp)
+                        Switch(opponentSnookered, { opponentSnookered = it })
+                    }
+                    Text("The penalty is calculated by the rules engine from the ball-on and ball involved.", color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val currentBallOnValue = if (rules?.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
+                    onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue, opponentSnookered)
+                    showFoulEntry = false
+                }) { Text("CONFIRM FOUL") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFoulEntry = false }) { Text("CANCEL") }
+            }
         )
     }
 }

@@ -211,7 +211,7 @@ object SnookerRulesEngine {
             decision = "${nextPlayer.name} to play")
     }
 
-    /** Records an unsuccessful attempt without penalty unless foul-and-miss is explicitly selected. */
+    /** A miss is a foul: the opponent receives the calculated penalty and the visit ends. */
     fun miss(
         session: SnookerRulesSession,
         foulAndMiss: Boolean = false,
