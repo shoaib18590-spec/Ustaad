@@ -87,6 +87,8 @@ object ScoringEngine {
         )
     }
 
+    fun undo(state: ScoringState, previous: ScoringState?): ScoringState = previous ?: state
+
     fun nextFrame(state: ScoringState): ScoringState {
         require(state.frameComplete && !state.matchComplete)
         return state.copy(
