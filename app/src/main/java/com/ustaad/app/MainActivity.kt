@@ -242,9 +242,15 @@ private fun Splash(onEnter: () -> Unit) {
 }
 @Composable
 private fun BrandTitle(subtitle: String? = null) {
+    val context = LocalContext.current
+    val logoId = remember { context.resources.getIdentifier("ustaad_logo", "drawable", context.packageName) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painter = painterResource(R.drawable.ustaad_crown), contentDescription = "USTAAD crown", modifier = Modifier.width(52.dp).height(34.dp))
-        Text("USTAAD", color = Champagne, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+        if (logoId != 0) {
+            Image(painterResource(logoId), contentDescription = "USTAAD logo", contentScale = ContentScale.Fit, modifier = Modifier.width(210.dp).height(78.dp))
+        } else {
+            Image(painter = painterResource(R.drawable.ustaad_crown), contentDescription = "USTAAD crown", modifier = Modifier.width(52.dp).height(34.dp))
+            Text("USTAAD", color = Champagne, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+        }
         if (subtitle != null) Text(subtitle.uppercase(), color = Gold, fontSize = 10.sp, letterSpacing = 2.sp)
     }
 }
