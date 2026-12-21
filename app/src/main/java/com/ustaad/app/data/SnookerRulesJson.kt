@@ -79,8 +79,6 @@ internal object SnookerRulesJson {
             eventId = event.getString("eventId"),
             matchId = event.optString("matchId", "unbound-match"),
             frameId = event.optString("frameId", "unbound-frame"),
-            matchId = event.optString("matchId", "unbound-match"),
-            frameId = event.optString("frameId", "unbound-frame"),
             sequence = event.getInt("sequence"),
             timestampMillis = event.getLong("timestampMillis"),
             player = PlayerId.valueOf(event.getString("player")),
