@@ -477,7 +477,7 @@ private fun Settings(onBack: ()->Unit) {
     if (selectedOption != null) {
         val description = when (selectedOption) {
             "Appearance" -> "USTAAD uses its approved deep-baize green, champagne-gold and ivory palette. Supplied PNG branding and player portraits can be replaced without changing layouts."
-            "Data & Storage" -> "Matches are stored locally in the USTAAD Room database. Active-match snapshots and scoring events are saved for recovery. Backup and restore export controls are being prepared."
+            "Data & Storage" -> "Matches are stored locally in the USTAAD Room database. Active-match snapshots and scoring events are saved for recovery. The previous app's SharedPreferences records are left untouched while legacy migration is validated."
             else -> "USTAAD Snooker Scoring • Version 2.0.0"
         }
         AlertDialog(onDismissRequest = { selectedOption = null }, containerColor = DeepGreen,
