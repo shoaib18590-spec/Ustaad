@@ -143,7 +143,23 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
                     Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
-                    Screen.SETUP -> Setup(onStart = { state = ScoringState(); undoStack = emptyList(); matchId = UUID.randomUUID().toString(); matchStartedAt = System.currentTimeMillis(); hasActiveMatch = true; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(state))) }; screen = Screen.SCOREBOARD })
+                    Screen.SETUP -> Setup(onStart = {
+                        val initialState = ScoringState()
+                        val newMatchId = UUID.randomUUID().toString()
+                        val newStartedAt = System.currentTimeMillis()
+                        state = initialState
+                        undoStack = emptyList()
+                        matchId = newMatchId
+                        matchStartedAt = newStartedAt
+                        hasActiveMatch = true
+                        scope.launch {
+                            persistenceMutex.withLock {
+                                val initialMatch = MatchEntity(newMatchId, newStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(initialState))
+                                database.ustaadDao().persistMatchState(initialMatch, emptyList())
+                            }
+                        }
+                        screen = Screen.SCOREBOARD
+                    })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
