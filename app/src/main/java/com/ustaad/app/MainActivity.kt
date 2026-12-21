@@ -48,7 +48,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 private enum class AppTab(val label: String) {
-    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players")
 }
 
 class MainActivity : ComponentActivity() {
@@ -222,7 +222,9 @@ fun UstaadApp(store: LocalMatchStore) {
                             if (hasActiveMatch()) showNewMatchConfirm = true else beginNewMatch()
                         },
                         onResume = { selectedTab = AppTab.SCOREBOARD },
-                        onStatistics = { selectedTab = AppTab.RECORDS },
+                        onStatistics = { selectedTab = AppTab.STATISTICS },
+                        onRecords = { selectedTab = AppTab.RECORDS },
+                        onPlayerAnalytics = { selectedTab = AppTab.PLAYER_ANALYTICS },
                         onHeadToHead = { selectedTab = AppTab.RIVALRY },
                         onHistory = { selectedTab = AppTab.HISTORY },
                         onSettings = { selectedTab = AppTab.SETTINGS }
@@ -315,6 +317,8 @@ fun UstaadApp(store: LocalMatchStore) {
                         onDashboard = { selectedTab = AppTab.DASHBOARD },
                         onNewMatch = { beginNewMatch() }
                     )
+                    AppTab.STATISTICS -> StatisticsScreen(archive, session)
+                    AppTab.PLAYER_ANALYTICS -> PlayerAnalyticsScreen(archive, session)
                 }
             }
             Row(
@@ -325,7 +329,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY }.forEach { tab ->
+                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS }.forEach { tab ->
                     val active = selectedTab == tab
                     val glow = when(tab) {
                         AppTab.DASHBOARD -> Gold
@@ -335,6 +339,8 @@ fun UstaadApp(store: LocalMatchStore) {
                         AppTab.RECORDS -> Color(0xFFD6A5FF)
                         AppTab.SETTINGS -> Color(0xFFC7C7C7)
                         AppTab.MATCH_SUMMARY -> Gold
+                        AppTab.STATISTICS -> Gold
+                        AppTab.PLAYER_ANALYTICS -> Gold
                     }
                     Surface(
                         onClick = { selectedTab = tab },
@@ -352,6 +358,8 @@ fun UstaadApp(store: LocalMatchStore) {
                             AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
                             AppTab.SETTINGS -> listOf(Color(0xFF414141), Color(0xFF292929), Color(0xFF171717))
                             AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
+                            AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
+                            AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
                         }
                         Column(
                             Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -360,7 +368,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -466,6 +474,126 @@ fun UstaadApp(store: LocalMatchStore) {
 }
 
 @Composable
+private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
+    var career by remember { mutableStateOf(true) }
+    val current = session.state
+    val frames = if (career) archive.frames else archive.frames.filter { it.matchId == current.matchId }
+    val includeLive = !current.frameFinished && !current.matchFinished && current.snookerRulesState != null
+    val events = frames.flatMap { it.scoringEvents } + if (includeLive) current.snookerRulesEvents else emptyList()
+    val shoaibPoints = frames.sumOf { it.shoaibScore } + if (includeLive) current.player(PlayerId.ONE).score else 0
+    val naeemPoints = frames.sumOf { it.naeemScore } + if (includeLive) current.player(PlayerId.TWO).score else 0
+    val shoaibHigh = maxOf(frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.ONE).highestBreak else 0)
+    val naeemHigh = maxOf(frames.maxOfOrNull { it.naeemHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.TWO).highestBreak else 0)
+    val fouls = events.count { it.type == RulesEventType.FOUL }
+    val misses = events.count { it.type == RulesEventType.MISS }
+    val potCounts = SnookerBall.values().associateWith { ball ->
+        events.filter { it.type == RulesEventType.POT }.sumOf { event ->
+            if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
+            else event.balls.count { it == ball }
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("MATCH STATISTICS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            NeonActionButton("CAREER", { career = true }, Modifier.weight(1f), selected = career, compact = true)
+            NeonActionButton("CURRENT MATCH", { career = false }, Modifier.weight(1f), accent = Color(0xFF43D8FF), selected = !career, compact = true)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "POINTS SCORED", shoaibPoints.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "POINTS SCORED", naeemPoints.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "HIGHEST BREAK", shoaibHigh.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "HIGHEST BREAK", naeemHigh.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("FOULS", "RECORDED", fouls.toString(), Color(0xFFFF666B), Modifier.weight(1f))
+            RecordDisplayCompact("MISSES", "RECORDED", misses.toString(), Gold, Modifier.weight(1f))
+        }
+        NeonPanel("POTS BY COLOUR") {
+            StatisticsBarChart(potCounts)
+        }
+        NeonPanel("FRAME SCORE COMPARISON") {
+            Text("Shoaib  ${frames.sumOf { it.shoaibScore }}", color = Color(0xFF35E45D), fontWeight = FontWeight.Bold)
+            Text("Naeem  ${frames.sumOf { it.naeemScore }}", color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
+            Text("${frames.size} completed frames in this view", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession) {
+    var player by remember { mutableStateOf(PlayerId.ONE) }
+    val frames = archive.frames
+    val live = session.state.takeIf { !it.frameFinished && !it.matchFinished }
+    val highest = maxOf(
+        frames.maxOfOrNull { if (player == PlayerId.ONE) it.shoaibHighestBreak else it.naeemHighestBreak } ?: 0,
+        live?.player(player)?.highestBreak ?: 0
+    )
+    val points = frames.sumOf { if (player == PlayerId.ONE) it.shoaibScore else it.naeemScore } +
+        (live?.player(player)?.score ?: 0)
+    val pots = SnookerBall.values().associateWith { ball ->
+        frames.flatMap { it.scoringEvents }.plus(live?.snookerRulesEvents.orEmpty())
+            .filter { it.type == RulesEventType.POT && it.player == player }
+            .sumOf { event ->
+                if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
+                else event.balls.count { it == ball }
+            }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("PLAYER ANALYTICS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonActionButton("SHOAIB", { player = PlayerId.ONE }, Modifier.weight(1f), selected = player == PlayerId.ONE, compact = true)
+            NeonActionButton("NAEEM", { player = PlayerId.TWO }, Modifier.weight(1f), accent = Color(0xFFFF6268), selected = player == PlayerId.TWO, compact = true)
+        }
+        Image(
+            painterResource(if (player == PlayerId.ONE) R.drawable.shoaib_avatar else R.drawable.naeem_avatar),
+            contentDescription = null,
+            modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally).clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "POINTS", points.toString(), Gold, Modifier.weight(1f))
+            RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "BEST BREAK", highest.toString(), Gold, Modifier.weight(1f))
+        }
+        NeonPanel("POTS BY COLOUR") { StatisticsBarChart(pots) }
+        NeonPanel("FRAME PERFORMANCE") {
+            val scores = frames.sortedBy { it.completedAtMillis }.takeLast(12)
+            scores.forEach { frame ->
+                val score = if (player == PlayerId.ONE) frame.shoaibScore else frame.naeemScore
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("FRAME ${frame.frameNumber}", color = Muted, fontSize = 11.sp)
+                    Text(score.toString(), color = Gold, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (scores.isEmpty()) Text("Performance history will appear after completed frames.", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun StatisticsBarChart(values: Map<SnookerBall, Int>) {
+    val maximum = (values.values.maxOrNull() ?: 0).coerceAtLeast(1)
+    val faces = mapOf(
+        SnookerBall.RED to Color(0xFFE12624), SnookerBall.YELLOW to Color(0xFFFFD52F),
+        SnookerBall.GREEN to Color(0xFF20B94E), SnookerBall.BROWN to Color(0xFF8A4C25),
+        SnookerBall.BLUE to Color(0xFF1477E8), SnookerBall.PINK to Color(0xFFED6B9A),
+        SnookerBall.BLACK to Color(0xFF171B1A)
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { (ball, count) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(ball.name.take(3), color = Cream, fontSize = 10.sp, modifier = Modifier.width(34.dp))
+                Box(Modifier.weight(1f).height(13.dp).background(Color.White.copy(alpha = .08f), RoundedCornerShape(8.dp))) {
+                    Box(Modifier.fillMaxWidth(count.toFloat() / maximum).fillMaxHeight().background(faces.getValue(ball), RoundedCornerShape(8.dp)))
+                }
+                Text(count.toString(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
+            }
+        }
+    }
+}
+
+@Composable
 private fun MatchSummaryScreen(
     session: MatchSession,
     archive: MatchArchive,
@@ -537,6 +665,8 @@ private fun DashboardScreen(
     onNewMatch: () -> Unit,
     onResume: () -> Unit,
     onStatistics: () -> Unit,
+    onRecords: () -> Unit,
+    onPlayerAnalytics: () -> Unit,
     onHeadToHead: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit
@@ -584,13 +714,14 @@ private fun DashboardScreen(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             DashboardImageTile(R.drawable.action_statistics, "STATISTICS", "${archive.totalFrames} completed frames", onStatistics, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.action_records, "RECORDS", "Personal bests", onStatistics, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_records, "RECORDS", "Personal bests", onRecords, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             DashboardImageTile(R.drawable.screen_match_history, "MATCH HISTORY", "Completed frames", onHistory, Modifier.weight(1f))
             DashboardImageTile(R.drawable.action_settings, "SETTINGS", "App preferences", onSettings, Modifier.weight(1f))
         }
         DashboardImageTile(R.drawable.action_menu, "HEAD TO HEAD", "Shoaib versus Naeem", onHeadToHead)
+        DashboardImageTile(R.drawable.action_statistics, "PLAYER ANALYTICS", "Individual performance", onPlayerAnalytics)
     }
 }
 
