@@ -43,22 +43,28 @@ class LocalMatchStoreTest {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
         val store = LocalMatchStore(context)
-        val rules = SnookerRulesSession()
-        val potted = SnookerRulesEngine.pot(rules, setOf(SnookerBall.RED), 123456L)
+        val rules = SnookerRulesSession(matchId = "persist-match", frameId = "persist-match-frame-1")
+        val potted = SnookerRulesEngine.pot(rules, setOf(SnookerBall.RED), 123456L, redCount = 2)
         val original = MatchSession(
             MatchState(
                 players = mapOf(
-                    PlayerId.ONE to Player(PlayerId.ONE, "Shoaib", score = 1, currentBreak = 1, highestBreak = 1),
+                    PlayerId.ONE to Player(PlayerId.ONE, "Shoaib", score = 2, currentBreak = 2, highestBreak = 2),
                     PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
                 ),
                 snookerRulesState = potted.state,
-                snookerRulesEvents = potted.events
+                snookerRulesEvents = potted.events,
+                matchId = "persist-match",
+                frameId = "persist-match-frame-1"
             )
         )
 
         store.saveSession(original)
 
-        assertEquals(original, store.loadSession())
+        val restored = store.loadSession()
+        assertEquals(original, restored)
+        assertEquals("persist-match", restored.state.snookerRulesEvents.single().matchId)
+        assertEquals("persist-match-frame-1", restored.state.snookerRulesEvents.single().frameId)
+        assertEquals(2, restored.state.snookerRulesEvents.single().redCount)
     }
 
     @Test fun archiveRoundTripPreservesCompletedFrameDetails() {
