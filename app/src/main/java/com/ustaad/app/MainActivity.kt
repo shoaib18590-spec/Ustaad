@@ -181,7 +181,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         containerColor = DeepGreen,
         title = { Text("FRAME COMPLETE", color = Champagne, fontWeight = FontWeight.Black) },
         text = { Text(
-            (if (state.shoaibScore > state.naeemScore) "SHOAIB WINS THE FRAME" else "NAEEM WINS THE FRAME") + "\n" + "${state.shoaibScore}  –  ${state.naeemScore}",
+            (state.events.lastOrNull { it.frameId == state.frameId && it.kind == "FRAME_WIN" }?.player?.uppercase()?.plus(" WINS THE FRAME") ?: if (state.shoaibScore > state.naeemScore) "SHOAIB WINS THE FRAME" else "NAEEM WINS THE FRAME") + "\n" + "${state.shoaibScore}  –  ${state.naeemScore}",
             color = Ivory
         ) },
         confirmButton = { TextButton(onClick = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }) { Text("NEXT FRAME", color = Gold) } },
