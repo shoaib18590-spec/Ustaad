@@ -224,6 +224,32 @@ class FrameArchiveManagerTest {
         assertEquals(0, afterUndo.totalFrames)
     }
 
+    @Test fun undoingFrameCompletionKeepsSameNumberFramesFromOtherMatches() {
+        val initial = session()
+        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 19), PlayerId.ONE)
+        val otherMatch = FrameRecord(
+            frameNumber = 1,
+            completedAtMillis = 999L,
+            shoaibScore = 10,
+            naeemScore = 5,
+            winner = PlayerId.ONE,
+            events = emptyList(),
+            highestBreak = 10,
+            matchId = "other-match",
+            frameId = "other-match-frame-1"
+        )
+        val archived = FrameArchiveManager.applyTransition(
+            MatchArchive(listOf(otherMatch)), initial.state, completed.state, 1234L
+        )
+        val undone = MatchEngine.undo(completed)
+        val afterUndo = FrameArchiveManager.applyTransition(
+            archived, completed.state, undone.state, 2345L,
+            recordFrameCompletion = false, removeFrameRecordOnUndo = true
+        )
+        assertEquals(1, afterUndo.totalFrames)
+        assertEquals("other-match-frame-1", afterUndo.frames.single().frameId)
+    }
+
     @Test fun undoingNewFrameDoesNotDuplicateCompletedFrame() {
         val initial = session()
         val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 19), PlayerId.ONE)
