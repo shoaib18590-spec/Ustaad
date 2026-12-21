@@ -69,6 +69,7 @@ private fun UstaadApp(database: UstaadDatabase) {
     var matchId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var matchStartedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var hasActiveMatch by remember { mutableStateOf(false) }
+    var recoveryRequired by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -83,9 +84,11 @@ private fun UstaadApp(database: UstaadDatabase) {
             restored.onSuccess { (restoredState, restoredUndo) ->
                 state = restoredState
                 undoStack = restoredUndo
+                recoveryRequired = false
                 screen = Screen.SCOREBOARD
             }.onFailure {
                 // Preserve the original Room row. Never replace an unreadable active match with blank state.
+                recoveryRequired = true
                 screen = Screen.RECOVERY
             }
         } else screen = Screen.DASHBOARD
@@ -135,7 +138,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
-                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (hasActiveMatch) screen = Screen.SCOREBOARD else screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
                     Screen.SETUP -> Setup(onStart = { state = ScoringState(); undoStack = emptyList(); matchId = UUID.randomUUID().toString(); matchStartedAt = System.currentTimeMillis(); hasActiveMatch = true; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(state))) }; screen = Screen.SCOREBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
@@ -151,7 +154,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onSettings = { screen = Screen.SETTINGS }, onStats = { dialog = "MATCH_STATS_QUICK" }, onBreakDetails = { dialog = "BREAK_DETAILS_QUICK" })
                 }
             }
-            if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.SETUP, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
+            if (screen !in listOf(Screen.SPLASH, Screen.DASHBOARD, Screen.SETUP, Screen.RECOVERY, Screen.FOUL, Screen.FRAME_COMPLETE, Screen.SUMMARY, Screen.ACTIONS, Screen.BREAK_DETAILS)) {
                 BottomNavigation(destination) { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }
             }
         }
