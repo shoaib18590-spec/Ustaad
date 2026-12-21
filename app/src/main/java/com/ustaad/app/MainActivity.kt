@@ -119,7 +119,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
                     Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString())) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state))) }; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
-                    Screen.STATISTICS -> Statistics(state, onBack = { screen = Screen.DASHBOARD })
+                    Screen.STATISTICS -> Statistics(state, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
                     Screen.RIVALRY -> Rivalry(state, onBack = { screen = Screen.DASHBOARD })
                     Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
                     Screen.BREAK_DETAILS -> EventDetails(selectedEvents, onBack = { screen = Screen.HISTORY })
@@ -322,17 +322,34 @@ private fun History(history: List<SavedResult>, onOpen: (SavedResult)->Unit, onB
     Column(Modifier.fillMaxSize().padding(18.dp)) { Text("MATCH HISTORY", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if(history.isEmpty()) Text("Completed matches will appear here.", color = Muted) else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(history) { result -> MatchHistoryCard(result) { onOpen(result) } } } }
 }
 @Composable
-private fun Statistics(s: ScoringState, onBack: ()->Unit) {
+private fun Statistics(s: ScoringState, onRivalry: ()->Unit, onAnalytics: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("RECORDS & STATISTICS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("SHOAIB FRAMES", s.shoaibFrames.toString(), Modifier.weight(1f)); StatCard("NAEEM FRAMES", s.naeemFrames.toString(), Modifier.weight(1f)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("SHOAIB HIGH", s.shoaibHighestBreak.toString(), Modifier.weight(1f)); StatCard("NAEEM HIGH", s.naeemHighestBreak.toString(), Modifier.weight(1f)) }
-        StatCard("CURRENT FRAME", "${s.shoaibScore} – ${s.naeemScore}", Modifier.fillMaxWidth())
-        GoldButton("THE RIVALRY", Modifier.fillMaxWidth(), { })
+        Text("RECORDS", color = Champagne, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB FRAMES", s.shoaibFrames.toString(), Modifier.weight(1f))
+            StatCard("NAEEM FRAMES", s.naeemFrames.toString(), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB HIGH", s.shoaibHighestBreak.toString(), Modifier.weight(1f))
+            StatCard("NAEEM HIGH", s.naeemHighestBreak.toString(), Modifier.weight(1f))
+        }
+        Panel(Modifier.fillMaxWidth()) {
+            Text("FRAME WINS", color = Gold, fontWeight = FontWeight.Bold)
+            val total = (s.shoaibFrames + s.naeemFrames).coerceAtLeast(1)
+            Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF23372D))) {
+                Box(Modifier.weight(s.shoaibFrames.toFloat().coerceAtLeast(.01f)).fillMaxHeight().background(Gold))
+                Box(Modifier.weight(s.naeemFrames.toFloat().coerceAtLeast(.01f)).fillMaxHeight().background(Color(0xFF668F79)))
+            }
+            Text("Shoaib ${s.shoaibFrames}     Naeem ${s.naeemFrames}", color = Muted, fontSize = 11.sp)
+        }
+        GoldButton("THE RIVALRY", Modifier.fillMaxWidth(), onRivalry)
+        GoldButton("PLAYER ANALYTICS", Modifier.fillMaxWidth(), onAnalytics)
     }
 }
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier) { Panel(modifier) { Text(label, color = Muted, fontSize = 10.sp); Text(value, color = Champagne, fontSize = 28.sp, fontWeight = FontWeight.Bold) } }
+private fun StatCard(label: String, value: String, modifier: Modifier) {
+    Panel(modifier) { Text(label, color = Muted, fontSize = 10.sp); Text(value, color = Champagne, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
+}
 @Composable
 private fun Rivalry(s: ScoringState, onBack: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -356,12 +373,42 @@ private fun EventDetails(events: List<MatchEventEntity>, onBack: ()->Unit) {
     }
 }
 @Composable
-private fun Analytics(s: ScoringState, onBack: ()->Unit) { Statistics(s, onBack) }
+private fun Analytics(s: ScoringState, onBack: ()->Unit) {
+    var selected by remember { mutableStateOf("Shoaib") }
+    val isShoaib = selected == "Shoaib"
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("PLAYER ANALYTICS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf("Shoaib", "Naeem").forEachIndexed { index, name ->
+                SegmentedButton(selected = selected == name, onClick = { selected = name }, shape = SegmentedButtonDefaults.itemShape(index, 2)) { Text(name) }
+            }
+        }
+        StatCard("FRAMES WON", (if (isShoaib) s.shoaibFrames else s.naeemFrames).toString(), Modifier.fillMaxWidth())
+        StatCard("HIGHEST BREAK", (if (isShoaib) s.shoaibHighestBreak else s.naeemHighestBreak).toString(), Modifier.fillMaxWidth())
+        StatCard("CURRENT FRAME SCORE", (if (isShoaib) s.shoaibScore else s.naeemScore).toString(), Modifier.fillMaxWidth())
+        Text("Statistics update as completed match data is recorded.", color = Muted, fontSize = 11.sp)
+    }
+}
 @Composable
 private fun Settings(onBack: ()->Unit) {
+    var sound by remember { mutableStateOf(true) }
+    var vibration by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        listOf("Sound & Vibration", "Appearance", "Data & Storage", "About USTAAD").forEach { Panel(Modifier.fillMaxWidth()) { Text(it, color = Ivory, fontWeight = FontWeight.SemiBold) } }
+        Panel(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text("Sound effects", color = Ivory); Text("Scoring and interface sounds", color = Muted, fontSize = 10.sp) }
+                Switch(checked = sound, onCheckedChange = { sound = it })
+            }
+            Divider(color = Gold.copy(alpha=.25f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text("Vibration", color = Ivory); Text("Haptic feedback on controls", color = Muted, fontSize = 10.sp) }
+                Switch(checked = vibration, onCheckedChange = { vibration = it })
+            }
+        }
+        listOf("Appearance", "Data & Storage", "About USTAAD").forEach { item ->
+            Panel(Modifier.fillMaxWidth().clickable { }) { Row(verticalAlignment = Alignment.CenterVertically) { Text(item, color = Ivory, modifier = Modifier.weight(1f)); Text("›", color = Gold, fontSize = 22.sp) } }
+        }
     }
 }
 @Composable
