@@ -84,7 +84,7 @@ object ScoringEngine {
         )
     }
 
-    fun foul(state: ScoringState, value: Int): ScoringState {
+    fun foul(state: ScoringState, value: Int, offenderPlaysAgain: Boolean = false): ScoringState {
         require(value in 4..7)
         require(!state.frameComplete && !state.matchComplete)
         val offender = state.activePlayer
@@ -92,9 +92,10 @@ object ScoringEngine {
         return state.copy(
             shoaibScore = state.shoaibScore + if (opponent == "Shoaib") value else 0,
             naeemScore = state.naeemScore + if (opponent == "Naeem") value else 0,
-            activePlayer = opponent,
+            activePlayer = if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
-            events = state.events + ScoringEvent(offender, "FOUL", value, state.frameNumber, frameId = state.frameId)
+            events = state.events + ScoringEvent(offender, "FOUL", value, state.frameNumber, frameId = state.frameId) +
+                ScoringEvent(if (offenderPlaysAgain) offender else opponent, if (offenderPlaysAgain) "RETAKE" else "FOUL_NEXT_PLAYER", 0, state.frameNumber, frameId = state.frameId)
         )
     }
 
