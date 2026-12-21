@@ -4,9 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,259 +17,213 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ustaad.fresh.data.SavedMatch
+import com.ustaad.fresh.domain.*
+import com.ustaad.fresh.ui.MatchViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private val Baize = Color(0xFF073D32)
-private val DeepBaize = Color(0xFF052A24)
-private val Gold = Color(0xFFD7B15A)
-private val Panel = Color(0xFF104B3F)
-private val Cream = Color(0xFFF6F0E1)
+private val Deep=Color(0xFF061F1A)
+private val Baize=Color(0xFF0B493B)
+private val Panel=Color(0xFF124F40)
+private val Gold=Color(0xFFD6B15C)
+private val Cream=Color(0xFFF6F0E2)
+private val Muted=Color(0xFFB7C6BD)
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { UstaadApp() }
-    }
+class MainActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{UstaadApp()}}
 }
 
 @Composable
-private fun UstaadApp() {
-    var screen by remember { mutableStateOf("Home") }
-    var activePlayer by remember { mutableStateOf("Shoaib") }
-    var shoaibScore by remember { mutableIntStateOf(0) }
-    var naeemScore by remember { mutableIntStateOf(0) }
-    var breakScore by remember { mutableIntStateOf(0) }
-    var matchActive by remember { mutableStateOf(false) }
-    var showFoul by remember { mutableStateOf(false) }
-    var showEndMatch by remember { mutableStateOf(false) }
-    var lastPoints by remember { mutableIntStateOf(0) }
-
-    fun addPoints(points: Int) {
-        if (activePlayer == "Shoaib") shoaibScore += points else naeemScore += points
-        breakScore += points
-        lastPoints = points
+private fun UstaadApp(vm:MatchViewModel=viewModel()){
+ val ui by vm.ui.collectAsState()
+ val current=ui.current
+ val selected=ui.selected
+ var showFoul by remember{mutableStateOf(false)}
+ var showFoulDecision by remember{mutableStateOf(false)}
+ var showEnd by remember{mutableStateOf(false)}
+ var penalty by remember{mutableIntStateOf(4)}
+ val s=current?.state?.snapshot
+ LaunchedEffect(s?.frameComplete,s?.frameNumber,current?.state?.frames?.size){
+  if(s?.frameComplete==true && current.state.frames.none{it.number==s.frameNumber})vm.saveFrame()
+ }
+ LaunchedEffect(ui.foulPending){if(ui.foulPending)showFoulDecision=true}
+ MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Deep,surface=Panel,onPrimary=Deep,onBackground=Cream,onSurface=Cream)){
+  Column(Modifier.fillMaxSize().background(Deep).padding(horizontal=16.dp, vertical=12.dp)){
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+    Text("USTAAD",fontSize=25.sp,fontWeight=FontWeight.Black,letterSpacing=4.sp,color=Gold)
+    Spacer(Modifier.weight(1f))
+    Text(if(s?.matchComplete==true)"SESSION SAVED" else if(ui.screen=="LIVE")"LIVE MATCH" else "SNOOKER CLUB",fontSize=10.sp,letterSpacing=1.5.sp,color=Muted)
+   }
+   Spacer(Modifier.height(14.dp))
+   when(ui.screen){
+    "HOME"->HomeContent(current,vm)
+    "LIVE"->if(current!=null)LiveContent(current,vm,{showFoul=true},{showEnd=true})
+    "HISTORY"->HistoryContent(ui.history,vm)
+    "DETAILS"->if(selected!=null)MatchDetails(selected,vm)
+    "FRAME"->if(selected!=null)FrameDetails(selected,vm)
+    "STATS"->StatisticsContent(ui.history,vm)
+    else->HomeContent(current,vm)
+   }
+   ui.message?.let{msg->
+    AlertDialog(onDismissRequest={vm.dismissMessage()},containerColor=Panel,title={Text("USTAAD",color=Gold)},text={Text(msg,color=Cream)},confirmButton={TextButton(onClick={vm.dismissMessage()}){Text("OK",color=Gold)}})
+   }
+  }
+  if(showFoul)AlertDialog(onDismissRequest={showFoul=false},containerColor=Panel,title={Text("FOUL PENALTY",color=Gold,fontWeight=FontWeight.Bold)},text={
+   Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
+    Text("Select the penalty awarded to the opponent.",color=Cream)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     listOf(4,5,6,7).forEach{v->Button(onClick={penalty=v;vm.foul(v);showFoul=false},colors=ButtonDefaults.buttonColors(containerColor=if(penalty==v)Gold else Baize,contentColor=if(penalty==v)Deep else Cream)){Text("$v")}}
     }
-    fun handOver() {
-        activePlayer = if (activePlayer == "Shoaib") "Naeem" else "Shoaib"
-        breakScore = 0
-    }
-
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold, secondary = Gold, background = DeepBaize,
-        surface = Panel, onPrimary = DeepBaize, onBackground = Cream, onSurface = Cream
-    )) {
-        Box(Modifier.fillMaxSize().background(DeepBaize)) {
-            Column(Modifier.fillMaxSize().padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("USTAAD", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text(if (matchActive) "MATCH LIVE" else "SNOOKER", color = Cream, fontSize = 11.sp, letterSpacing = 2.sp)
-                }
-                Spacer(Modifier.height(18.dp))
-                when (screen) {
-                    "Home" -> HomeScreen(
-                        matchActive = matchActive,
-                        onNew = {
-                            shoaibScore = 0; naeemScore = 0; breakScore = 0
-                            activePlayer = "Shoaib"; lastPoints = 0
-                            matchActive = true; screen = "Live Scoreboard"
-                        },
-                        onResume = { screen = "Live Scoreboard" },
-                        onNavigate = { screen = it }
-                    )
-                    "Live Scoreboard" -> LiveScoreboard(
-                        activePlayer, shoaibScore, naeemScore, breakScore,
-                        onBall = { addPoints(it) },
-                        onWhite = { handOver() },
-                        onFoul = { showFoul = true },
-                        onPass = { handOver() },
-                        onMiss = { handOver() },
-                        onUndo = {
-                            if (lastPoints > 0) {
-                                if (activePlayer == "Shoaib") shoaibScore = (shoaibScore - lastPoints).coerceAtLeast(0)
-                                else naeemScore = (naeemScore - lastPoints).coerceAtLeast(0)
-                                breakScore = (breakScore - lastPoints).coerceAtLeast(0)
-                                lastPoints = 0
-                            }
-                        },
-                        onHome = { screen = "Home" },
-                        onEnd = { showEndMatch = true }
-                    )
-                    else -> SimpleSection(screen, onHome = { screen = "Home" })
-                }
-            }
-            if (showFoul) {
-                AlertDialog(
-                    onDismissRequest = { showFoul = false },
-                    containerColor = Panel,
-                    title = { Text("FOUL", color = Gold, fontWeight = FontWeight.Bold) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Select penalty points", color = Cream)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(4, 5, 6, 7).forEach { value ->
-                                    Button(onClick = {
-                                        if (activePlayer == "Shoaib") naeemScore += value else shoaibScore += value
-                                        showFoul = false
-                                        handOver()
-                                    }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepBaize)) {
-                                        Text(value.toString(), fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { showFoul = false }) { Text("CANCEL", color = Gold) } }
-                )
-            }
-            if (showEndMatch) {
-                AlertDialog(
-                    onDismissRequest = { showEndMatch = false },
-                    containerColor = Panel,
-                    title = { Text("END MATCH?", color = Gold) },
-                    text = { Text("Finish this session and return to the home screen?", color = Cream) },
-                    confirmButton = {
-                        TextButton(onClick = { matchActive = false; showEndMatch = false; screen = "Home" }) {
-                            Text("FINISH SESSION", color = Gold)
-                        }
-                    },
-                    dismissButton = { TextButton(onClick = { showEndMatch = false }) { Text("CANCEL", color = Cream) } }
-                )
-            }
-        }
-    }
+   }
+  },confirmButton={TextButton(onClick={showFoul=false}){Text("CANCEL",color=Cream)}})
+  if(showFoulDecision)AlertDialog(onDismissRequest={showFoulDecision=false},containerColor=Panel,title={Text("FOUL RECORDED",color=Gold)},text={Text("Who takes the next shot?",color=Cream)},confirmButton={TextButton(onClick={vm.resolveFoul(FoulDecision.RETAKE);showFoulDecision=false}){Text("RETAKE",color=Gold)}},dismissButton={TextButton(onClick={vm.resolveFoul(FoulDecision.NEXT_PLAYER);showFoulDecision=false}){Text("NEXT PLAYER",color=Cream)}})
+  if(showEnd)AlertDialog(onDismissRequest={showEnd=false},containerColor=Panel,title={Text("END MATCH?",color=Gold)},text={Text("Save this session and its recorded frames?",color=Cream)},confirmButton={TextButton(onClick={vm.finishMatch();showEnd=false;vm.home()}){Text("FINISH SESSION",color=Gold)}},dismissButton={TextButton(onClick={showEnd=false}){Text("CANCEL",color=Cream)}})
+  if(s?.frameComplete==true && current?.state?.frames?.any{it.number==s.frameNumber}==true && !s.matchComplete){
+   AlertDialog(onDismissRequest={},containerColor=Panel,title={Text("FRAME COMPLETE",color=Gold)},text={Text("Frame ${s.frameNumber} has been saved.",color=Cream)},confirmButton={TextButton(onClick={vm.nextFrame()}){Text("NEXT FRAME",color=Gold)}},dismissButton={TextButton(onClick={vm.finishMatch();vm.home()}){Text("FINISH SESSION",color=Cream)}})
+  }
+ }
 }
 
-@Composable
-private fun HomeScreen(
-    matchActive: Boolean,
-    onNew: () -> Unit,
-    onResume: () -> Unit,
-    onNavigate: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("MATCH CENTRE", color = Gold, fontSize = 13.sp, letterSpacing = 3.sp)
-        Text("Shoaib  vs  Naeem", color = Cream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        HomeAction("NEW MATCH", "Start a fresh match", onNew)
-        if (matchActive) HomeAction("RESUME MATCH", "Continue your unfinished match", onResume)
-        HomeAction("MATCH HISTORY", "Previous sessions", { onNavigate("Match History") })
-        HomeAction("STATISTICS", "Player performance", { onNavigate("Statistics") })
-        HomeAction("RECORDS", "Personal bests and milestones", { onNavigate("Records") })
-        HomeAction("SETTINGS", "App preferences", { onNavigate("Settings") })
-    }
+@Composable private fun HomeContent(current:SavedMatch?,vm:MatchViewModel){
+ Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(13.dp)){
+  Spacer(Modifier.height(12.dp))
+  Text("THE TABLE IS YOURS",color=Gold,fontSize=12.sp,letterSpacing=3.sp)
+  Text("Shoaib  vs  Naeem",color=Cream,fontSize=29.sp,fontWeight=FontWeight.Bold)
+  Text("Two players. One table. Every point recorded.",color=Muted,fontSize=13.sp)
+  Spacer(Modifier.height(8.dp))
+  HomeButton("NEW MATCH","Start a fresh match",true){vm.newMatch()}
+  if(current!=null)HomeButton("RESUME MATCH","Frame ${current.state.frameNumber}  •  ${current.state.shoaibScore} : ${current.state.naeemScore}",false){vm.resume()}
+  HomeButton("MATCH HISTORY","Saved sessions",false){vm.history()}
+  HomeButton("MATCH STATISTICS","Head-to-head records",false){vm.stats()}
+ }
+}
+@Composable private fun HomeButton(title:String,sub:String,primary:Boolean,onClick:()->Unit){
+ Button(onClick=onClick,modifier=Modifier.fillMaxWidth().height(76.dp),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=if(primary)Gold else Panel,contentColor=if(primary)Deep else Cream),contentPadding=PaddingValues(horizontal=20.dp)){
+  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.Center){Text(title,fontWeight=FontWeight.ExtraBold,letterSpacing=1.2.sp,color=if(primary)Deep else Gold);Text(sub,fontSize=11.sp,color=if(primary)Deep.copy(alpha=.75f)else Muted)}
+ }
 }
 
-@Composable
-private fun HomeAction(title: String, subtitle: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(68.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Cream),
-        contentPadding = PaddingValues(horizontal = 18.dp)
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Text(title, color = Gold, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text(subtitle, color = Cream.copy(alpha = 0.78f), fontSize = 11.sp)
-        }
-    }
+@Composable private fun LiveContent(match:SavedMatch,vm:MatchViewModel,onFoul:()->Unit,onEnd:()->Unit){
+ val s=match.state.snapshot
+ Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("FRAME ${s.frameNumber}",color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("AT THE TABLE: ${s.activePlayer.name}",color=Cream,fontSize=11.sp,fontWeight=FontWeight.Bold)}
+  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   ScorePanel("SHOAIB",s.shoaibPoints,s.activePlayer==Player.SHOAIB,Modifier.weight(1f))
+   ScorePanel("NAEEM",s.naeemPoints,s.activePlayer==Player.NAEEM,Modifier.weight(1f))
+  }
+  Row(Modifier.fillMaxWidth().background(Baize,RoundedCornerShape(10.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween){
+   Column{Text("CURRENT BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text(s.currentBreak.toString(),color=Gold,fontSize=25.sp,fontWeight=FontWeight.Black)}
+   Column(horizontalAlignment=Alignment.End){Text("HIGHEST BREAK",color=Muted,fontSize=9.sp,letterSpacing=1.sp);Text("S ${s.shoaibHighestBreak}   N ${s.naeemHighestBreak}",color=Cream,fontWeight=FontWeight.Bold)}
+  }
+  val balls=listOf(Ball.RED,Ball.YELLOW,Ball.GREEN,Ball.BROWN,Ball.BLUE,Ball.PINK,Ball.BLACK)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+   balls.take(4).forEach{BallButton(it,Modifier.weight(1f)){vm.score(it)}}
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){
+   balls.drop(4).forEach{BallButton(it,Modifier.weight(1f)){vm.score(it)}}
+   Box(Modifier.weight(1f).height(62.dp).background(Color.White,CircleShape).border(2.dp,Gold,CircleShape).clickable{vm.handover()}.padding(4.dp),contentAlignment=Alignment.Center){Text("WHITE\nEND VISIT",color=Deep,fontSize=9.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)}
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
+   SmallAction("FOUL",Modifier.weight(1f),onFoul)
+   SmallAction("PASS",Modifier.weight(1f)){vm.handover(MatchEventType.PASS)}
+   SmallAction("MISS",Modifier.weight(1f)){vm.handover(MatchEventType.MISS)}
+   SmallAction("UNDO",Modifier.weight(1f)){vm.undo()}
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   SmallAction("HOME",Modifier.weight(1f)){vm.home()}
+   SmallAction("END MATCH",Modifier.weight(1f),onEnd)
+  }
+ }
+}
+@Composable private fun ScorePanel(name:String,score:Int,active:Boolean,modifier:Modifier){
+ Column(modifier.background(if(active)Color(0xFF1B604A)else Panel,RoundedCornerShape(14.dp)).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF2C6858),RoundedCornerShape(14.dp)).padding(12.dp)){
+  Text(if(active)"● $name" else name,color=if(active)Gold else Muted,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+  Text(score.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
+ }
+}
+@Composable private fun BallButton(ball:Ball,modifier:Modifier,onClick:()->Unit){
+ val color=when(ball){Ball.RED->Color(0xFFC62835);Ball.YELLOW->Color(0xFFE7C94A);Ball.GREEN->Color(0xFF19834B);Ball.BROWN->Color(0xFF89502E);Ball.BLUE->Color(0xFF2767B4);Ball.PINK->Color(0xFFE78CB9);Ball.BLACK->Color(0xFF101010)}
+ Box(modifier.height(62.dp).background(color,CircleShape).border(1.dp,Color.White.copy(alpha=.3f),CircleShape).clickable(onClick=onClick),contentAlignment=Alignment.Center){
+  Column(horizontalAlignment=Alignment.CenterHorizontally){Text(ball.points.toString(),color=if(ball==Ball.YELLOW)Deep else Color.White,fontWeight=FontWeight.Black,fontSize=20.sp);Text(ball.name,fontSize=8.sp,color=if(ball==Ball.YELLOW)Deep else Color.White,fontWeight=FontWeight.Bold)}
+ }
+}
+@Composable private fun SmallAction(label:String,modifier:Modifier,onClick:()->Unit){
+ Button(onClick=onClick,modifier=modifier.height(48.dp),shape=RoundedCornerShape(9.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Cream),contentPadding=PaddingValues(2.dp)){Text(label,fontSize=10.sp,fontWeight=FontWeight.Bold,color=Gold)}
 }
 
-@Composable
-private fun LiveScoreboard(
-    activePlayer: String,
-    shoaibScore: Int,
-    naeemScore: Int,
-    breakScore: Int,
-    onBall: (Int) -> Unit,
-    onWhite: () -> Unit,
-    onFoul: () -> Unit,
-    onPass: () -> Unit,
-    onMiss: () -> Unit,
-    onUndo: () -> Unit,
-    onHome: () -> Unit,
-    onEnd: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("LIVE SCOREBOARD", color = Gold, fontSize = 13.sp, letterSpacing = 3.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ScoreCard("SHOAIB", shoaibScore, activePlayer == "Shoaib", Modifier.weight(1f))
-            ScoreCard("NAEEM", naeemScore, activePlayer == "Naeem", Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("AT THE TABLE: $activePlayer", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("BREAK  $breakScore", color = Cream, fontWeight = FontWeight.Bold)
-        }
-        val balls = listOf("RED" to 1, "YELLOW" to 2, "GREEN" to 3, "BROWN" to 4, "BLUE" to 5, "PINK" to 6, "BLACK" to 7)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            modifier = Modifier.heightIn(max = 190.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(balls.size) { index ->
-                val (name, points) = balls[index]
-                val color = when (points) {
-                    1 -> Color(0xFFB51F2A); 2 -> Color(0xFFE7C94B); 3 -> Color(0xFF16834A)
-                    4 -> Color(0xFF8A4B2C); 5 -> Color(0xFF2866B2); 6 -> Color(0xFFE58BB7)
-                    else -> Color.Black
-                }
-                Button(
-                    onClick = { onBall(points) },
-                    modifier = Modifier.height(58.dp).fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
-                    contentPadding = PaddingValues(2.dp)
-                ) { Text("$name\n+$points", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionButton("WHITE", "END VISIT", Modifier.weight(1f), onWhite)
-            ActionButton("FOUL", "4–7 POINTS", Modifier.weight(1f), onFoul)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionButton("PASS", "HAND OVER", Modifier.weight(1f), onPass)
-            ActionButton("MISS", "HAND OVER", Modifier.weight(1f), onMiss)
-            ActionButton("UNDO", "REVERSE", Modifier.weight(1f), onUndo)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionButton("HOME", "DASHBOARD", Modifier.weight(1f), onHome)
-            ActionButton("END MATCH", "FINISH", Modifier.weight(1f), onEnd)
-        }
-    }
+@Composable private fun HistoryContent(matches:List<SavedMatch>,vm:MatchViewModel){
+ Column(Modifier.fillMaxSize()){
+  SectionHeading("MATCH HISTORY"){vm.home()}
+  if(matches.isEmpty())EmptyState("No completed matches yet.")
+  else LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp)){items(matches){m->
+   val snap=m.state.snapshot
+   CardRow("Shoaib  ${snap.shoaibFrames}  :  ${snap.naeemFrames}  Naeem",
+    SimpleDateFormat("dd MMM yyyy  •  HH:mm",Locale.UK).format(Date(m.createdAt)),
+    "Highest breaks  ${snap.shoaibHighestBreak} / ${snap.naeemHighestBreak}"){vm.openMatch(m)}
+  }}
+ }
 }
-
-@Composable
-private fun ScoreCard(name: String, score: Int, active: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier.background(if (active) Color(0xFF1B5A49) else Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-        Text(if (active) "● $name" else name, color = if (active) Gold else Cream, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Text(score.toString(), color = Cream, fontSize = 38.sp, fontWeight = FontWeight.Black)
-    }
+@Composable private fun MatchDetails(match:SavedMatch,vm:MatchViewModel){
+ Column(Modifier.fillMaxSize()){
+  SectionHeading("MATCH DETAILS"){vm.history()}
+  val s=match.state.snapshot
+  Text("SHOAIB  ${s.shoaibFrames}  :  ${s.naeemFrames}  NAEEM",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
+  Text(SimpleDateFormat("dd MMMM yyyy, HH:mm",Locale.UK).format(Date(match.createdAt)),color=Muted)
+  Spacer(Modifier.height(12.dp))
+  Text("FRAME RECORD",color=Cream,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+  LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(match.state.frames){f->
+   CardRow("FRAME ${f.number}","Shoaib ${f.shoaibPoints}  •  Naeem ${f.naeemPoints}",
+    "Winner: ${f.winner?.name?: "DRAW"}  |  Breaks ${f.shoaibHighestBreak} / ${f.naeemHighestBreak}"){vm.openFrame(match,f)}
+  }}
+ }
 }
-
-@Composable
-private fun ActionButton(title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
-    Button(
-        onClick = onClick, modifier = modifier.height(58.dp),
-        shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Cream),
-        contentPadding = PaddingValues(4.dp)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Text(detail, fontSize = 8.sp, color = Cream.copy(alpha = 0.8f))
-        }
-    }
+@Composable private fun FrameDetails(match:SavedMatch,vm:MatchViewModel){
+ Column(Modifier.fillMaxSize()){
+  SectionHeading("FRAME DETAILS"){vm.backToDetails()}
+  val f=match.state.frames.firstOrNull()
+  if(f==null)EmptyState("Frame record unavailable.")
+  else{
+   Text("FRAME ${f.number}",color=Gold,fontSize=15.sp,letterSpacing=2.sp)
+   Spacer(Modifier.height(8.dp))
+   Text("SHOAIB",color=Muted,fontWeight=FontWeight.Bold);Text(f.shoaibPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
+   Divider(color=Gold.copy(alpha=.4f))
+   Text("NAEEM",color=Muted,fontWeight=FontWeight.Bold);Text(f.naeemPoints.toString(),color=Cream,fontSize=42.sp,fontWeight=FontWeight.Black)
+   Text("Highest breaks: Shoaib ${f.shoaibHighestBreak}  •  Naeem ${f.naeemHighestBreak}",color=Gold)
+   Text("Frame winner: ${f.winner?.name?: "DRAW"}",color=Cream)
+  }
+ }
 }
-
-@Composable
-private fun SimpleSection(title: String, onHome: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(title.uppercase(), color = Gold, fontSize = 16.sp, letterSpacing = 2.sp)
-        Text("This section is being built as part of the fresh USTAAD project.", color = Cream)
-        Button(onClick = onHome, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = DeepBaize)) {
-            Text("HOME")
-        }
-    }
+@Composable private fun StatisticsContent(matches:List<SavedMatch>,vm:MatchViewModel){
+ Column(Modifier.fillMaxSize()){
+  SectionHeading("PLAYER COMPARISON"){vm.home()}
+  val shFrames=matches.sumOf{it.state.snapshot.shoaibFrames}
+  val naFrames=matches.sumOf{it.state.snapshot.naeemFrames}
+  val shPoints=matches.sumOf{m->m.state.frames.sumOf{it.shoaibPoints}}
+  val naPoints=matches.sumOf{m->m.state.frames.sumOf{it.naeemPoints}}
+  val shBreak=matches.maxOfOrNull{it.state.frames.maxOfOrNull{f->f.shoaibHighestBreak}?:0}?:0
+  val naBreak=matches.maxOfOrNull{it.state.frames.maxOfOrNull{f->f.naeemHighestBreak}?:0}?:0
+  val shFouls=matches.sumOf{it.state.snapshot.shoaibFouls}
+  val naFouls=matches.sumOf{it.state.snapshot.naeemFouls}
+  listOf("MATCHES COMPLETED" to matches.size.toString(),"FRAMES WON" to "$shFrames  :  $naFrames","TOTAL FRAME POINTS" to "$shPoints  :  $naPoints","HIGHEST BREAK" to "$shBreak  :  $naBreak","FOULS" to "$shFouls  :  $naFouls").forEach{(label,value)->
+   Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(15.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
+   Spacer(Modifier.height(8.dp))
+  }
+  Text("SHOAIB                              NAEEM",color=Cream,fontSize=11.sp,fontWeight=FontWeight.Bold)
+ }
 }
+@Composable private fun SectionHeading(title:String,onBack:()->Unit){
+ Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(title,color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp,fontSize=14.sp);Spacer(Modifier.weight(1f));TextButton(onClick=onBack){Text("BACK",color=Cream)}}
+ Spacer(Modifier.height(10.dp))
+}
+@Composable private fun CardRow(title:String,sub:String,detail:String,onClick:()->Unit){
+ Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).clickable(onClick=onClick).padding(14.dp)){
+  Text(title,color=Gold,fontWeight=FontWeight.Bold);Text(sub,color=Cream,fontSize=12.sp);Text(detail,color=Muted,fontSize=10.sp)
+ }
+}
+@Composable private fun EmptyState(text:String){Box(Modifier.fillMaxWidth().padding(30.dp),contentAlignment=Alignment.Center){Text(text,color=Muted,textAlign=TextAlign.Center)}}
