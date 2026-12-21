@@ -273,7 +273,6 @@ private fun Scoreboard(s: ScoringState, onPot: (Int)->Unit, onHandover: ()->Unit
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GoldButton("↶  UNDO", Modifier.weight(1f), onUndo)
             GoldButton("FOUL", Modifier.weight(1f), onFoul)
-            GoldButton("FRAME COMPLETE", Modifier.weight(1.4f), onFrameComplete)
         }
         Text("Tap the white cue ball to end your visit and pass the table.", color = Muted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
@@ -411,7 +410,7 @@ private fun EventDetails(events: List<MatchEventEntity>, onBack: ()->Unit) {
         if (events.isEmpty()) Text("No event-by-event record is available for this match.", color = Muted)
         events.forEach { event ->
             Panel(Modifier.fillMaxWidth()) {
-                Text("FRAME ${event.frame}", color = Gold, fontSize = 10.sp)
+                Text("FRAME ${event.frameNumber}", color = Gold, fontSize = 10.sp)
                 Text("${event.player}  •  ${event.type} ${if (event.value > 0) event.value else ""}", color = Ivory)
             }
         }
