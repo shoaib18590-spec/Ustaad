@@ -197,7 +197,15 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            val tabArtwork = when (tab) {
+                                AppTab.SCOREBOARD -> R.drawable.home
+                                AppTab.RIVALRY -> R.drawable.match_statistics
+                                AppTab.HISTORY -> R.drawable.match_history
+                                AppTab.RECORDS -> R.drawable.records
+                            }
+                            Image(painterResource(tabArtwork), contentDescription = tab.label,
+                                modifier = Modifier.size(width = 58.dp, height = 34.dp), contentScale = ContentScale.Fit,
+                                alpha = if (active) 1f else .78f)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -311,6 +319,20 @@ private fun ScoreboardScreen(
             ImageActionButton(R.drawable.confirm, "Confirm visit and pass turn", { onAdd(pointsText.toIntOrNull() ?: 0) },
                 Modifier.fillMaxWidth().height(56.dp),
                 enabled = !state.frameFinished && (pointsText.toIntOrNull() ?: 0) > 0)
+            Text("ADD BALLS TO VISIT", color = Gold, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf(R.drawable.red_ball to 1, R.drawable.yellow_ball to 2, R.drawable.green_ball to 3, R.drawable.brown_ball to 4).forEach { (image, value) ->
+                    ImageActionButton(image, "Add $value point ball", { onPointsChange(((pointsText.toIntOrNull() ?: 0) + value).toString()) },
+                        Modifier.weight(1f).height(48.dp), enabled = !state.frameFinished)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf(R.drawable.blue_ball to 5, R.drawable.pink_ball to 6, R.drawable.black_ball to 7).forEach { (image, value) ->
+                    ImageActionButton(image, "Add $value point ball", { onPointsChange(((pointsText.toIntOrNull() ?: 0) + value).toString()) },
+                        Modifier.weight(1f).height(48.dp), enabled = !state.frameFinished)
+                }
+                ImageActionButton(R.drawable.white_ball, "Cue ball, no points", {}, Modifier.weight(1f).height(48.dp), enabled = false)
+            }
             Text("FOUL • AWARD POINTS TO OPPONENT", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (4..7).forEach { n ->
@@ -403,13 +425,11 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
         Text("THE RIVALRY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             RivalryPeriod.values().forEach { p ->
-                NeonActionButton(
-                    text = p.name.lowercase().replaceFirstChar { it.uppercase() },
+                ImageActionButton(
+                    imageRes = if (p == period) R.drawable.statistics else R.drawable.match_statistics,
+                    description = "Show ${p.name.lowercase()} rivalry statistics",
                     onClick = { onPeriod(p) },
-                    modifier = Modifier.weight(1f),
-                    accent = if (period == p) Color(0xFF37F477) else Color(0xFF287A54),
-                    selected = period == p,
-                    compact = true
+                    modifier = Modifier.weight(1f).height(48.dp)
                 )
             }
         }
