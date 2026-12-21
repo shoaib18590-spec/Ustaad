@@ -19,7 +19,8 @@ data class MatchEntity(
     val naeemFrames: Int,
     val winner: String?,
     val status: String,
-    val highestBreak: Int
+    val highestBreak: Int,
+    val snapshot: String
 )
 
 @Entity(tableName = "match_events")
@@ -41,6 +42,9 @@ interface UstaadDao {
 
     @Query("SELECT * FROM matches WHERE status = 'ACTIVE' ORDER BY startedAt DESC LIMIT 1")
     suspend fun activeMatch(): MatchEntity?
+
+    @Query("SELECT * FROM matches WHERE status = 'COMPLETE' ORDER BY completedAt DESC")
+    suspend fun completedMatches(): List<MatchEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveMatch(match: MatchEntity)
