@@ -2,6 +2,7 @@
     <application
         android:theme="@style/AppTheme"
         android:label="USTAAD"
+        android:icon="@drawable/ustaad_crown"
         android:allowBackup="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
