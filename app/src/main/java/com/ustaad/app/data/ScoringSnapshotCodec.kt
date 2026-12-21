@@ -6,6 +6,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object ScoringSnapshotCodec {
+    fun encodeStack(states: List<ScoringState>): String = JSONArray().apply {
+        states.forEach { put(JSONObject(encode(it))) }
+    }.toString()
+
+    fun decodeStack(raw: String): List<ScoringState> {
+        val array = JSONArray(raw)
+        return (0 until array.length()).map { decode(array.getJSONObject(it).toString()) }
+    }
+
     fun encode(s: ScoringState): String = JSONObject().apply {
         put("shoaibScore", s.shoaibScore); put("naeemScore", s.naeemScore)
         put("activePlayer", s.activePlayer); put("currentBreak", s.currentBreak)
