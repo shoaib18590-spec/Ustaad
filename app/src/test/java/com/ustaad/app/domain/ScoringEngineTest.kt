@@ -147,4 +147,16 @@ class ScoringEngineTest {
         assertEquals(true, ScoringEngine.pot(restored, 7).frameComplete)
     }
 
+    @Test fun respottedBlackCannotBePassedOrSkipped() {
+        val tied = ScoringEngine.pot(
+            ScoringState(shoaibScore = 20, naeemScore = 27, redsRemaining = 0,
+                redNext = false, clearanceStarted = true, nextClearanceValue = 7),
+            7
+        )
+        try { ScoringEngine.handover(tied); throw AssertionError("Expected handover rejection") }
+        catch (_: IllegalArgumentException) { }
+        try { ScoringEngine.pot(tied, 6); throw AssertionError("Expected colour rejection") }
+        catch (_: IllegalArgumentException) { }
+    }
+
 }
