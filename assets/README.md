@@ -26,7 +26,7 @@ Reserved names:
 - `ball_black.png`
 - `ball_white.png`
 
-Ball artwork should be square, centred, transparent PNGs with consistent light direction and margins. Until supplied, the app draws replaceable Compose-rendered ball components.
+Place ball PNGs in `app/src/main/res/drawable-nodpi/` using the names above. The app detects each optional resource automatically and uses it in place of the Compose-rendered ball. Ball artwork should be square, centred, transparent PNGs with consistent light direction and margins. The white cue-ball image is overlaid with the visit-handover glyph.
 
 ## Rules
 - Never flatten a whole screen into an image.
