@@ -37,7 +37,7 @@ private enum class Destination(val label: String, val glyph: String) {
     SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
 private enum class Screen { SPLASH, DASHBOARD, SETUP, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
-private data class SavedResult(val id: String, val winner: String, val score: String, val date: String)
+private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,7 +69,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             screen = Screen.SCOREBOARD
         } else screen = Screen.DASHBOARD
         history = database.ustaadDao().completedMatches().map {
-            SavedResult(it.id, it.winner ?: "Unknown", "${it.shoaibFrames} – ${it.naeemFrames}", java.time.Instant.ofEpochMilli(it.completedAt ?: it.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString())
+            SavedResult(it.id, it.winner ?: "Unknown", "${it.shoaibFrames} – ${it.naeemFrames}", java.time.Instant.ofEpochMilli(it.completedAt ?: it.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), it.highestBreak, it.shoaibFrames, it.naeemFrames)
         }
     }
 
@@ -118,12 +118,12 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
-                    Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString())) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state))) }; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
-                    Screen.STATISTICS -> Statistics(state, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
-                    Screen.RIVALRY -> Rivalry(state, onBack = { screen = Screen.DASHBOARD })
+                    Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames)) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state))) }; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
+                    Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
+                    Screen.RIVALRY -> Rivalry(state, history, onBack = { screen = Screen.DASHBOARD })
                     Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
                     Screen.BREAK_DETAILS -> EventDetails(selectedEvents, onBack = { screen = Screen.HISTORY })
-                    Screen.ANALYTICS -> Analytics(state, onBack = { screen = Screen.DASHBOARD })
+                    Screen.ANALYTICS -> Analytics(state, history, onBack = { screen = Screen.DASHBOARD })
                     Screen.SETTINGS -> Settings(onBack = { screen = Screen.DASHBOARD })
                     Screen.ACTIONS -> Actions(onResume = { screen = Screen.SCOREBOARD }, onPause = { dialog = "PAUSE_MENU" }, onSave = { dialog = "SAVE_EXIT_CONFIRM" }, onEnd = { dialog = "END_MATCH_CONFIRM" }, onUndo = { dialog = "UNDO_CONFIRM" }, onSettings = { screen = Screen.SETTINGS })
                 }
@@ -338,7 +338,7 @@ private fun History(history: List<SavedResult>, onOpen: (SavedResult)->Unit, onB
     Column(Modifier.fillMaxSize().padding(18.dp)) { Text("MATCH HISTORY", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)); if(history.isEmpty()) Text("Completed matches will appear here.", color = Muted) else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) { items(history) { result -> MatchHistoryCard(result) { onOpen(result) } } } }
 }
 @Composable
-private fun Statistics(s: ScoringState, onRivalry: ()->Unit, onAnalytics: ()->Unit) {
+private fun Statistics(s: ScoringState, history: List<SavedResult>, onRivalry: ()->Unit, onAnalytics: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("RECORDS", color = Champagne, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -367,7 +367,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier) {
     Panel(modifier) { Text(label, color = Muted, fontSize = 10.sp); Text(value, color = Champagne, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
 }
 @Composable
-private fun Rivalry(s: ScoringState, onBack: ()->Unit) {
+private fun Rivalry(s: ScoringState, history: List<SavedResult>, onBack: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("THE RIVALRY", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { StatCard("SHOAIB", s.shoaibFrames.toString(), Modifier.weight(1f)); Text("VS", color = Gold, modifier = Modifier.align(Alignment.CenterVertically)); StatCard("NAEEM", s.naeemFrames.toString(), Modifier.weight(1f)) }
@@ -389,7 +389,7 @@ private fun EventDetails(events: List<MatchEventEntity>, onBack: ()->Unit) {
     }
 }
 @Composable
-private fun Analytics(s: ScoringState, onBack: ()->Unit) {
+private fun Analytics(s: ScoringState, history: List<SavedResult>, onBack: ()->Unit) {
     var selected by remember { mutableStateOf("Shoaib") }
     val isShoaib = selected == "Shoaib"
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
