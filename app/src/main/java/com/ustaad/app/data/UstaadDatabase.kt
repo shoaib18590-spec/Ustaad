@@ -20,7 +20,9 @@ data class MatchEntity(
     val winner: String?,
     val status: String,
     val highestBreak: Int,
-    val snapshot: String
+    val snapshot: String,
+    val shoaibHighestBreak: Int = 0,
+    val naeemHighestBreak: Int = 0
 )
 
 @Entity(tableName = "match_events")
