@@ -59,6 +59,15 @@ class SnookerEngineTest {
   assertFalse(s.frames.single().completed)
   assertEquals(1,s.frames.single().shoaibPoints)
  }
+ @Test fun earlyEndedFrameWinnerIsBasedOnPointsAndUpdatesMatchTotals(){
+  var s=ok(SnookerEngine.pot(MatchState(),Ball.RED))
+  s=ok(SnookerEngine.handOver(s,MatchEventType.PASS))
+  s=ok(SnookerEngine.pot(s,Ball.RED))
+  s=ok(SnookerEngine.finishMatch(s))
+  assertEquals(Player.NAEEM,s.frames.single().winner)
+  assertEquals(1,s.snapshot.naeemFrames)
+  assertEquals(0,s.snapshot.shoaibFrames)
+ }
  @Test fun eventLogRecordsEachScoringAction(){
   var s=ok(SnookerEngine.pot(MatchState(),Ball.RED))
   s=ok(SnookerEngine.handOver(s,MatchEventType.PASS))
