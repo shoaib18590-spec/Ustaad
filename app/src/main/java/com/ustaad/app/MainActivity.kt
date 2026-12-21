@@ -371,7 +371,7 @@ private fun CueBallButton(modifier: Modifier, onClick: ()->Unit) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(3.dp).shadow(8.dp, CircleShape).clip(CircleShape).border(1.dp, Champagne, CircleShape).clickable { if (settings.getBoolean("vibration_enabled", true)) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }, contentAlignment = Alignment.Center) {
             if (imageId != 0) Image(painterResource(imageId), contentDescription = "End visit", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             else {
-                Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White, Color(0xFFF2EEDC), Color(0xFFB7B7AD)), CircleShape), CircleShape))
+                Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White, Color(0xFFF2EEDC), Color(0xFFB7B7AD)), radius = 400f), CircleShape))
                 Canvas(Modifier.fillMaxSize()) { drawCircle(Color.White.copy(alpha=.8f), radius=size.minDimension*.13f, center=Offset(size.width*.32f,size.height*.24f)) }
             }
             Text("↪", color = Color(0xFF344238), fontSize = 22.sp, fontWeight = FontWeight.Bold)
