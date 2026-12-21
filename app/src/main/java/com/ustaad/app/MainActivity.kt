@@ -45,7 +45,7 @@ private data class SavedResult(val id: String, val winner: String, val score: St
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val database = Room.databaseBuilder(applicationContext, UstaadDatabase::class.java, "ustaad-v2.db").build()
+        val database = Room.databaseBuilder(applicationContext, UstaadDatabase::class.java, "ustaad-v2.db").addMigrations(UstaadDatabase.MIGRATION_1_2).build()
         setContent { UstaadTheme { UstaadApp(database) } }
     }
 }
