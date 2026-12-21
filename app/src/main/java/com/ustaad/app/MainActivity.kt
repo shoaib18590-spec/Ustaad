@@ -232,8 +232,13 @@ private fun UstaadApp(database: UstaadDatabase) {
         onDismissRequest = { dialog = null }, containerColor = DeepGreen,
         title = { Text("PAUSE MENU", color = Champagne) },
         text = { Text("Your match is paused. Resume or save and exit.", color = Ivory) },
-        confirmButton = { TextButton(onClick = { dialog = null; screen = Screen.SCOREBOARD }) { Text("RESUME", color = Gold) } },
-        dismissButton = { TextButton(onClick = { dialog = "SAVE_EXIT_CONFIRM" }) { Text("SAVE & EXIT", color = Gold) } }
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { dialog = null; screen = Screen.SCOREBOARD }) { Text("RESUME", color = Gold) }
+                TextButton(onClick = { dialog = "SAVE_EXIT_CONFIRM" }) { Text("SAVE & EXIT", color = Gold) }
+                TextButton(onClick = { dialog = "END_MATCH_CONFIRM" }) { Text("END MATCH", color = Gold) }
+            }
+        }
     ) else if (dialog != null) AlertDialog(
         onDismissRequest = { dialog = null },
         containerColor = DeepGreen,
