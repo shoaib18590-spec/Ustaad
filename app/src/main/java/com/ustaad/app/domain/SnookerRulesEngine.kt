@@ -194,7 +194,8 @@ object SnookerRulesEngine {
             frameWinner = if (cleared) scorer else null
         )
         return record(session, next, RulesEventType.POT, timestampMillis, pottedBalls.toList(),
-            points = points, decision = if (freeBallWasPotted) "Free ball potted and respotted" else null)
+            points = points, decision = if (freeBallWasPotted) "Free ball potted and respotted" else null,
+            redCount = redCount)
     }
 
     fun endVisit(
