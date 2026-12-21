@@ -79,6 +79,9 @@ interface UstaadDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveFrame(frame: FrameEntity)
 
+    @Query("DELETE FROM frames WHERE id = :frameId")
+    suspend fun deleteFrame(frameId: String)
+
     @Query("DELETE FROM match_events WHERE matchId = :matchId")
     suspend fun deleteEventsForMatch(matchId: String)
 }
