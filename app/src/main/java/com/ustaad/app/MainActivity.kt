@@ -534,19 +534,43 @@ private fun Rivalry(s: ScoringState, history: List<SavedResult>, onBack: ()->Uni
 }
 @Composable
 private fun EventDetails(events: List<MatchEventEntity>, frames: List<FrameEntity>, onBack: ()->Unit) {
+    val shoaibPoints = events.sumOf { event ->
+        when (event.type) {
+            "POT" -> if (event.player == "Shoaib") event.value else 0
+            "FOUL" -> if (event.player == "Naeem") event.value else 0
+            else -> 0
+        }
+    }
+    val naeemPoints = events.sumOf { event ->
+        when (event.type) {
+            "POT" -> if (event.player == "Naeem") event.value else 0
+            "FOUL" -> if (event.player == "Shoaib") event.value else 0
+            else -> 0
+        }
+    }
+    val shoaibFouls = events.count { it.type == "FOUL" && it.player == "Shoaib" }
+    val naeemFouls = events.count { it.type == "FOUL" && it.player == "Naeem" }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("MATCH DETAILS", color = Champagne, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB POINTS", shoaibPoints.toString(), Modifier.weight(1f))
+            StatCard("NAEEM POINTS", naeemPoints.toString(), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("SHOAIB FOULS", shoaibFouls.toString(), Modifier.weight(1f))
+            StatCard("NAEEM FOULS", naeemFouls.toString(), Modifier.weight(1f))
+        }
+        Text("FRAME TOTALS", color = Gold, fontWeight = FontWeight.Bold)
+        if (frames.isEmpty()) Text("No completed frame totals recorded.", color = Muted)
         frames.forEach { frame ->
             Panel(Modifier.fillMaxWidth()) {
-                Text("FRAME ${frame.frameNumber}", color = Gold, fontSize = 10.sp)
-                Text("${frame.winner} won  •  ${frame.shoaibScore} – ${frame.naeemScore}", color = Ivory, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (events.isEmpty()) Text("No event-by-event record is available for this match.", color = Muted)
-        events.forEach { event ->
-            Panel(Modifier.fillMaxWidth()) {
-                Text("FRAME ${event.frameNumber}", color = Gold, fontSize = 10.sp)
-                Text("${event.player}  •  ${event.type} ${if (event.value > 0) event.value else ""}", color = Ivory)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("FRAME ${frame.frameNumber}", color = Gold, fontSize = 10.sp)
+                        Text("${frame.winner} won", color = Ivory, fontWeight = FontWeight.Bold)
+                    }
+                    Text("${frame.shoaibScore}  –  ${frame.naeemScore}", color = Ivory, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
         TextButton(onClick = onBack) { Text("BACK TO HISTORY", color = Gold) }
