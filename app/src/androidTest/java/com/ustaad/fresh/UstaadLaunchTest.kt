@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +26,7 @@ class UstaadLaunchTest {
         composeRule.onNodeWithText("AT THE TABLE: SHOAIB").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("red ball, 1 points").performClick()
         composeRule.activityRule.scenario.recreate()
+        composeRule.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription("Resume unfinished match"), 10_000)
         composeRule.onNodeWithContentDescription("Resume unfinished match").performClick()
         composeRule.onNodeWithText("AT THE TABLE: SHOAIB").assertIsDisplayed()
     }
