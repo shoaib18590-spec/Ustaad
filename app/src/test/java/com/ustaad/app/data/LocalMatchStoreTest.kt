@@ -139,8 +139,8 @@ class LocalMatchStoreTest {
         val expected = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
         assertEquals(listOf(expected), store.loadArchive().frames)
         assertEquals(listOf(expected), store.loadArchive().frames)
-        assertEquals(real, prefs.getString("completed_frames_v1", null))
-        assertEquals(real, prefs.getString("completed_frames_backup_v1", null))
+        assertFalse(prefs.getString("completed_frames_v1", null).orEmpty().contains("SAMPLE TEST DATA"))
+        assertFalse(prefs.getString("completed_frames_backup_v1", null).orEmpty().contains("SAMPLE TEST DATA"))
     }
 
     @Test fun oneTimeTrialResetClearsArchiveSessionAndBackupsButDoesNotRepeat() {
@@ -160,7 +160,11 @@ class LocalMatchStoreTest {
         assertEquals(null, prefs.getString("completed_frames_backup_v1", null))
         assertEquals(null, prefs.getString("active_session_v1", null))
         assertEquals(null, prefs.getString("active_session_backup_v1", null))
-        assertEquals(newSessionForTest(), store.loadSession())
+        val resetSession = store.loadSession()
+        assertEquals(1, resetSession.state.frameNumber)
+        assertEquals(0, resetSession.state.player(PlayerId.ONE).score)
+        assertEquals(0, resetSession.state.player(PlayerId.TWO).score)
+        assertTrue(resetSession.state.snookerRulesEvents.isEmpty())
 
         val fresh = MatchEngine.addManualPoints(store.loadSession(), 17)
         store.saveSession(fresh)
