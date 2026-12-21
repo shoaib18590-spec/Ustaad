@@ -15,7 +15,7 @@ class MatchViewModel(app:Application):AndroidViewModel(app){
  private val mutex=Mutex()
  private val mutable=MutableStateFlow(UstaadUiState())
  val ui:StateFlow<UstaadUiState> = mutable.asStateFlow()
- init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h,foulPending=a?.state?.events?.lastOrNull()?.type==MatchEventType.FOUL)}}}}
+ init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h,foulPending=a?.state?.hasPendingFoul==true)}}}}
  fun newMatch(){viewModelScope.launch{val m=repo.create();mutable.update{it.copy(screen="LIVE",current=m,message=null)}}}
  fun resume(){mutable.update{it.copy(screen="LIVE",message=null)}}
  fun home(){mutable.update{it.copy(screen="HOME",selected=null)}}
@@ -26,8 +26,8 @@ class MatchViewModel(app:Application):AndroidViewModel(app){
  fun backToDetails(){mutable.update{it.copy(screen="DETAILS")}}
  fun score(ball:Ball){reduce{SnookerEngine.pot(it,ball)}}
  fun handover(type:MatchEventType=MatchEventType.PLAYER_CHANGE){reduce{SnookerEngine.handOver(it,type)}}
- fun foul(points:Int){reduce{SnookerEngine.foul(it,points)};mutable.update{it.copy(foulPending=true)}}
- fun resolveFoul(decision:FoulDecision){reduce{SnookerEngine.resolveFoul(it,decision)};mutable.update{it.copy(foulPending=false)}}
+ fun foul(points:Int){reduce{SnookerEngine.foul(it,points)}}
+ fun resolveFoul(decision:FoulDecision){reduce{SnookerEngine.resolveFoul(it,decision)}}
  fun undo(){reduce{SnookerEngine.undo(it)}}
  fun nextFrame(){reduce{SnookerEngine.nextFrame(it)}}
  fun finishMatch(){reduce{SnookerEngine.finishMatch(it)}}
@@ -37,7 +37,7 @@ class MatchViewModel(app:Application):AndroidViewModel(app){
   val m=mutable.value.current?:return@withLock
   when(val r=action(m.state)){
    is EngineResult.Rejected->mutable.update{it.copy(message=r.reason)}
-   is EngineResult.Success->{val saved=repo.save(m,r.state);mutable.update{it.copy(current=saved)}}
+   is EngineResult.Success->{val saved=repo.save(m,r.state);mutable.update{it.copy(current=saved,foulPending=saved.state.hasPendingFoul)}}
   }
  }}}
 }
