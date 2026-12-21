@@ -44,7 +44,7 @@ import java.util.UUID
 private enum class Destination(val label: String, val glyph: String) {
     SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
-private enum class Screen { SPLASH, DASHBOARD, SETUP, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
+private enum class Screen { SPLASH, DASHBOARD, SETUP, RECOVERY, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
 private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0)
 
 class MainActivity : ComponentActivity() {
@@ -77,9 +77,17 @@ private fun UstaadApp(database: UstaadDatabase) {
             matchId = saved.id
             matchStartedAt = saved.startedAt
             hasActiveMatch = true
-            state = runCatching { ScoringSnapshotCodec.decode(saved.snapshot) }.getOrDefault(ScoringState())
-            undoStack = runCatching { ScoringSnapshotCodec.decodeStack(saved.undoSnapshot) }.getOrDefault(emptyList())
-            screen = Screen.SCOREBOARD
+            val restored = runCatching {
+                ScoringSnapshotCodec.decode(saved.snapshot) to ScoringSnapshotCodec.decodeStack(saved.undoSnapshot)
+            }
+            restored.onSuccess { (restoredState, restoredUndo) ->
+                state = restoredState
+                undoStack = restoredUndo
+                screen = Screen.SCOREBOARD
+            }.onFailure {
+                // Preserve the original Room row. Never replace an unreadable active match with blank state.
+                screen = Screen.RECOVERY
+            }
         } else screen = Screen.DASHBOARD
         history = database.ustaadDao().completedMatches().map { match ->
             val events = database.ustaadDao().eventsForMatch(match.id).map { ScoringEvent(it.player, it.type, it.value, it.frameNumber, it.timestamp, it.frameId) }
@@ -92,34 +100,26 @@ private fun UstaadApp(database: UstaadDatabase) {
         undoStack = undoStack + state
         state = next
         if (next.frameComplete) screen = Screen.FRAME_COMPLETE
-        scope.launch {
-            if (!previousState.frameComplete && next.frameComplete) {
-                database.ustaadDao().saveFrame(
-                    FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.frameShoaibHighestBreak, next.frameNaeemHighestBreak))
-                )
-            }
-            database.ustaadDao().saveMatch(
-                MatchEntity(matchId, matchStartedAt, null, next.shoaibFrames, next.naeemFrames, null, "ACTIVE", maxOf(next.shoaibHighestBreak, next.naeemHighestBreak), ScoringSnapshotCodec.encode(next), next.shoaibHighestBreak, next.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))
-            )
-            database.ustaadDao().deleteEventsForMatch(matchId)
-            next.events.forEachIndexed { index, event ->
-                database.ustaadDao().saveEvent(MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp))
-            }
+        val match = MatchEntity(matchId, matchStartedAt, null, next.shoaibFrames, next.naeemFrames, null, "ACTIVE", maxOf(next.shoaibHighestBreak, next.naeemHighestBreak), ScoringSnapshotCodec.encode(next), next.shoaibHighestBreak, next.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))
+        val events = next.events.mapIndexed { index, event ->
+            MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp)
         }
+        val frame = if (!previousState.frameComplete && next.frameComplete) {
+            FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.frameShoaibHighestBreak, next.frameNaeemHighestBreak))
+        } else null
+        scope.launch { database.ustaadDao().persistMatchState(match, events, frameToSave = frame) }
     }
     fun undo() {
         val previous = undoStack.lastOrNull() ?: return
         val undoneState = state
         undoStack = undoStack.dropLast(1)
         state = previous
-        scope.launch {
-            if (undoneState.frameComplete && !previous.frameComplete) database.ustaadDao().deleteFrame(undoneState.frameId)
-            database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, previous.shoaibFrames, previous.naeemFrames, null, "ACTIVE", maxOf(previous.shoaibHighestBreak, previous.naeemHighestBreak), ScoringSnapshotCodec.encode(previous), previous.shoaibHighestBreak, previous.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack)))
-            database.ustaadDao().deleteEventsForMatch(matchId)
-            previous.events.forEachIndexed { index, event ->
-                database.ustaadDao().saveEvent(MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp))
-            }
+        val match = MatchEntity(matchId, matchStartedAt, null, previous.shoaibFrames, previous.naeemFrames, null, "ACTIVE", maxOf(previous.shoaibHighestBreak, previous.naeemHighestBreak), ScoringSnapshotCodec.encode(previous), previous.shoaibHighestBreak, previous.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))
+        val events = previous.events.mapIndexed { index, event ->
+            MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp)
         }
+        val deleteFrameId = if (undoneState.frameComplete && !previous.frameComplete) undoneState.frameId else null
+        scope.launch { database.ustaadDao().persistMatchState(match, events, frameToDeleteId = deleteFrameId) }
     }
 
     Surface(Modifier.fillMaxSize(), color = Baize) {
@@ -136,6 +136,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                 when (screen) {
                     Screen.SPLASH -> Splash(onEnter = { screen = Screen.DASHBOARD })
                     Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (hasActiveMatch) screen = Screen.SCOREBOARD else screen = Screen.SETUP }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} }, onSettings = { screen = Screen.SETTINGS })
+                    Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
                     Screen.SETUP -> Setup(onStart = { state = ScoringState(); undoStack = emptyList(); matchId = UUID.randomUUID().toString(); matchStartedAt = System.currentTimeMillis(); hasActiveMatch = true; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, 0, 0, null, "ACTIVE", 0, ScoringSnapshotCodec.encode(state))) }; screen = Screen.SCOREBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
@@ -228,6 +229,17 @@ private fun averageBreak(events: List<ScoringEvent>, player: String): Double {
     }
     finish()
     return if (visits == 0) 0.0 else total.toDouble() / visits
+}
+
+@Composable
+private fun RecoveryScreen(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text("MATCH RECOVERY", color = Champagne, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(18.dp))
+        Text("USTAAD found a saved match but could not read its scoring snapshot. Your saved match has been preserved and has not been reset. Do not start a replacement match until the saved data has been recovered.", color = Ivory, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
+        GoldButton("BACK TO HOME", Modifier.fillMaxWidth(), onBack)
+    }
 }
 
 @Composable
