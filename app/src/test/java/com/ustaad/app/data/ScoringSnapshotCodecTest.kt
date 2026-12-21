@@ -19,6 +19,18 @@ class ScoringSnapshotCodecTest {
         ScoringSnapshotCodec.decodeStack("[{broken]")
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun incompleteButValidJsonSnapshotIsRejected() {
+        ScoringSnapshotCodec.decode("{}")
+    }
+
+    @Test(expected = org.json.JSONException::class)
+    fun eventWithMissingRequiredFieldsIsRejected() {
+        val state = ScoringSnapshotCodec.encode(ScoringState())
+        val incompleteEvent = state.replace("\\"events\\":[]", "\\"events\\":[{\\"player\\":\\"Shoaib\\"}]")
+        ScoringSnapshotCodec.decode(incompleteEvent)
+    }
+
     @Test fun activeMatchRoundTripsAllScoringStateAndEvents() {
         var state = ScoringState()
         state = ScoringEngine.pot(state, 1)
