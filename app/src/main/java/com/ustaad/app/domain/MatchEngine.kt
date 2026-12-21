@@ -103,6 +103,7 @@ object MatchEngine {
     }
 
     fun undo(session: MatchSession): MatchSession {
+        if (session.state.matchFinished) return session
         val last = session.undo.lastOrNull() ?: return session
         return MatchSession(last.before, session.undo.dropLast(1))
     }
@@ -119,7 +120,7 @@ object MatchEngine {
 
     fun newFrame(session: MatchSession): MatchSession {
         val s = session.state
-        if (!s.frameFinished) return session
+        if (s.matchFinished || !s.frameFinished) return session
         val updated = s.players.mapValues { (_, p) ->
             p.copy(score = 0, currentBreak = 0, highestBreak = 0)
         }
