@@ -228,7 +228,8 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   val naBreak=matches.maxOfOrNull{it.state.frames.maxOfOrNull{f->f.naeemHighestBreak}?:0}?:0
   val shFouls=matches.sumOf{it.state.snapshot.shoaibFouls}
   val naFouls=matches.sumOf{it.state.snapshot.naeemFouls}
-  val shWins=matches.count{it.state.snapshot.shoaibFrames>it.state.snapshot.naeemFrames}\n  val naWins=matches.count{it.state.snapshot.naeemFrames>it.state.snapshot.shoaibFrames}\n  listOf("MATCHES COMPLETED" to matches.size.toString(),"MATCH WINS" to "$shWins  :  $naWins","FRAMES WON" to "$shFrames  :  $naFrames","TOTAL FRAME POINTS" to "$shPoints  :  $naPoints","HIGHEST BREAK" to "$shBreak  :  $naBreak","FOULS" to "$shFouls  :  $naFouls").forEach{(label,value)->
+  val shWins=matches.count{it.state.snapshot.shoaibFrames>it.state.snapshot.naeemFrames}
+  val naWins=matches.count{it.state.snapshot.naeemFrames>it.state.snapshot.shoaibFrames}\n  listOf("MATCHES COMPLETED" to matches.size.toString(),"MATCH WINS" to "$shWins  :  $naWins","FRAMES WON" to "$shFrames  :  $naFrames","TOTAL FRAME POINTS" to "$shPoints  :  $naPoints","HIGHEST BREAK" to "$shBreak  :  $naBreak","FOULS" to "$shFouls  :  $naFouls").forEach{(label,value)->
    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(15.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
    Spacer(Modifier.height(8.dp))
   }
