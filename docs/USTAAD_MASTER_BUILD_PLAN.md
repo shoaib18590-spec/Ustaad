@@ -1,9 +1,9 @@
 # USTAAD Master Build Plan
 
-Status: Phase 1 foundation is in place; Phase 2 implementation and Phases 3-5 are being advanced in a consolidated build batch. No phase is signed off until the final batch verification passes.
+Status: Phase 1 foundation is in place. Phase 2 remediation and Phases 3-5 implementation are being advanced in a consolidated batch. Phases 6-7 remain outstanding. No phase is signed off until consolidated verification passes.
 
 ## Protected development rules
-- Work only on `work/ustaad-clean-rebuild-2026-12-21` until a separately approved successor branch is created.
+- Current implementation batch: `work/phase-2-data-safety-2026-12-21`. Keep all changes on this working branch; do not merge into `main` without explicit permission.
 - Never merge into `main` without the owner's explicit permission.
 - Preserve existing match data and the legacy SharedPreferences store. Do not clear or replace user data.
 - Do not claim a feature or verification gate is complete without evidence from the implementation and a real test run.
