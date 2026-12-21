@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.map
 import java.util.UUID
 data class SavedMatch(val id:String,val createdAt:Long,val updatedAt:Long,val state:MatchState,val finished:Boolean)
 class MatchRepository(private val dao:MatchDao,private val gson:Gson=Gson()){
- val active:Flow<SavedMatch?>=dao.observeActive().map{it?.toSaved()}
- val history:Flow<List<SavedMatch>>=dao.observeHistory().map{rows->rows.map{it.toSaved()}}
+ val active:Flow<SavedMatch?> = dao.observeActive().map{it?.toSaved()}
+ val history:Flow<List<SavedMatch>> = dao.observeHistory().map{rows->rows.map{it.toSaved()}}
  val all:Flow<List<SavedMatch>>=dao.observeAll().map{rows->rows.map{it.toSaved()}}
  suspend fun create():SavedMatch{val now=System.currentTimeMillis();val m=SavedMatch(UUID.randomUUID().toString(),now,now,MatchState(),false);persist(m);return m}
  suspend fun save(match:SavedMatch,state:MatchState,finished:Boolean=state.isComplete):SavedMatch{val m=match.copy(updatedAt=System.currentTimeMillis(),state=state,finished=finished);persist(m);return m}
