@@ -36,13 +36,22 @@ object SnookerEngine {
   val s=state.snapshot
   if(s.frameComplete||s.matchComplete)return no("Frame is complete.")
   if(state.hasPendingFoul)return no("Resolve the foul decision before continuing.")
-  val legal=when(s.phase){VisitPhase.RED->ball==Ball.RED;VisitPhase.COLOUR->ball!=Ball.RED;VisitPhase.CLEARANCE->clearance.getOrNull(s.clearanceIndex)==ball}
+  val legal=when(s.phase){
+   VisitPhase.RED->ball==Ball.RED
+   VisitPhase.COLOUR->ball==Ball.RED || ball!=Ball.RED
+   VisitPhase.CLEARANCE->clearance.getOrNull(s.clearanceIndex)==ball
+  }
   if(!legal)return no("That ball is not on.")
+  if(ball==Ball.RED && s.redsRemaining<=0)return no("No reds remain on the table.")
   var n=s.copy(shoaibPoints=s.shoaibPoints+if(s.activePlayer==Player.SHOAIB)ball.points else 0,
    naeemPoints=s.naeemPoints+if(s.activePlayer==Player.NAEEM)ball.points else 0,currentBreak=s.currentBreak+ball.points)
   n=when(s.phase){
    VisitPhase.RED->n.copy(redsRemaining=s.redsRemaining-1,phase=VisitPhase.COLOUR)
-   VisitPhase.COLOUR->if(s.redsRemaining>0)n.copy(phase=VisitPhase.RED) else n.copy(phase=VisitPhase.CLEARANCE,clearanceIndex=0)
+   VisitPhase.COLOUR->when {
+    ball==Ball.RED->n.copy(redsRemaining=s.redsRemaining-1,phase=VisitPhase.COLOUR)
+    s.redsRemaining>0->n.copy(phase=VisitPhase.RED)
+    else->n.copy(phase=VisitPhase.CLEARANCE,clearanceIndex=0)
+   }
    VisitPhase.CLEARANCE->n.copy(clearanceIndex=s.clearanceIndex+1,frameComplete=ball==Ball.BLACK)
   }
   n=when(s.activePlayer){Player.SHOAIB->n.copy(shoaibHighestBreak=maxOf(s.shoaibHighestBreak,n.currentBreak));Player.NAEEM->n.copy(naeemHighestBreak=maxOf(s.naeemHighestBreak,n.currentBreak))}
