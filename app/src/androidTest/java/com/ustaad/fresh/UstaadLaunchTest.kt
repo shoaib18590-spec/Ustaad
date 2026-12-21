@@ -1,5 +1,6 @@
 package com.ustaad.fresh
 
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,6 +18,7 @@ class UstaadLaunchTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    @OptIn(ExperimentalTestApi::class)
     @Test
     fun homeShowsTheTwoFixedPlayersAndCanStartALiveMatch() {
         composeRule.onNodeWithText("USTAAD").assertIsDisplayed()
