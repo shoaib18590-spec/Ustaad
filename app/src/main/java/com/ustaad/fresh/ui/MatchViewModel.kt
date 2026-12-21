@@ -15,7 +15,7 @@ class MatchViewModel(app:Application):AndroidViewModel(app){
  private val mutex=Mutex()
  private val mutable=MutableStateFlow(UstaadUiState())
  val ui:StateFlow<UstaadUiState> = mutable.asStateFlow()
- init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h)}}}}
+ init{viewModelScope.launch{combine(repo.active,repo.history){a,h->a to h}.collect{(a,h)->mutable.update{it.copy(current=a,history=h,foulPending=a?.state?.events?.lastOrNull()?.type==MatchEventType.FOUL)}}}}
  fun newMatch(){viewModelScope.launch{val m=repo.create();mutable.update{it.copy(screen="LIVE",current=m,message=null)}}}
  fun resume(){mutable.update{it.copy(screen="LIVE",message=null)}}
  fun home(){mutable.update{it.copy(screen="HOME",selected=null)}}
