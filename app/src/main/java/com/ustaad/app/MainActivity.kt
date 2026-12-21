@@ -343,24 +343,27 @@ private fun History(history: List<SavedResult>, onOpen: (SavedResult)->Unit, onB
 }
 @Composable
 private fun Statistics(s: ScoringState, history: List<SavedResult>, onRivalry: ()->Unit, onAnalytics: ()->Unit) {
+    val shoaibFrames = history.sumOf { it.shoaibFrames }
+    val naeemFrames = history.sumOf { it.naeemFrames }
+    val highBreak = history.maxOfOrNull { it.highestBreak } ?: maxOf(s.shoaibHighestBreak, s.naeemHighestBreak)
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("RECORDS", color = Champagne, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("SHOAIB FRAMES", s.shoaibFrames.toString(), Modifier.weight(1f))
-            StatCard("NAEEM FRAMES", s.naeemFrames.toString(), Modifier.weight(1f))
+            StatCard("SHOAIB FRAMES", shoaibFrames.toString(), Modifier.weight(1f))
+            StatCard("NAEEM FRAMES", naeemFrames.toString(), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("SHOAIB HIGH", s.shoaibHighestBreak.toString(), Modifier.weight(1f))
-            StatCard("NAEEM HIGH", s.naeemHighestBreak.toString(), Modifier.weight(1f))
+            StatCard("SHOAIB HIGH", (history.filter { it.winner == "Shoaib" }.maxOfOrNull { it.highestBreak } ?: s.shoaibHighestBreak).toString(), Modifier.weight(1f))
+            StatCard("NAEEM HIGH", (history.filter { it.winner == "Naeem" }.maxOfOrNull { it.highestBreak } ?: s.naeemHighestBreak).toString(), Modifier.weight(1f))
         }
         Panel(Modifier.fillMaxWidth()) {
-            Text("FRAME WINS", color = Gold, fontWeight = FontWeight.Bold)
-            val total = (s.shoaibFrames + s.naeemFrames).coerceAtLeast(1)
+            Text("FRAME WINS  •  ${history.size} MATCHES", color = Gold, fontWeight = FontWeight.Bold)
+            val total = (shoaibFrames + naeemFrames).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF23372D))) {
-                Box(Modifier.weight(s.shoaibFrames.toFloat().coerceAtLeast(.01f)).fillMaxHeight().background(Gold))
-                Box(Modifier.weight(s.naeemFrames.toFloat().coerceAtLeast(.01f)).fillMaxHeight().background(Color(0xFF668F79)))
+                Box(Modifier.weight(shoaibFrames.toFloat().coerceAtLeast(.01f)).fillMaxHeight().background(Gold))
+                Box(Modifier.weight(naeemFrames.toFloat().coerceAtLeast(.01f)).fillMaxHeight().background(Color(0xFF668F79)))
             }
-            Text("Shoaib ${s.shoaibFrames}     Naeem ${s.naeemFrames}", color = Muted, fontSize = 11.sp)
+            Text("Shoaib ${shoaibFrames}     Naeem ${naeemFrames}", color = Muted, fontSize = 11.sp)
         }
         GoldButton("THE RIVALRY", Modifier.fillMaxWidth(), onRivalry)
         GoldButton("PLAYER ANALYTICS", Modifier.fillMaxWidth(), onAnalytics)
