@@ -362,7 +362,7 @@ private fun statsBuckets(period:String):List<PeriodBucket>{
    while(cursor.before(last)){
     val next=(cursor.clone() as java.util.Calendar).apply{
      val day=get(java.util.Calendar.DAY_OF_WEEK)
-     val daysToMonday=(java.util.Calendar.SATURDAY-day+1)%7
+     val daysToMonday=(java.util.Calendar.MONDAY-day+7)%7
      add(java.util.Calendar.DAY_OF_YEAR,if(daysToMonday==0)7 else daysToMonday)
     }
     val stop=if(next.before(last))next else last
