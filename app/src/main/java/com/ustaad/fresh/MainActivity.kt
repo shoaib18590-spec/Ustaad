@@ -59,7 +59,9 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  }
  LaunchedEffect(ui.foulPending){if(ui.foulPending)showFoulDecision=true}
  MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Deep,surface=Panel,onPrimary=Deep,onBackground=Cream,onSurface=Cream)){
-  Column(Modifier.fillMaxSize().background(Deep).padding(horizontal=16.dp, vertical=12.dp)){
+  Box(Modifier.fillMaxSize().background(Deep)){
+   Image(painterResource(R.drawable.baize_texture),contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop,alpha=.22f)
+   Column(Modifier.fillMaxSize().padding(horizontal=16.dp, vertical=12.dp)){
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     Text("USTAAD",fontSize=25.sp,fontWeight=FontWeight.Black,letterSpacing=4.sp,color=Gold)
     Spacer(Modifier.weight(1f))
@@ -77,6 +79,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
    }
    ui.message?.let{msg->
     AlertDialog(onDismissRequest={vm.dismissMessage()},containerColor=Panel,title={Text("USTAAD",color=Gold)},text={Text(msg,color=Cream)},confirmButton={TextButton(onClick={vm.dismissMessage()}){Text("OK",color=Gold)}})
+   }
    }
   }
   if(showFoul)AlertDialog(onDismissRequest={showFoul=false},containerColor=Panel,title={Text("FOUL PENALTY",color=Gold,fontWeight=FontWeight.Bold)},text={
