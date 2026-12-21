@@ -393,6 +393,7 @@ private fun Analytics(s: ScoringState, onBack: ()->Unit) {
 private fun Settings(onBack: ()->Unit) {
     var sound by remember { mutableStateOf(true) }
     var vibration by remember { mutableStateOf(true) }
+    var selectedOption by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = Champagne, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Panel(Modifier.fillMaxWidth()) {
@@ -407,8 +408,21 @@ private fun Settings(onBack: ()->Unit) {
             }
         }
         listOf("Appearance", "Data & Storage", "About USTAAD").forEach { item ->
-            Panel(Modifier.fillMaxWidth().clickable { }) { Row(verticalAlignment = Alignment.CenterVertically) { Text(item, color = Ivory, modifier = Modifier.weight(1f)); Text("›", color = Gold, fontSize = 22.sp) } }
+            Panel(Modifier.fillMaxWidth().clickable { selectedOption = item }) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Text(item, color = Ivory, modifier = Modifier.weight(1f)); Text("›", color = Gold, fontSize = 22.sp) }
+            }
         }
+    }
+    if (selectedOption != null) {
+        val description = when (selectedOption) {
+            "Appearance" -> "USTAAD uses its approved deep-baize green, champagne-gold and ivory palette. Supplied PNG branding and player portraits can be replaced without changing layouts."
+            "Data & Storage" -> "Matches are stored locally in the USTAAD Room database. Active-match snapshots and scoring events are saved for recovery. Backup and restore export controls are being prepared."
+            else -> "USTAAD Snooker Scoring • Version 2.0.0"
+        }
+        AlertDialog(onDismissRequest = { selectedOption = null }, containerColor = DeepGreen,
+            title = { Text(selectedOption.orEmpty(), color = Champagne) },
+            text = { Text(description, color = Ivory) },
+            confirmButton = { TextButton(onClick = { selectedOption = null }) { Text("CLOSE", color = Gold) } })
     }
 }
 @Composable
