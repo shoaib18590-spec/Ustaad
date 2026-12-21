@@ -31,19 +31,33 @@ object ScoringSnapshotCodec {
 
     fun decode(raw: String): ScoringState {
         val o = JSONObject(raw)
-        val events = o.optJSONArray("events") ?: JSONArray()
+        val required = listOf(
+            "shoaibScore", "naeemScore", "activePlayer", "currentBreak",
+            "shoaibHighestBreak", "naeemHighestBreak", "frameShoaibHighestBreak",
+            "frameNaeemHighestBreak", "frameNumber", "frameId", "shoaibFrames",
+            "naeemFrames", "redsRemaining", "redNext", "clearanceStarted",
+            "nextClearanceValue", "frameComplete", "matchComplete", "events"
+        )
+        require(required.all(o::has)) { "Active match snapshot is incomplete." }
+        val activePlayer = o.getString("activePlayer")
+        require(activePlayer == "Shoaib" || activePlayer == "Naeem") { "Active player is invalid." }
+        val frameId = o.getString("frameId")
+        require(frameId.isNotBlank()) { "Frame identifier is missing." }
+        val events = o.getJSONArray("events")
         return ScoringState(
-            shoaibScore = o.optInt("shoaibScore"), naeemScore = o.optInt("naeemScore"),
-            activePlayer = o.optString("activePlayer", "Shoaib"), currentBreak = o.optInt("currentBreak"),
-            shoaibHighestBreak = o.optInt("shoaibHighestBreak"), naeemHighestBreak = o.optInt("naeemHighestBreak"),
-            frameShoaibHighestBreak = o.optInt("frameShoaibHighestBreak"), frameNaeemHighestBreak = o.optInt("frameNaeemHighestBreak"),
-            frameNumber = o.optInt("frameNumber", 1), frameId = o.optString("frameId", java.util.UUID.randomUUID().toString()), shoaibFrames = o.optInt("shoaibFrames"), naeemFrames = o.optInt("naeemFrames"),
-            redsRemaining = o.optInt("redsRemaining", 15), redNext = o.optBoolean("redNext", true),
-            clearanceStarted = o.optBoolean("clearanceStarted"), nextClearanceValue = o.optInt("nextClearanceValue", 2),
-            frameComplete = o.optBoolean("frameComplete"), matchComplete = o.optBoolean("matchComplete"),
-            events = (0 until events.length()).map { i -> events.getJSONObject(i).let { e ->
-                ScoringEvent(e.getString("player"), e.getString("kind"), e.getInt("value"), e.getInt("frame"), e.optLong("timestamp"), e.optString("frameId", ""))
-            } }
+            shoaibScore = o.getInt("shoaibScore"), naeemScore = o.getInt("naeemScore"),
+            activePlayer = activePlayer, currentBreak = o.getInt("currentBreak"),
+            shoaibHighestBreak = o.getInt("shoaibHighestBreak"), naeemHighestBreak = o.getInt("naeemHighestBreak"),
+            frameShoaibHighestBreak = o.getInt("frameShoaibHighestBreak"), frameNaeemHighestBreak = o.getInt("frameNaeemHighestBreak"),
+            frameNumber = o.getInt("frameNumber"), frameId = frameId,
+            shoaibFrames = o.getInt("shoaibFrames"), naeemFrames = o.getInt("naeemFrames"),
+            redsRemaining = o.getInt("redsRemaining"), redNext = o.getBoolean("redNext"),
+            clearanceStarted = o.getBoolean("clearanceStarted"), nextClearanceValue = o.getInt("nextClearanceValue"),
+            frameComplete = o.getBoolean("frameComplete"), matchComplete = o.getBoolean("matchComplete"),
+            events = (0 until events.length()).map { i ->
+                val e = events.getJSONObject(i)
+                ScoringEvent(e.getString("player"), e.getString("kind"), e.getInt("value"), e.getInt("frame"), e.getLong("timestamp"), e.getString("frameId"))
+            }
         )
     }
 }
