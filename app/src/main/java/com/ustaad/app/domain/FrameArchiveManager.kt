@@ -15,7 +15,7 @@ object FrameArchiveManager {
     ): MatchArchive {
         var result = archive
         if (removeFrameRecordOnUndo && previous.frameFinished && !next.frameFinished) {
-            result = MatchArchive(result.frames.filterNot { it.frameNumber == previous.frameNumber })
+            result = MatchArchive(result.frames.filterNot { it.frameId == previous.frameId })
         }
         if (recordFrameCompletion && !previous.frameFinished && next.frameFinished) {
             val winner = next.frameWinner ?: return result
