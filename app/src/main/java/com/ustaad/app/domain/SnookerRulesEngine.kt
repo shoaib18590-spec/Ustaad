@@ -109,8 +109,10 @@ object SnookerRulesEngine {
         val s = session.state
         if (s.frameFinished || pottedBalls.isEmpty()) return session
         if (redCount < 0 || redCount > s.redsRemaining) return session
-        if ((SnookerBall.RED in pottedBalls && freeBallOrNull(session, pottedBalls) != SnookerBall.RED && redCount == 0) ||
-            (SnookerBall.RED !in pottedBalls && redCount != 0)) return session
+        if (SnookerBall.RED in pottedBalls) {
+            if (s.freeBallNomination == SnookerBall.RED && redCount != 0) return session
+            if (s.freeBallNomination != SnookerBall.RED && redCount == 0) return session
+        } else if (redCount != 0) return session
         if (s.ballOn == BallOn.ANY_COLOUR && s.freeBallNomination == null && s.declaredColourOn == null) return session
         if (s.respottedBlack) {
             if (pottedBalls != setOf(SnookerBall.BLACK)) return session
@@ -141,7 +143,7 @@ object SnookerRulesEngine {
         if (redsPotted > s.redsRemaining) return session
         val actualBallOnPotted = actualBallsPotted.isNotEmpty()
         val points = if (freeBall != null) {
-            freeBallPoints(s, freeBall, pottedBalls, actualBallOnPotted, redCount)
+            freeBallPoints(s, freeBall, pottedBalls, redCount)
         } else {
             if (s.ballOn == BallOn.RED) redCount
             else pottedBalls.sumOf { it.points }
@@ -290,8 +292,6 @@ object SnookerRulesEngine {
         return SnookerRulesSession(previous.state, previous.events, session.undo.dropLast(1), session.matchId, session.frameId)
     }
 
-    private fun freeBallOrNull(session: SnookerRulesSession, balls: Set<SnookerBall>) = session.state.freeBallNomination
-
     private fun containsBallOn(s: SnookerRulesState, balls: Set<SnookerBall>) =
         balls.any { isActualBallOn(s, it) }
 
@@ -311,7 +311,6 @@ object SnookerRulesEngine {
         state: SnookerRulesState,
         nominated: SnookerBall,
         potted: Set<SnookerBall>,
-        actualBallOnPotted: Boolean,
         redCount: Int
     ): Int = when (state.ballOn) {
         BallOn.RED -> (if (nominated in potted) 1 else 0) + redCount
