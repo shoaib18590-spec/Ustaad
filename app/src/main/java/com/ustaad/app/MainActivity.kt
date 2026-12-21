@@ -230,11 +230,16 @@ private fun averageBreak(events: List<ScoringEvent>, player: String): Double {
 
 @Composable
 private fun Splash(onEnter: () -> Unit) {
+    val context = LocalContext.current
+    val wreathId = remember { context.resources.getIdentifier("ustaad_wreath", "drawable", context.packageName) }
+    val cuesId = remember { context.resources.getIdentifier("snooker_cues", "drawable", context.packageName) }
     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Spacer(Modifier.weight(1f))
         BrandTitle("Snooker Scoring")
-        Spacer(Modifier.height(42.dp))
+        if (wreathId != 0) Image(painterResource(wreathId), contentDescription = "Gold feather wreath", contentScale = ContentScale.Fit, modifier = Modifier.width(230.dp).height(112.dp))
+        Spacer(Modifier.height(26.dp))
         Text("●  ●  ●", color = Color(0xFFC52A32), fontSize = 34.sp, letterSpacing = 8.sp)
+        if (cuesId != 0) Image(painterResource(cuesId), contentDescription = "Snooker cues", contentScale = ContentScale.Fit, modifier = Modifier.width(210.dp).height(70.dp))
         Text("A PREMIUM MATCH SCORING EXPERIENCE", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
         Spacer(Modifier.weight(1f))
         GoldButton("ENTER USTAAD", Modifier.fillMaxWidth(), onEnter)
