@@ -162,7 +162,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         title = { Text("SAVE AND EXIT?", color = Champagne) },
         text = { Text("Your current match will be saved so you can resume it later.", color = Ivory) },
         confirmButton = { TextButton(onClick = {
-            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, state.shoaibFrames, state.naeemFrames, null, "ACTIVE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }
+            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, state.shoaibFrames, state.naeemFrames, null, "ACTIVE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))) }
             dialog = null; screen = Screen.DASHBOARD
         }) { Text("SAVE & EXIT", color = Gold) } },
         dismissButton = { TextButton(onClick = { dialog = null }) { Text("CANCEL", color = Muted) } }
@@ -174,7 +174,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         confirmButton = { TextButton(onClick = {
             state = ScoringEngine.endMatch(state)
             val winner = if (state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"
-            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak, state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }
+            scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak, state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(undoStack))) }
             dialog = null
             hasActiveMatch = false
             screen = Screen.SUMMARY
