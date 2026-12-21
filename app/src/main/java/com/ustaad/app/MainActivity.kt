@@ -39,6 +39,8 @@ import com.ustaad.app.data.*
 import com.ustaad.app.domain.*
 import com.ustaad.app.ui.theme.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 private enum class Destination(val label: String, val glyph: String) {
@@ -71,6 +73,7 @@ private fun UstaadApp(database: UstaadDatabase) {
     var hasActiveMatch by remember { mutableStateOf(false) }
     var recoveryRequired by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val persistenceMutex = remember { Mutex() }
 
     LaunchedEffect(Unit) {
         val saved = database.ustaadDao().activeMatch()
@@ -110,7 +113,7 @@ private fun UstaadApp(database: UstaadDatabase) {
         val frame = if (!previousState.frameComplete && next.frameComplete) {
             FrameEntity(next.frameId, matchId, next.frameNumber, next.shoaibScore, next.naeemScore, if (next.shoaibScore > next.naeemScore) "Shoaib" else "Naeem", System.currentTimeMillis(), maxOf(next.frameShoaibHighestBreak, next.frameNaeemHighestBreak))
         } else null
-        scope.launch { database.ustaadDao().persistMatchState(match, events, frameToSave = frame) }
+        scope.launch { persistenceMutex.withLock { database.ustaadDao().persistMatchState(match, events, frameToSave = frame) } }
     }
     fun undo() {
         val previous = undoStack.lastOrNull() ?: return
@@ -122,7 +125,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp)
         }
         val deleteFrameId = if (undoneState.frameComplete && !previous.frameComplete) undoneState.frameId else null
-        scope.launch { database.ustaadDao().persistMatchState(match, events, frameToDeleteId = deleteFrameId) }
+        scope.launch { persistenceMutex.withLock { database.ustaadDao().persistMatchState(match, events, frameToDeleteId = deleteFrameId) } }
     }
 
     Surface(Modifier.fillMaxSize(), color = Baize) {
