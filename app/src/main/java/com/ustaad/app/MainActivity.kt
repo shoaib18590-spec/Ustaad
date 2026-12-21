@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
 fun UstaadApp(store: LocalMatchStore) {
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+    var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
@@ -158,7 +159,7 @@ fun UstaadApp(store: LocalMatchStore) {
     }
 
     fun beginNewMatch() {
-        val fresh = MatchEngine.newMatch(session, PlayerId.ONE)
+        val fresh = MatchEngine.newMatch(session, startingPlayer)
         session = fresh
         store.saveSession(fresh)
         selectedTab = AppTab.SCOREBOARD
@@ -228,6 +229,8 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.DASHBOARD -> DashboardScreen(
                         archive = archive,
                         session = session,
+                        startingPlayer = startingPlayer,
+                        onStartingPlayerChange = { startingPlayer = it },
                         onNewMatch = {
                             if (hasActiveMatch()) showNewMatchConfirm = true else beginNewMatch()
                         },
@@ -873,6 +876,8 @@ private fun MatchSummaryScreen(
 private fun DashboardScreen(
     archive: MatchArchive,
     session: MatchSession,
+    startingPlayer: PlayerId,
+    onStartingPlayerChange: (PlayerId) -> Unit,
     onNewMatch: () -> Unit,
     onResume: () -> Unit,
     onStatistics: () -> Unit,
@@ -916,6 +921,24 @@ private fun DashboardScreen(
                 "RESUME MATCH",
                 "Frame ${state.frameNumber}  •  ${state.player(PlayerId.ONE).score} - ${state.player(PlayerId.TWO).score}",
                 onResume
+            )
+        }
+        Text("WHO BREAKS OFF?", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonActionButton(
+                "SHOAIB BREAKS",
+                { onStartingPlayerChange(PlayerId.ONE) },
+                Modifier.weight(1f),
+                selected = startingPlayer == PlayerId.ONE,
+                compact = true
+            )
+            NeonActionButton(
+                "NAEEM BREAKS",
+                { onStartingPlayerChange(PlayerId.TWO) },
+                Modifier.weight(1f),
+                accent = Color(0xFFFF6268),
+                selected = startingPlayer == PlayerId.TWO,
+                compact = true
             )
         }
         DashboardImageTile(
