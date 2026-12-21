@@ -11,7 +11,7 @@ Use square PNGs with transparent backgrounds where possible. The app should crop
 ## Branding PNGs
 Reserved resource names:
 - `ustaad_logo.png`
-- `ustaad_crown.png`
+- `ustaad_crown.png` (replace `app/src/main/res/drawable-nodpi/ustaad_crown.xml` with this PNG; remove the XML first)
 - `ustaad_wreath.png`
 - `snooker_cues.png`
 
