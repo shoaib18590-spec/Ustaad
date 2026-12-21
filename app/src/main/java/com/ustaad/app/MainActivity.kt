@@ -3,7 +3,8 @@ package com.ustaad.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Canvas\nimport androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +22,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke\nimport androidx.compose.ui.layout.ContentScale\nimport androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,7 +58,8 @@ private fun UstaadApp(database: UstaadDatabase) {
     var undoStack by remember { mutableStateOf(listOf<ScoringState>()) }
     var foulValue by remember { mutableIntStateOf(4) }
     var dialog by remember { mutableStateOf<String?>(null) }
-    var history by remember { mutableStateOf(listOf<SavedResult>()) }\n    var selectedEvents by remember { mutableStateOf(listOf<MatchEventEntity>()) }
+    var history by remember { mutableStateOf(listOf<SavedResult>()) }
+    var selectedEvents by remember { mutableStateOf(listOf<MatchEventEntity>()) }
     var matchId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var matchStartedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val scope = rememberCoroutineScope()
