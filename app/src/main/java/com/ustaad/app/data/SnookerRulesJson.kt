@@ -56,6 +56,7 @@ internal object SnookerRulesJson {
                 put("eventId", event.eventId)
                 put("matchId", event.matchId)
                 put("frameId", event.frameId)
+                put("redCount", event.redCount)
                 put("sequence", event.sequence)
                 put("timestampMillis", event.timestampMillis)
                 put("player", event.player.name)
@@ -79,6 +80,7 @@ internal object SnookerRulesJson {
             eventId = event.getString("eventId"),
             matchId = event.optString("matchId", "unbound-match"),
             frameId = event.optString("frameId", "unbound-frame"),
+            redCount = event.optInt("redCount", 0),
             sequence = event.getInt("sequence"),
             timestampMillis = event.getLong("timestampMillis"),
             player = PlayerId.valueOf(event.getString("player")),
