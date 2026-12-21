@@ -40,7 +40,7 @@ private enum class Destination(val label: String, val glyph: String) {
     SCOREBOARD("Scoreboard", "♟"), RIVALRY("The Rivalry", "⚔"), HISTORY("History", "▤"), RECORDS("Records", "♛")
 }
 private enum class Screen { SPLASH, DASHBOARD, SETUP, SCOREBOARD, FOUL, FRAME_COMPLETE, SUMMARY, STATISTICS, RIVALRY, HISTORY, BREAK_DETAILS, ANALYTICS, SETTINGS, ACTIONS }
-private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0)
+private data class SavedResult(val id: String, val winner: String, val score: String, val date: String, val highestBreak: Int = 0, val shoaibFrames: Int = 0, val naeemFrames: Int = 0, val shoaibHighestBreak: Int = 0, val naeemHighestBreak: Int = 0, val shoaibAverageBreak: Double = 0.0, val naeemAverageBreak: Double = 0.0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,8 +74,9 @@ private fun UstaadApp(database: UstaadDatabase) {
             state = runCatching { ScoringSnapshotCodec.decode(saved.snapshot) }.getOrDefault(ScoringState())
             screen = Screen.SCOREBOARD
         } else screen = Screen.DASHBOARD
-        history = database.ustaadDao().completedMatches().map {
-            SavedResult(it.id, it.winner ?: "Unknown", "${it.shoaibFrames} – ${it.naeemFrames}", java.time.Instant.ofEpochMilli(it.completedAt ?: it.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), it.highestBreak, it.shoaibFrames, it.naeemFrames, it.shoaibHighestBreak, it.naeemHighestBreak)
+        history = database.ustaadDao().completedMatches().map { match ->
+            val events = database.ustaadDao().eventsForMatch(match.id).map { ScoringEvent(it.player, it.type, it.value, it.frameNumber, it.timestamp) }
+            SavedResult(match.id, match.winner ?: "Unknown", "${match.shoaibFrames} – ${match.naeemFrames}", java.time.Instant.ofEpochMilli(match.completedAt ?: match.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), match.highestBreak, match.shoaibFrames, match.naeemFrames, match.shoaibHighestBreak, match.naeemHighestBreak, averageBreak(events, "Shoaib"), averageBreak(events, "Naeem"))
         }
     }
 
@@ -124,7 +125,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue)); screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> FrameComplete(state, onNext = { commit(ScoringEngine.nextFrame(state)); screen = Screen.SCOREBOARD }, onFinish = { screen = Screen.SUMMARY })
-                    Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak)) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
+                    Screen.SUMMARY -> Summary(state, onSave = { val winner = if(state.shoaibFrames >= state.naeemFrames) "Shoaib" else "Naeem"; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak, averageBreak(state.events, "Shoaib"), averageBreak(state.events, "Naeem"))) + history; scope.launch { database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, System.currentTimeMillis(), state.shoaibFrames, state.naeemFrames, winner, "COMPLETE", maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), ScoringSnapshotCodec.encode(state), state.shoaibHighestBreak, state.naeemHighestBreak)) }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
                     Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
                     Screen.RIVALRY -> Rivalry(state, history, onBack = { screen = Screen.DASHBOARD })
                     Screen.HISTORY -> History(history, onOpen = { result -> scope.launch { selectedEvents = database.ustaadDao().eventsForMatch(result.id); screen = Screen.BREAK_DETAILS } }, onBack = { screen = Screen.DASHBOARD })
@@ -191,6 +192,27 @@ private fun UstaadApp(database: UstaadDatabase) {
         text = { Text(dialog.orEmpty(), color = Ivory) },
         confirmButton = { TextButton(onClick = { dialog = null }) { Text("CLOSE", color = Gold) } }
     )
+}
+
+private fun averageBreak(events: List<ScoringEvent>, player: String): Double {
+    var active: String? = null
+    var current = 0
+    var total = 0
+    var visits = 0
+    fun finish() {
+        if (active == player && current > 0) { total += current; visits += 1 }
+        current = 0
+        active = null
+    }
+    events.forEach { event ->
+        if (event.kind == "POT") {
+            if (active != null && active != event.player) finish()
+            active = event.player
+            current += event.value
+        } else if (event.player == active && event.kind in setOf("HANDOVER", "FOUL", "FRAME_WIN")) finish()
+    }
+    finish()
+    return if (visits == 0) 0.0 else total.toDouble() / visits
 }
 
 @Composable
@@ -447,6 +469,7 @@ private fun Analytics(s: ScoringState, history: List<SavedResult>, onBack: ()->U
         StatCard("MATCHES WON", matchesWon.toString(), Modifier.fillMaxWidth())
         StatCard("FRAMES WON", framesWon.toString(), Modifier.fillMaxWidth())
         StatCard("HIGHEST BREAK", highest.toString(), Modifier.fillMaxWidth())
+        StatCard("AVERAGE BREAK", String.format("%.1f", history.map { if (isShoaib) it.shoaibAverageBreak else it.naeemAverageBreak }.filter { it > 0 }.average().takeIf { it.isFinite() } ?: 0.0), Modifier.fillMaxWidth())
         Text("Based on completed saved matches.", color = Muted, fontSize = 11.sp)
     }
 }
