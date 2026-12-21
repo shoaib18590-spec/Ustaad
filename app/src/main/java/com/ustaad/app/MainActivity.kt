@@ -91,6 +91,13 @@ private fun UstaadApp(database: UstaadDatabase) {
         val previous = undoStack.lastOrNull() ?: return
         undoStack = undoStack.dropLast(1)
         state = previous
+        scope.launch {
+            database.ustaadDao().saveMatch(MatchEntity(matchId, matchStartedAt, null, previous.shoaibFrames, previous.naeemFrames, null, "ACTIVE", maxOf(previous.shoaibHighestBreak, previous.naeemHighestBreak), ScoringSnapshotCodec.encode(previous)))
+            database.ustaadDao().deleteEventsForMatch(matchId)
+            previous.events.forEachIndexed { index, event ->
+                database.ustaadDao().saveEvent(MatchEventEntity("${matchId}-${index}", matchId, event.frame, index + 1, event.player, event.kind, event.value, event.timestamp))
+            }
+        }
     }
 
     Surface(Modifier.fillMaxSize(), color = Baize) {
