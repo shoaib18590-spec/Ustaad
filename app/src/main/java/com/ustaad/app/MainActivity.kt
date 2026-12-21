@@ -47,7 +47,7 @@ private data class SavedResult(val id: String, val winner: String, val score: St
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val database = Room.databaseBuilder(applicationContext, UstaadDatabase::class.java, "ustaad-v2.db").addMigrations(UstaadDatabase.MIGRATION_1_2).build()
+        val database = Room.databaseBuilder(applicationContext, UstaadDatabase::class.java, "ustaad-v2.db").addMigrations(UstaadDatabase.MIGRATION_1_2, UstaadDatabase.MIGRATION_2_3).build()
         setContent { UstaadTheme { UstaadApp(database) } }
     }
 }
@@ -78,7 +78,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             screen = Screen.SCOREBOARD
         } else screen = Screen.DASHBOARD
         history = database.ustaadDao().completedMatches().map { match ->
-            val events = database.ustaadDao().eventsForMatch(match.id).map { ScoringEvent(it.player, it.type, it.value, it.frameNumber, it.timestamp) }
+            val events = database.ustaadDao().eventsForMatch(match.id).map { ScoringEvent(it.player, it.type, it.value, it.frameNumber, it.timestamp, it.frameId) }
             SavedResult(match.id, match.winner ?: "Unknown", "${match.shoaibFrames} – ${match.naeemFrames}", java.time.Instant.ofEpochMilli(match.completedAt ?: match.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), match.highestBreak, match.shoaibFrames, match.naeemFrames, match.shoaibHighestBreak, match.naeemHighestBreak, averageBreak(events, "Shoaib"), averageBreak(events, "Naeem"))
         }
     }
@@ -93,7 +93,7 @@ private fun UstaadApp(database: UstaadDatabase) {
             )
             database.ustaadDao().deleteEventsForMatch(matchId)
             next.events.forEachIndexed { index, event ->
-                database.ustaadDao().saveEvent(MatchEventEntity("${matchId}-${index}", matchId, event.frame, index + 1, event.player, event.kind, event.value, event.timestamp))
+                database.ustaadDao().saveEvent(MatchEventEntity("${matchId}-${index}", matchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp))
             }
         }
     }
