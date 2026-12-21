@@ -695,16 +695,20 @@ private fun HistoryScreen(archive: MatchArchive) {
                                     Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
                                 }
                                 HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Image(painterResource(R.drawable.match_details), contentDescription = "Match details",
-                                        modifier = Modifier.size(90.dp, 34.dp), contentScale = ContentScale.Fit)
-                                    Spacer(Modifier.weight(1f))
-                                    Image(painterResource(R.drawable.frame_details), contentDescription = "Frame details",
-                                        modifier = Modifier.size(90.dp, 34.dp), contentScale = ContentScale.Fit)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ImageActionButton(R.drawable.match_details, "Collapse match details", {
+                                        showAllMatches = false
+                                        expandedDate = if (expandedDate == dateKey) null else dateKey
+                                    }, Modifier.weight(1f).height(40.dp))
+                                    ImageActionButton(R.drawable.frame_details, "Toggle frame event breakdown", {
+                                        showFrameEvents = !showFrameEvents
+                                    }, Modifier.weight(1f).height(40.dp))
                                 }
-                                Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                frame.events.forEach { event ->
-                                    Text("•  " + event, color = Muted, fontSize = 10.sp)
+                                if (showFrameEvents) {
+                                    Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    frame.events.forEach { event ->
+                                        Text("•  " + event, color = Muted, fontSize = 10.sp)
+                                    }
                                 }
                             }
                         }
