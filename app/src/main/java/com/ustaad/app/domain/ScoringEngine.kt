@@ -85,6 +85,7 @@ object ScoringEngine {
 
     fun handover(state: ScoringState): ScoringState {
         require(!state.frameComplete && !state.matchComplete)
+        require(!state.respottedBlack) { "The respotted black must be resolved by a pot or foul." }
         return state.copy(
             activePlayer = other(state.activePlayer),
             currentBreak = 0,
@@ -136,6 +137,7 @@ object ScoringEngine {
 
     fun completeFrame(state: ScoringState): ScoringState {
         require(!state.frameComplete && !state.matchComplete)
+        require(!state.respottedBlack) { "The respotted black must be resolved before the frame can finish." }
         require(state.shoaibScore != state.naeemScore) { "A tied frame needs to be resolved before completion." }
         val winner = if (state.shoaibScore > state.naeemScore) "Shoaib" else "Naeem"
         return state.copy(
