@@ -110,12 +110,11 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   Text("Two players. One table. Every point recorded.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(8.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-   ArtworkAction(R.drawable.new_match,"Start a new match",Modifier.weight(1f)){vm.newMatch()}
-   if(current!=null)ArtworkAction(R.drawable.resume_match,"Resume unfinished match",Modifier.weight(1f)){vm.resume()}
-   else ArtworkAction(R.drawable.match_history,"Open match history",Modifier.weight(1f)){vm.history()}
+   if(current==null)ArtworkAction(R.drawable.new_match,"Start a new match",Modifier.weight(1f)){vm.newMatch()}
+   else ArtworkAction(R.drawable.resume_match,"Resume unfinished match",Modifier.weight(1f)){vm.resume()}
+   ArtworkAction(R.drawable.match_history,"Open match history",Modifier.weight(1f)){vm.history()}
   }
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-   if(current!=null)ArtworkAction(R.drawable.match_history,"Open match history",Modifier.weight(1f)){vm.history()}
    ArtworkAction(R.drawable.statistics,"Open player statistics",Modifier.weight(1f)){vm.stats()}
   }
  }
