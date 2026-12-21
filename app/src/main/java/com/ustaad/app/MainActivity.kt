@@ -163,7 +163,7 @@ private fun UstaadApp(database: UstaadDatabase) {
                     Screen.DASHBOARD -> Dashboard(history, hasActiveMatch, onStart = { if (recoveryRequired) screen = Screen.RECOVERY else if (hasActiveMatch) screen = Screen.SCOREBOARD else startNewMatch() }, onHistory = { screen = Screen.HISTORY }, onNav = { destination = it; screen = when(it){Destination.SCOREBOARD->if (recoveryRequired) Screen.RECOVERY else Screen.SCOREBOARD;Destination.RIVALRY->Screen.RIVALRY;Destination.HISTORY->Screen.HISTORY;Destination.RECORDS->Screen.STATISTICS} })
                     Screen.RECOVERY -> RecoveryScreen(onBack = { screen = Screen.DASHBOARD })
                     Screen.SCOREBOARD -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
-                    Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, foulRetake, { foulRetake = it }, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue, foulRetake)); foulRetake = false; screen = Screen.SCOREBOARD })
+                    Screen.FOUL -> FoulScreen(foulValue, { foulValue = it }, foulRetake, { foulRetake = it }, !state.respottedBlack, { screen = Screen.SCOREBOARD }, { commit(ScoringEngine.foul(state, foulValue, foulRetake)); foulRetake = false; screen = Screen.SCOREBOARD })
                     Screen.FRAME_COMPLETE -> Scoreboard(state, onPot = { value -> runCatching { commit(ScoringEngine.pot(state, value)) }.onFailure { dialog = it.message } }, onHandover = { runCatching { commit(ScoringEngine.handover(state)) }.onFailure { dialog = it.message } }, onFoul = { screen = Screen.FOUL }, onUndo = { dialog = "UNDO_CONFIRM" }, onActions = { screen = Screen.ACTIONS })
                     Screen.SUMMARY -> Summary(state, onSave = { val winner = when { state.shoaibFrames > state.naeemFrames -> "Shoaib"; state.naeemFrames > state.shoaibFrames -> "Naeem"; else -> "Draw" }; val score = "${state.shoaibFrames} – ${state.naeemFrames}"; history = listOf(SavedResult(matchId, winner, score, java.time.LocalDate.now().toString(), maxOf(state.shoaibHighestBreak,state.naeemHighestBreak), state.shoaibFrames, state.naeemFrames, state.shoaibHighestBreak, state.naeemHighestBreak, averageBreak(state.events, "Shoaib"), averageBreak(state.events, "Naeem"), state.events.sumOf { e -> if ((e.kind == "POT" && e.player == "Shoaib") || (e.kind == "FOUL" && e.player == "Naeem")) e.value else 0 }, state.events.sumOf { e -> if ((e.kind == "POT" && e.player == "Naeem") || (e.kind == "FOUL" && e.player == "Shoaib")) e.value else 0 }, state.events.count { e -> e.kind == "FOUL" && e.player == "Shoaib" }, state.events.count { e -> e.kind == "FOUL" && e.player == "Naeem" })) + history; val finalState = state; val finalUndoStack = undoStack; val finalMatchId = matchId; val finalStartedAt = matchStartedAt; scope.launch { persistenceMutex.withLock { val completed = MatchEntity(finalMatchId, finalStartedAt, System.currentTimeMillis(), finalState.shoaibFrames, finalState.naeemFrames, winner, "COMPLETE", maxOf(finalState.shoaibHighestBreak,finalState.naeemHighestBreak), ScoringSnapshotCodec.encode(finalState), finalState.shoaibHighestBreak, finalState.naeemHighestBreak, ScoringSnapshotCodec.encodeStack(finalUndoStack)); val completedEvents = finalState.events.mapIndexed { index, event -> MatchEventEntity("${finalMatchId}-${index}", finalMatchId, event.frame, event.frameId, index + 1, event.player, event.kind, event.value, event.timestamp) }; database.ustaadDao().persistMatchState(completed, completedEvents) } }; hasActiveMatch = false; screen = Screen.DASHBOARD }, onBack = { screen = Screen.DASHBOARD })
                     Screen.STATISTICS -> Statistics(state, history, onRivalry = { screen = Screen.RIVALRY }, onAnalytics = { screen = Screen.ANALYTICS })
@@ -414,17 +414,21 @@ private fun CueBallButton(modifier: Modifier, onClick: ()->Unit) {
     }
 }
 @Composable
-private fun FoulScreen(value: Int, onSelect: (Int)->Unit, retake: Boolean, onRetakeChange: (Boolean)->Unit, onCancel: ()->Unit, onConfirm: ()->Unit) {
+private fun FoulScreen(value: Int, onSelect: (Int)->Unit, retake: Boolean, onRetakeChange: (Boolean)->Unit, retakeAllowed: Boolean, onCancel: ()->Unit, onConfirm: ()->Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("FOUL", color = Champagne, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("SELECT PENALTY", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(25.dp))
         listOf(4,5,6,7).chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { row.forEach { v -> FilterChip(selected = value==v, onClick = { onSelect(v) }, label = { Text(v.toString(), fontSize = 24.sp, modifier = Modifier.padding(12.dp)) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold, selectedLabelColor = Baize) ) } } }
         Spacer(Modifier.height(22.dp))
-        Text("WHO PLAYS NEXT?", color = Gold, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GoldButton(if (retake) "✓  RETAKE" else "RETAKE", Modifier.weight(1f), { onRetakeChange(true) })
-            GoldButton(if (!retake) "✓  NEXT PLAYER" else "NEXT PLAYER", Modifier.weight(1f), { onRetakeChange(false) })
+        if (retakeAllowed) {
+            Text("WHO PLAYS NEXT?", color = Gold, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GoldButton(if (retake) "✓  RETAKE" else "RETAKE", Modifier.weight(1f), { onRetakeChange(true) })
+                GoldButton(if (!retake) "✓  NEXT PLAYER" else "NEXT PLAYER", Modifier.weight(1f), { onRetakeChange(false) })
+            }
+        } else {
+            Text("RESPOTTED BLACK: FOUL ENDS THE FRAME", color = Champagne, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(22.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { GoldButton("CANCEL", Modifier.weight(1f), onCancel); GoldButton("CONFIRM", Modifier.weight(1f), onConfirm) }
