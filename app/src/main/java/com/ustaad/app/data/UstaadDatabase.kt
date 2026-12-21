@@ -33,6 +33,7 @@ data class MatchEventEntity(
     @PrimaryKey val id: String,
     val matchId: String,
     val frameNumber: Int,
+    val frameId: String,
     val sequence: Int,
     val player: String,
     val type: String,
@@ -64,7 +65,7 @@ interface UstaadDao {
     suspend fun deleteEventsForMatch(matchId: String)
 }
 
-@Database(entities = [MatchEntity::class, MatchEventEntity::class], version = 2, exportSchema = true)
+@Database(entities = [MatchEntity::class, MatchEventEntity::class], version = 3, exportSchema = true)
 abstract class UstaadDatabase : RoomDatabase() {
     abstract fun ustaadDao(): UstaadDao
 
@@ -72,6 +73,11 @@ abstract class UstaadDatabase : RoomDatabase() {
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("ALTER TABLE matches ADD COLUMN undoSnapshot TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE match_events ADD COLUMN frameId TEXT NOT NULL DEFAULT ''")
             }
         }
     }
