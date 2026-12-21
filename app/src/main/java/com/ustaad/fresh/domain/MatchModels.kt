@@ -97,9 +97,13 @@ object SnookerEngine {
   if(state.hasPendingFoul)return no("Resolve the foul decision before ending the match.")
   if(state.snapshot.frameComplete&&state.frames.none{it.number==state.frameNumber})return no("Save the completed frame first.")
   val s=state.snapshot
-  val frames=if(state.frames.any{it.number==s.frameNumber}) state.frames else state.frames+FrameRecord(
-   s.frameNumber,s.shoaibPoints,s.naeemPoints,s.shoaibHighestBreak,s.naeemHighestBreak,null,false)
-  val n=s.copy(matchComplete=true)
+  val existing=state.frames.any{it.number==s.frameNumber}
+  val winner=when{ s.shoaibPoints>s.naeemPoints->Player.SHOAIB;s.naeemPoints>s.shoaibPoints->Player.NAEEM;else->null }
+  val frames=if(existing) state.frames else state.frames+FrameRecord(
+   s.frameNumber,s.shoaibPoints,s.naeemPoints,s.shoaibHighestBreak,s.naeemHighestBreak,winner,false)
+  val n=if(existing) s.copy(matchComplete=true) else s.copy(matchComplete=true,
+   shoaibFrames=s.shoaibFrames+if(winner==Player.SHOAIB)1 else 0,
+   naeemFrames=s.naeemFrames+if(winner==Player.NAEEM)1 else 0)
   val e=MatchEvent(state.events.size.toLong()+1,MatchEventType.MATCH_COMPLETED,s.activePlayer,before=s)
   return EngineResult.Success(state.copy(snapshot=n,frames=frames,events=state.events+e))
  }
