@@ -19,6 +19,7 @@ data class ScoringState(
     val redNext: Boolean = true,
     val clearanceStarted: Boolean = false,
     val finalColourPending: Boolean = false,
+    val respottedBlack: Boolean = false,
     val nextClearanceValue: Int = 2,
     val frameComplete: Boolean = false,
     val matchComplete: Boolean = false,
@@ -38,6 +39,7 @@ object ScoringEngine {
     fun pot(state: ScoringState, value: Int): ScoringState {
         require(value in 1..7)
         require(!state.frameComplete && !state.matchComplete)
+        require(!state.respottedBlack || value == 7) { "Only the respotted black can be played now." }
         val valid = when {
             state.redNext -> value == 1
             state.redsRemaining > 0 -> value in 2..7
@@ -53,7 +55,11 @@ object ScoringEngine {
         val finalColourPotted = state.finalColourPending && !state.redNext && value in 2..7
         val startsClearance = !state.redNext && state.redsRemaining == 0 && !state.clearanceStarted && !state.finalColourPending
         val nextClearance = if (startsClearance) 3 else if (state.clearanceStarted) state.nextClearanceValue + 1 else 2
-        val completedOnBlack = state.clearanceStarted && value == 7
+        val respottedBlackWon = state.respottedBlack && value == 7
+        val completedOnBlack = (state.clearanceStarted && value == 7) || respottedBlackWon
+        val shoaibAfterPot = if (isShoaib) score else state.shoaibScore
+        val naeemAfterPot = if (isShoaib) state.naeemScore else score
+        val tiedOnFinalBlack = state.clearanceStarted && value == 7 && shoaibAfterPot == naeemAfterPot
         return state.copy(
             shoaibScore = if (isShoaib) score else state.shoaibScore,
             naeemScore = if (isShoaib) state.naeemScore else score,
@@ -67,11 +73,12 @@ object ScoringEngine {
             clearanceStarted = state.clearanceStarted || startsClearance,
             finalColourPending = if (value == 1 && remaining == 0) true else if (finalColourPotted) false else state.finalColourPending,
             nextClearanceValue = nextClearance,
-            frameComplete = completedOnBlack,
-            shoaibFrames = state.shoaibFrames + if (completedOnBlack && isShoaib && score > state.naeemScore) 1 else 0,
-            naeemFrames = state.naeemFrames + if (completedOnBlack && !isShoaib && score > state.shoaibScore) 1 else 0,
+            frameComplete = completedOnBlack && !tiedOnFinalBlack,
+            respottedBlack = tiedOnFinalBlack,
+            shoaibFrames = state.shoaibFrames + if (completedOnBlack && !tiedOnFinalBlack && isShoaib && score > state.naeemScore) 1 else 0,
+            naeemFrames = state.naeemFrames + if (completedOnBlack && !tiedOnFinalBlack && !isShoaib && score > state.shoaibScore) 1 else 0,
             events = state.events + ScoringEvent(state.activePlayer, "POT", value, state.frameNumber, frameId = state.frameId) +
-                if (completedOnBlack) listOf(ScoringEvent(state.activePlayer, "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)) else emptyList()
+                if (completedOnBlack && !tiedOnFinalBlack) listOf(ScoringEvent(state.activePlayer, "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)) else if (tiedOnFinalBlack) listOf(ScoringEvent("SYSTEM", "RESPOTTED_BLACK", 0, state.frameNumber, frameId = state.frameId)) else emptyList()
         )
     }
 
@@ -88,6 +95,17 @@ object ScoringEngine {
         require(value in 4..7)
         require(!state.frameComplete && !state.matchComplete)
         val offender = state.activePlayer
+        if (state.respottedBlack) {
+            val winner = other(offender)
+            return state.copy(
+                activePlayer = winner,
+                frameComplete = true,
+                respottedBlack = false,
+                shoaibFrames = state.shoaibFrames + if (winner == "Shoaib") 1 else 0,
+                naeemFrames = state.naeemFrames + if (winner == "Naeem") 1 else 0,
+                events = state.events + ScoringEvent(offender, "FOUL", value, state.frameNumber, frameId = state.frameId) + ScoringEvent(winner, "FRAME_WIN", 0, state.frameNumber, frameId = state.frameId)
+            )
+        }
         val opponent = other(offender)
         return state.copy(
             shoaibScore = state.shoaibScore + if (opponent == "Shoaib") value else 0,
@@ -107,7 +125,7 @@ object ScoringEngine {
             shoaibScore = 0, naeemScore = 0, currentBreak = 0,
             frameShoaibHighestBreak = 0, frameNaeemHighestBreak = 0,
             frameNumber = state.frameNumber + 1, frameId = UUID.randomUUID().toString(), redsRemaining = 15,
-            redNext = true, clearanceStarted = false, finalColourPending = false, nextClearanceValue = 2,
+            redNext = true, clearanceStarted = false, finalColourPending = false, respottedBlack = false, nextClearanceValue = 2,
             frameComplete = false, activePlayer = other(state.activePlayer),
             events = state.events
         )
