@@ -66,7 +66,9 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
     Text(if(s?.matchComplete==true)"SESSION SAVED" else if(ui.screen=="LIVE")"LIVE MATCH" else "SNOOKER CLUB",fontSize=10.sp,letterSpacing=1.5.sp,color=Muted)
    }
    Spacer(Modifier.height(14.dp))
-   when(ui.screen){
+   if(!ui.ready){
+    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator(color=Gold)}
+   } else when(ui.screen){
     "HOME"->HomeContent(current,vm)
     "LIVE"->if(current!=null)LiveContent(current,vm,{showFoul=true},{showEnd=true})
     "HISTORY"->HistoryContent(ui.history,vm)
