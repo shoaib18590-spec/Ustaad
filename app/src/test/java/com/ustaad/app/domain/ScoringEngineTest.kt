@@ -12,7 +12,7 @@ class ScoringEngineTest {
         assertFalse(red.redNext)
         val colour = ScoringEngine.pot(red, 5)
         assertTrue(colour.redNext)
-        assertEquals(19, colour.shoaibScore)
+        assertEquals(6, colour.shoaibScore)
     }
 
     @Test fun cueBallHandoverChangesPlayerAndResetsBreakButKeepsBallOn() {
