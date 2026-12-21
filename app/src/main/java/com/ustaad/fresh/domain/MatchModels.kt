@@ -5,7 +5,7 @@ enum class Ball(val points:Int) { RED(1), YELLOW(2), GREEN(3), BROWN(4), BLUE(5)
 enum class VisitPhase { RED, COLOUR, CLEARANCE }
 enum class MatchEventType { BALL_POTTED, FOUL, PLAYER_CHANGE, PASS, MISS, FOUL_DECISION, FRAME_COMPLETED, NEXT_FRAME, MATCH_COMPLETED, UNDO }
 enum class FoulDecision { RETAKE, NEXT_PLAYER }
-data class FrameRecord(val number:Int,val shoaibPoints:Int,val naeemPoints:Int,val shoaibHighestBreak:Int,val naeemHighestBreak:Int,val winner:Player?)
+data class FrameRecord(val number:Int,val shoaibPoints:Int,val naeemPoints:Int,val shoaibHighestBreak:Int,val naeemHighestBreak:Int,val winner:Player?,val completed:Boolean=true)
 data class EngineSnapshot(
  val shoaibPoints:Int=0,val naeemPoints:Int=0,val activePlayer:Player=Player.SHOAIB,
  val currentBreak:Int=0,val shoaibHighestBreak:Int=0,val naeemHighestBreak:Int=0,
@@ -90,7 +90,12 @@ object SnookerEngine {
  fun finishMatch(state:MatchState):EngineResult {
   if(state.isComplete)return no("Match is already finished.")
   if(state.snapshot.frameComplete&&state.frames.none{it.number==state.frameNumber})return no("Save the completed frame first.")
-  return ok(state,state.snapshot.copy(matchComplete=true),MatchEventType.MATCH_COMPLETED,state.snapshot)
+  val s=state.snapshot
+  val frames=if(state.frames.any{it.number==s.frameNumber}) state.frames else state.frames+FrameRecord(
+   s.frameNumber,s.shoaibPoints,s.naeemPoints,s.shoaibHighestBreak,s.naeemHighestBreak,null,false)
+  val n=s.copy(matchComplete=true)
+  val e=MatchEvent(state.events.size.toLong()+1,MatchEventType.MATCH_COMPLETED,s.activePlayer,before=s)
+  return EngineResult.Success(state.copy(snapshot=n,frames=frames,events=state.events+e))
  }
  fun undo(state:MatchState):EngineResult {
   if(state.isComplete)return no("Completed matches are protected.")

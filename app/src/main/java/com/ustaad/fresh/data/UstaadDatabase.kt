@@ -11,7 +11,7 @@ data class MatchEntity(@PrimaryKey val id:String,val createdAt:Long,val updatedA
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(entity:MatchEntity)
  @Delete suspend fun delete(entity:MatchEntity)
 }
-@Database(entities=[MatchEntity::class],version=1,exportSchema=true)
+@Database(entities=[MatchEntity::class],version=1,exportSchema=false)
 abstract class UstaadDatabase:RoomDatabase(){
  abstract fun matchDao():MatchDao
  companion object{

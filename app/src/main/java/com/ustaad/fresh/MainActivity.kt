@@ -50,7 +50,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
  var penalty by remember{mutableIntStateOf(4)}
  val s=current?.state?.snapshot
  LaunchedEffect(s?.frameComplete,s?.frameNumber,current?.state?.frames?.size){
-  if(s?.frameComplete==true && current.state.frames.none{it.number==s.frameNumber})vm.saveFrame()
+  if(s?.frameComplete==true && current?.state?.frames?.none{it.number==s.frameNumber}==true)vm.saveFrame()
  }
  LaunchedEffect(ui.foulPending){if(ui.foulPending)showFoulDecision=true}
  MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Deep,surface=Panel,onPrimary=Deep,onBackground=Cream,onSurface=Cream)){
@@ -178,7 +178,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   Spacer(Modifier.height(12.dp))
   Text("FRAME RECORD",color=Cream,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
   LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){items(match.state.frames){f->
-   CardRow("FRAME ${f.number}","Shoaib ${f.shoaibPoints}  •  Naeem ${f.naeemPoints}",
+   CardRow("FRAME ${f.number}  ${if(f.completed) "COMPLETE" else "SESSION ENDED"}","Shoaib ${f.shoaibPoints}  •  Naeem ${f.naeemPoints}",
     "Winner: ${f.winner?.name?: "DRAW"}  |  Breaks ${f.shoaibHighestBreak} / ${f.naeemHighestBreak}"){vm.openFrame(match,f)}
   }}
  }
@@ -210,7 +210,7 @@ private fun UstaadApp(vm:MatchViewModel=viewModel()){
   val naBreak=matches.maxOfOrNull{it.state.frames.maxOfOrNull{f->f.naeemHighestBreak}?:0}?:0
   val shFouls=matches.sumOf{it.state.snapshot.shoaibFouls}
   val naFouls=matches.sumOf{it.state.snapshot.naeemFouls}
-  listOf("MATCHES COMPLETED" to matches.size.toString(),"FRAMES WON" to "$shFrames  :  $naFrames","TOTAL FRAME POINTS" to "$shPoints  :  $naPoints","HIGHEST BREAK" to "$shBreak  :  $naBreak","FOULS" to "$shFouls  :  $naFouls").forEach{(label,value)->
+  val shWins=matches.count{it.state.snapshot.shoaibFrames>it.state.snapshot.naeemFrames}\n  val naWins=matches.count{it.state.snapshot.naeemFrames>it.state.snapshot.shoaibFrames}\n  listOf("MATCHES COMPLETED" to matches.size.toString(),"MATCH WINS" to "$shWins  :  $naWins","FRAMES WON" to "$shFrames  :  $naFrames","TOTAL FRAME POINTS" to "$shPoints  :  $naPoints","HIGHEST BREAK" to "$shBreak  :  $naBreak","FOULS" to "$shFouls  :  $naFouls").forEach{(label,value)->
    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(15.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Gold,fontWeight=FontWeight.Bold)}
    Spacer(Modifier.height(8.dp))
   }
