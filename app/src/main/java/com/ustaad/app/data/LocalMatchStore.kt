@@ -310,6 +310,7 @@ class LocalMatchStore(context: Context) {
             put("settings", JSONObject().apply {
                 put("sound", loadBooleanSetting("sound", false))
                 put("haptics", loadBooleanSetting("haptics", true))
+                put("compactLayout", loadBooleanSetting("compactLayout", false))
             })
         }.toString()
     }
@@ -354,6 +355,7 @@ class LocalMatchStore(context: Context) {
         if (settings != null) {
             if (settings.has("sound")) editor.putBoolean("setting_sound", settings.optBoolean("sound"))
             if (settings.has("haptics")) editor.putBoolean("setting_haptics", settings.optBoolean("haptics"))
+            if (settings.has("compactLayout")) editor.putBoolean("setting_compactLayout", settings.optBoolean("compactLayout"))
         }
         editor.putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
         return if (editor.commit()) BackupRestoreResult.RESTORED else BackupRestoreResult.INVALID_BACKUP
