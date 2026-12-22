@@ -20,7 +20,7 @@ enum class FoulType {
     CUE_BALL_POTTED, TOUCHING_BALL_MOVED, WRONG_BALL_POTTED, OTHER
 }
 
-enum class RulesEventType { POT, END_VISIT, MISS, FOUL, COLOUR_NOMINATED, FREE_BALL_NOMINATED }
+enum class RulesEventType { POT, END_VISIT, MISS, FOUL, COLOUR_NOMINATED, FREE_BALL_NOMINATED /* legacy archive decoding only; never emitted */ }
 
 data class RulesEvent(
     val eventId: String,
@@ -179,7 +179,7 @@ object SnookerRulesEngine {
             decision = "${nextPlayer.name} to play")
     }
 
-    /** Records an unsuccessful attempt without penalty unless foul-and-miss is explicitly selected. */
+    /** Records an unsuccessful attempt without penalty. Foul + Miss is recorded through foul(). */
     fun miss(
         session: SnookerRulesSession,
         timestampMillis: Long = System.currentTimeMillis()
