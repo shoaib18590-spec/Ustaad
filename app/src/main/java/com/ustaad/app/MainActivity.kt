@@ -778,7 +778,8 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     val naeemHigh = maxOf(frames.maxOfOrNull { it.naeemHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.TWO).highestBreak else 0)
     val fouls = events.count { it.type == RulesEventType.FOUL }
     val misses = events.count { it.type == RulesEventType.MISS }
-    val breakRecords = buildBreakDetails(archive, session)
+    val allBreakRecords = buildBreakDetails(archive, session)
+    val breakRecords = if (career) allBreakRecords else allBreakRecords.filter { it.matchId == current.matchId }
     val shoaibBreaks = breakRecords.filter { it.player == PlayerId.ONE }
     val naeemBreaks = breakRecords.filter { it.player == PlayerId.TWO }
     val shoaibAverageBreak = if (shoaibBreaks.isEmpty()) 0 else shoaibBreaks.sumOf { it.score } / shoaibBreaks.size
@@ -814,6 +815,8 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
         NeonPanel("POTS BY COLOUR") {
             StatisticsBarChart(potCounts)
         }
+        BreakTrendPanel(breakRecords)
+        BreakDistributionPanel(breakRecords)
         NeonPanel("POINTS PER FRAME") {
             val recentFrames = frames.sortedBy { it.completedAtMillis }.takeLast(12)
             if (recentFrames.isEmpty()) {
@@ -859,6 +862,7 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, 
                 else event.balls.count { it == ball }
             }
     }
+    val playerBreaks = buildBreakDetails(archive, session).filter { it.player == player }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenBackHeader("PLAYER ANALYTICS", onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -875,6 +879,8 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, 
             RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "POINTS", points.toString(), Gold, Modifier.weight(1f))
             RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "BEST BREAK", highest.toString(), Gold, Modifier.weight(1f))
         }
+        BreakTrendPanel(playerBreaks)
+        BreakDistributionPanel(playerBreaks)
         NeonPanel("POTS BY COLOUR") { StatisticsBarChart(pots) }
         NeonPanel("FRAME PERFORMANCE") {
             val scores = frames.sortedBy { it.completedAtMillis }.takeLast(12)
@@ -2089,6 +2095,77 @@ private fun ScreenBackHeader(title: String, onBack: () -> Unit) {
     ) {
         Text(title, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         ArtworkButton(R.drawable.action_home, "Back to dashboard", onBack, Modifier.width(68.dp))
+    }
+}
+
+@Composable
+private fun BreakTrendPanel(records: List<BreakDetailItem>) {
+    var selectedIndex by remember(records) { mutableIntStateOf(-1) }
+    val recent = records.take(10)
+    val maximum = recent.maxOfOrNull { it.score }?.coerceAtLeast(1) ?: 1
+    NeonPanel("BREAK TREND") {
+        if (recent.isEmpty()) {
+            Text("Scoring visits will appear here when breaks are recorded.", color = Muted, fontSize = 10.sp)
+        } else {
+            recent.forEachIndexed { index, item ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { selectedIndex = index },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(if (item.player == PlayerId.ONE) "SHO" else "NAE", color = if (item.player == PlayerId.ONE) Color(0xFF35E45D) else Color(0xFFFF6268), fontSize = 9.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(28.dp))
+                    Box(Modifier.weight(1f).height(10.dp).background(Color.White.copy(alpha = .08f), RoundedCornerShape(6.dp))) {
+                        Box(Modifier.fillMaxWidth(item.score.toFloat() / maximum).fillMaxHeight().background(if (item.player == PlayerId.ONE) Color(0xFF35E45D) else Color(0xFFFF6268), RoundedCornerShape(6.dp)))
+                    }
+                    Text(item.score.toString(), color = if (selectedIndex == index) Gold else Cream, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
+                }
+            }
+            if (selectedIndex in recent.indices) {
+                val item = recent[selectedIndex]
+                Text(
+                    "\${if (item.player == PlayerId.ONE) "Shoaib" else "Naeem"}  •  Frame \${item.frameId.substringAfterLast("frame-", "1")}  •  \${item.events.count { it.type == RulesEventType.POT }} scoring events",
+                    color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                )
+                Text(item.events.filter { it.type == RulesEventType.POT }.flatMap { event ->
+                    event.balls.flatMap { ball -> if (ball == SnookerBall.RED) List(event.redCount) { ball.name } else listOf(ball.name) }
+                }.joinToString("  •  "), color = Muted, fontSize = 9.sp)
+            } else {
+                Text("Tap a break to inspect its scoring sequence.", color = Muted, fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BreakDistributionPanel(records: List<BreakDetailItem>) {
+    val ranges = listOf(
+        "1–19" to (1..19),
+        "20–39" to (20..39),
+        "40–59" to (40..59),
+        "60–79" to (60..79),
+        "80–99" to (80..99),
+        "100+" to (100..Int.MAX_VALUE)
+    )
+    val counts = ranges.map { (label, range) -> label to records.count { it.score in range } }
+    val maximum = counts.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+    var selected by remember(records) { mutableStateOf<String?>(null) }
+    NeonPanel("BREAK DISTRIBUTION") {
+        counts.forEach { (label, count) ->
+            Row(
+                Modifier.fillMaxWidth().clickable { selected = label },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(label, color = if (selected == label) Gold else Cream, fontSize = 9.sp, modifier = Modifier.width(42.dp))
+                Box(Modifier.weight(1f).height(11.dp).background(Color.White.copy(alpha = .08f), RoundedCornerShape(6.dp))) {
+                    Box(Modifier.fillMaxWidth(count.toFloat() / maximum).fillMaxHeight().background(Gold, RoundedCornerShape(6.dp)))
+                }
+                Text(count.toString(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(20.dp))
+            }
+        }
+        selected?.let { label ->
+            Text("$label points  •  \${counts.firstOrNull { it.first == label }?.second ?: 0} breaks", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        } ?: Text("Tap a range to inspect its break count.", color = Muted, fontSize = 9.sp)
     }
 }
 
