@@ -1799,45 +1799,24 @@ private fun HistoryScreen(
                     }
                 }
                 if (expanded) {
-                    if (record?.unfinishedFrameNumber != null) {
-                        item(key = "unfinished-$matchId") {
-                            NeonPanel("UNFINISHED FRAME ${record.unfinishedFrameNumber}") {
-                                Text("Shoaib ${record.unfinishedShoaibScore}  -  Naeem ${record.unfinishedNaeemScore}", color = Cream, fontWeight = FontWeight.Bold)
-                                Text("This frame was not counted towards the match result.", color = Muted, fontSize = 10.sp)
-                            }
-                        }
-                    }
-                    items(frames, key = { "frame-${matchId}-${it.frameNumber}-${it.frameId}" }) { frame ->
-                        val shoaibFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE }
-                        val naeemFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO }
-                        Card(
-                            Modifier.fillMaxWidth().padding(start=12.dp).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-                        ) {
-                            Box {
-                                Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                                Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
-                                        Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
-                                    }
-                                    val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
-                                    Text("${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Shoaib break", color = Muted, fontSize = 12.sp)
-                                        Text(frame.shoaibHighestBreak.toString(), color = Color(0xFF40E76D), fontWeight = FontWeight.Bold)
-                                        Text("Naeem break", color = Muted, fontSize = 12.sp)
-                                        Text(frame.naeemHighestBreak.toString(), color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
-                                    }
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Shoaib fouls: $shoaibFouls", color = Cream, fontSize = 12.sp)
-                                        Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
-                                    }
-                                    HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                    Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                    frame.events.forEach { event -> Text("•  " + event, color = Muted, fontSize = 10.sp) }
+                    item(key = "summary-$matchId") {
+                        val shoaibHighest = frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0
+                        val naeemHighest = frames.maxOfOrNull { it.naeemHighestBreak } ?: 0
+                        val shoaibFouls = frames.sumOf { frame -> frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE } }
+                        val naeemFouls = frames.sumOf { frame -> frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO } }
+                        NeonPanel("MATCH SUMMARY") {
+                            Text("FINAL SCORE  •  SHOAIB  $sh  -  $na  NAEEM", color = Cream, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                            HorizontalDivider(color = Gold.copy(alpha=.28f))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("SHOAIB", color = Color(0xFF40E76D), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                    Text("Highest break  $shoaibHighest", color = Cream, fontSize = 12.sp)
+                                    Text("Fouls  $shoaibFouls", color = Muted, fontSize = 12.sp)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("NAEEM", color = Color(0xFFFF666B), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                    Text("Highest break  $naeemHighest", color = Cream, fontSize = 12.sp)
+                                    Text("Fouls  $naeemFouls", color = Muted, fontSize = 12.sp)
                                 }
                             }
                         }
