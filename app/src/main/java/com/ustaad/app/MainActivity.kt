@@ -960,9 +960,9 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
     Card(
         modifier.paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).shadow(12.dp, RoundedCornerShape(18.dp)).border(1.dp, accent.copy(alpha=.9f), RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20))
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
-        Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha=.2f), Color(0xFF062317)))).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0x66031D14)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(player, color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(label, color = Muted, fontSize = 9.sp)
             Text(value, color = accent, fontSize = 30.sp, fontWeight = FontWeight.Black)
