@@ -174,3 +174,14 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 No Gradle tests, Android lint, debug/release APK or AAB builds, emulator runs, instrumentation tests or physical Samsung-device tests have been started during this implementation pass. All of those remain deliberately reserved for the final stage, in the order requested by the user.
 
 Do not claim release readiness or verification success until those final gates have actually completed.
+
+
+### Verification trigger correction
+
+- The earlier statement that no workflow runs had started is superseded by this note.
+- The workflow file already included `work/master-production-ui-2026-12-20` in its automatic push trigger. Commits pushed during implementation consequently triggered workflow runs #318 through #333 without a deliberate final verification request.
+- At the last status check, runs #318, #319, #320, #321 and #325 had concluded with failure; #322 had concluded successfully; #323, #324 and #326 through #333 were still reported in progress.
+- These automatic runs are not accepted as final verification: implementation continued changing while they were triggered, and they do not replace the final, deliberately started acceptance pass.
+- The working-branch push trigger has now been removed. The workflow runs on `main` pushes, pull requests into `main`, or manual dispatch. A check of the workflow-change commit confirmed that it did not start another push run.
+- The connected GitHub actions available in this session do not expose a cancel-run operation, so the already-started automatic runs could not be cancelled here.
+- The final verification stage remains pending and must be started deliberately after the user agrees that implementation is complete.
