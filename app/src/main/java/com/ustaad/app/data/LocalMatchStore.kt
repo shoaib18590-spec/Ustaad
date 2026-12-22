@@ -55,7 +55,8 @@ class LocalMatchStore(context: Context) {
     }
 
     private fun decodeArchive(raw: String): MatchArchive {
-        val array = JSONArray(raw)
+        val root = runCatching { JSONObject(raw) }.getOrNull()
+        val array = root?.optJSONArray("frames") ?: JSONArray(raw)
         val records = (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
             FrameRecord(
@@ -75,7 +76,25 @@ class LocalMatchStore(context: Context) {
                 scoringEvents = item.optJSONArray("scoringEvents")?.let(SnookerRulesJson::readEvents) ?: emptyList()
             )
         }
-        return MatchArchive(records)
+        return MatchArchive(records, readMatchRecords(raw))
+    }
+
+    private fun readMatchRecords(raw: String): List<MatchRecord> {
+        val root = runCatching { JSONObject(raw) }.getOrNull()
+        val array = root?.optJSONArray("matches") ?: return emptyList()
+        return (0 until array.length()).map { index ->
+            val item = array.getJSONObject(index)
+            MatchRecord(
+                matchId = item.getString("matchId"),
+                completedAtMillis = item.getLong("completedAt"),
+                shoaibFramesWon = item.getInt("shoaibFramesWon"),
+                naeemFramesWon = item.getInt("naeemFramesWon"),
+                completedFrameCount = item.getInt("completedFrameCount"),
+                unfinishedFrameNumber = if (item.isNull("unfinishedFrameNumber")) null else item.optInt("unfinishedFrameNumber"),
+                unfinishedShoaibScore = item.optInt("unfinishedShoaibScore", 0),
+                unfinishedNaeemScore = item.optInt("unfinishedNaeemScore", 0)
+            )
+        }
     }
 
     private fun encodeArchive(archive: MatchArchive): String {
@@ -96,7 +115,24 @@ class LocalMatchStore(context: Context) {
                 put("events", JSONArray(frame.events))
             })
         }
-        return array.toString()
+        val root = JSONObject().apply {
+            put("frames", array)
+            put("matches", JSONArray().apply {
+                archive.matches.forEach { match ->
+                    put(JSONObject().apply {
+                        put("matchId", match.matchId)
+                        put("completedAt", match.completedAtMillis)
+                        put("shoaibFramesWon", match.shoaibFramesWon)
+                        put("naeemFramesWon", match.naeemFramesWon)
+                        put("completedFrameCount", match.completedFrameCount)
+                        put("unfinishedFrameNumber", match.unfinishedFrameNumber ?: JSONObject.NULL)
+                        put("unfinishedShoaibScore", match.unfinishedShoaibScore)
+                        put("unfinishedNaeemScore", match.unfinishedNaeemScore)
+                    })
+                }
+            })
+        }
+        return root.toString()
     }
 
     fun saveArchive(archive: MatchArchive) {
