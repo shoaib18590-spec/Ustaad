@@ -89,7 +89,7 @@ Player, break score, frame/match context, chronological coloured-ball sequence, 
 Shoaib/Naeem selector and four interactive graph panels: break trend, break distribution, pots by colour and performance trend. Expanded graph view should remain visual-first. Never fabricate missing data.
 
 ### 12 Settings
-Six visual tiles: Theme, Sound, Haptic, Layout, Backup, About. Persist settings. Default theme remains emerald/gold. Sound and haptic controls are optional preferences. Backup/restore must validate integrity and never silently overwrite a newer valid archive.
+Five visual tiles: Theme, Sound, Haptic, Layout and About. Persist settings. Default theme remains emerald/gold. Sound, haptic and compact-layout preferences are optional settings. Backup & Restore opens its dedicated workflow; it must validate integrity and never silently overwrite newer valid records.
 
 ### 13 Backup & Restore
 Provide versioned JSON backup export and paste-to-restore. Validate the archive and active session before changing local data. If the backup is older than local records, or local records have no trustworthy timestamp, require explicit confirmation. Keep current valid records as recovery copies before restoring. Synchronise successful restores to Room.

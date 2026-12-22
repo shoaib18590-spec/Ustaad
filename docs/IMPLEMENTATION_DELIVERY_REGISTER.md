@@ -36,7 +36,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 | Match History | Implemented, data verification pending | Completed match groups with frame-level breakdown |
 | Break Details | Implemented, data verification pending | Event-linked scoring visits and expandable event sequence |
 | Player Analytics | Implemented, data verification pending | Player selector, break and pot distribution, frame performance |
-| Settings | Partially implemented | Emerald/gold appearance, persistent sound/haptic preferences, About |
+| Settings | Partially implemented | Emerald/gold appearance, persistent sound/haptic and compact-layout preferences, About |
 | Backup & Restore | Implemented, integrity verification pending | Versioned JSON copy/paste, validation and explicit overwrite confirmation |
 | Confirmations & Shortcuts | Implemented, verification pending | End frame, end match, replace active match and foul decisions |
 | Room persistence | Implemented, migration verification pending | Separate completed-frame, completed-match and active-match tables; SharedPreferences recovery/reconciliation |
@@ -107,7 +107,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 
 - Removed the separate New Match Setup screen in line with the user's direction. The Dashboard now contains an inline Shoaib/Naeem break-off selector; New Match starts immediately and opens the live scoreboard.
 - Matches are open-ended. No best-of selector, predetermined frame count, replay screen or match-report screen has been introduced.
-- Added a durable MatchRecord alongside completed FrameRecord entries. Ending a match records the match result and any unfinished frame separately. Undoing the end-match action removes the completed-match record without deleting completed frames.
+- Added a durable MatchRecord alongside completed FrameRecord entries. Ending a match records the match result and any unfinished frame separately. Undoing the end-match action removes the completed-match record without deleting completed frames. Career records distinguish match wins from frame wins.
 - Match History groups frames by match ID. Head-to-head now calculates completed-match wins and supports all-time, last-five, last-ten and custom date-range filters.
 
 ### Visual and interaction implementation
@@ -115,7 +115,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Integrated the supplied club photograph as the app background. Live.jpg is not used as the background; it remains an action asset.
 - Applied the supplied content-panel artwork to the shared panels, score cards, history cards and record cards.
 - Integrated the adaptive launcher icon, USTAAD identity, Shoaib/Naeem portraits and avatars, seven ball images and supplied action-button artwork.
-- Added a branded splash screen and image-based Dashboard controls.
+- Added a branded splash screen and image-based Dashboard controls. A persistent compact-layout setting changes action and dashboard tile sizing.
 - Increased action controls to at least 48dp and used the supplied Undo, Foul, Miss, Next Player, End Match and Next Frame artwork.
 - Added clickable recent-event details, including player, ball-on, balls, points, penalty, decision and timestamp. The latest event can be undone directly.
 - Added a referee-assisted foul workflow. Ordinary Miss records no penalty; Foul + Miss is an explicit foul decision and free-ball availability is separately selected.
