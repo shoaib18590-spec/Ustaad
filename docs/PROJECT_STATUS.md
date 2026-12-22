@@ -15,7 +15,7 @@
 1. Branded splash and startup recovery.
 2. Dashboard / Match Centre with fixed player portraits, inline break-off selector, New Match, Resume Match and shortcuts.
 3. Live scoring with seven ball controls, multi-red strokes, ball-on and reds-remaining state, recent events, Undo, End Visit, Miss and foul workflows.
-4. Referee-assisted foul entry with foul type, ball involved, ball-on value, penalty calculation and next-player/ decisions.
+4. Referee-assisted foul entry with foul type, ball involved, penalty calculation and next-player decision. Free-ball play is not supported.
 5. Frame completion with winner, score, Next Frame and End Match.
 6. Match summary with completed-frame results and unfinished-frame disclosure.
 7. Match statistics with career/current-match figures, break averages, fouls, misses, pots by colour, break trend/distribution and points per frame.
@@ -23,9 +23,8 @@
 9. Match history with newest-first match cards, filters, frame details and confirmed deletion.
 10. Break details with chronological ball sequence and selectable source events.
 11. Player analytics for both fixed players with break trend/distribution, pots by colour and frame performance.
-12. Settings for sound, haptics, compact layout, About and backup/restore.
-13. Backup & Restore using validated versioned JSON, file and clipboard export, file/paste restore and explicit protection against overwriting newer local data.
-14. Reusable confirmation and shortcut flows for ending a match/frame, replacing an active match, foul decisions and live-match navigation.
+12. Backup & Restore using validated versioned JSON, file and clipboard export, file/paste restore and explicit protection against overwriting newer local data.
+13. Reusable confirmation and shortcut flows for ending a match/frame, replacing an active match, foul decisions and live-match navigation.
 
 ## Visual and asset integration
 
@@ -33,7 +32,7 @@
 - Supplied content-panel artwork is used by shared panels, player scorecards, history cards and record cards.
 - Adaptive launcher icon points to the supplied USTAAD app-icon artwork.
 - Shoaib and Naeem portraits and their two player avatars are integrated.
-- Seven scoring-ball images are connected to the seven legal ball controls.
+- Seven scoring-ball images are connected to the seven legal ball controls. No free-ball controls or scoring path is included.
 - Supplied action artwork is connected to primary navigation and scoring actions.
 - Interactive controls use touch targets of at least 48dp; the seven ball controls are 58dp.
 
@@ -58,7 +57,7 @@
 
 ## Verification status
 
-The final user-requested verification programme (Gradle tests, lint, release/debug packaging, emulator and Samsung-device acceptance) remains deferred.
+The final user-requested verification programme (Gradle tests, lint, release/debug packaging, emulator and Samsung-device acceptance) remains deferred. The free-ball scoring path has been removed from the active build; a final verification run is still required.
 
 **Workflow-trigger incident:** the working-branch workflow originally included the feature branch in its automatic push trigger. Commits made during implementation therefore started unintended GitHub Actions runs before this was discovered. The trigger has now been restricted to `main` pushes, pull requests into `main`, and manual dispatch; a push to the working branch no longer starts verification. The unintended runs are not accepted as final verification because implementation was still changing. At the time the trigger was disabled, run #333 was still in progress and no cancellation action was available through the connected GitHub tools.
 
