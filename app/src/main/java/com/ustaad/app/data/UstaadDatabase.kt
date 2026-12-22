@@ -54,7 +54,7 @@ interface UstaadMatchDao {
     @Query("SELECT * FROM completed_frames ORDER BY completedAtMillis ASC")
     suspend fun loadFrames(): List<CompletedFrameEntity>
 
-    @Query("SELECT * FROM completed_matches ORDER BY completedAtMillis DESC")
+    @Query("SELECT * FROM completed_matches ORDER BY completedAtMillis ASC")
     suspend fun loadMatches(): List<CompletedMatchEntity>
 
     @Query("SELECT * FROM active_match WHERE id = 1 LIMIT 1")
