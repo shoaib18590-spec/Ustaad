@@ -100,22 +100,7 @@ object SnookerRulesEngine {
         if (SnookerBall.RED in pottedBalls) {
             if (redCount == 0) return session
         } else if (redCount != 0) return session
-        if (s.respottedBlack) {
-            if (pottedBalls != setOf(SnookerBall.BLACK)) return session
-            val scorer = s.activePlayer
-            val score = s.score(scorer) + 7
-            val next = s.copy(
-                scores = s.scores + (scorer to score),
-                coloursOnTable = s.coloursOnTable - SnookerBall.BLACK,
-                currentBreak = 0,
-                frameFinished = true,
-                frameWinner = scorer,
-                respottedBlack = false
-            )
-            return record(session, next, RulesEventType.POT, timestampMillis,
-                pottedBalls.toList(), points = 7, decision = "Respotted black wins frame")
-        }
-        if (pottedBalls.any { !isLegalBallOn(s, it) }) return session
+         if (pottedBalls.any { !isLegalBallOn(s, it) }) return session
 
         val actualBallsPotted = pottedBalls.filter { isActualBallOn(s, it) }
         if (s.ballOn != BallOn.RED && actualBallsPotted.size > 1) return session
@@ -150,7 +135,6 @@ object SnookerRulesEngine {
         val nextBreak = s.currentBreak + points
         val updatedScores = s.scores + (scorer to nextScore)
         val updatedHighest = s.highestBreak + (scorer to maxOf(s.highestBreak[scorer] ?: 0, nextBreak))
-        val cleared = s.ballOn == BallOn.BLACK && nextBallOn == null
         val next = s.copy(
             scores = updatedScores,
             redsRemaining = reds,
@@ -159,8 +143,9 @@ object SnookerRulesEngine {
             declaredColourOn = null,
             currentBreak = nextBreak,
             highestBreak = updatedHighest,
-            frameFinished = cleared,
-            frameWinner = if (cleared) scorer else null
+            frameFinished = false,
+            frameWinner = null,
+            respottedBlack = false
         )
         return record(session, next, RulesEventType.POT, timestampMillis, pottedBalls.toList(),
             points = points, redCount = redCount)
@@ -193,21 +178,16 @@ object SnookerRulesEngine {
         val offender = s.activePlayer
         val opponent = offender.other()
         val scores = s.scores + (opponent to (s.score(opponent) + penalty))
-        val onRespottedBlack = s.respottedBlack
         val next = s.copy(
             scores = scores,
             activePlayer = opponent,
             currentBreak = 0,
             declaredColourOn = null,
             respottedBlack = false,
-            frameFinished = onRespottedBlack,
-            frameWinner = if (onRespottedBlack) opponent else null
+            frameFinished = false,
+            frameWinner = null
         )
-        val decision = if (onRespottedBlack) {
-            "Foul $penalty; frame to ${opponent.name}"
-        } else {
-            "Foul $penalty; penalty to ${opponent.name}; opponent to play"
-        }
+        val decision = "Foul $penalty; penalty to ${opponent.name}; opponent to play"
         return record(
             session, next, RulesEventType.FOUL, timestampMillis,
             penalty = penalty, decision = decision
