@@ -135,6 +135,22 @@ class LocalMatchStore(context: Context) {
         return root.toString()
     }
 
+    /** Atomically persists the active session and derived archive in one preference commit. */
+    fun saveSnapshot(session: MatchSession, archive: MatchArchive) {
+        val editor = prefs.edit()
+        prefs.getString(KEY_ARCHIVE, null)?.let { old ->
+            val cleanOld = runCatching { decodeArchive(old).withoutDemoFrames() }.getOrNull()
+            if (cleanOld != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanOld))
+        }
+        prefs.getString(KEY_SESSION, null)?.let { old ->
+            if (runCatching { decodeSession(old) }.isSuccess) editor.putString(KEY_SESSION_BACKUP, old)
+        }
+        editor.putString(KEY_ARCHIVE, encodeArchive(archive.withoutDemoFrames()))
+            .putString(KEY_SESSION, encodeSession(session))
+            .putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
+            .commit()
+    }
+
     fun saveArchive(archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
@@ -270,8 +286,7 @@ class LocalMatchStore(context: Context) {
     /** Imports a Room snapshot only after both the archive and live session validate. */
     fun importRoomSnapshot(archive: MatchArchive, sessionJson: String): Boolean {
         val parsedSession = runCatching { decodeSession(sessionJson) }.getOrNull() ?: return false
-        saveArchive(archive)
-        saveSession(parsedSession)
+        saveSnapshot(parsedSession, archive)
         return true
     }
 

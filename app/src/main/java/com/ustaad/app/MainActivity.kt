@@ -107,8 +107,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         removeFrameRecordOnUndo: Boolean = false
     ) {
         val previous = session
-        session = next
-        store.saveSession(next)
         val updatedArchive = FrameArchiveManager.applyTransition(
             archive = archive,
             previous = previous.state,
@@ -118,10 +116,9 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             removeFrameRecordOnUndo = removeFrameRecordOnUndo,
             removeMatchRecordOnUndo = previous.state.matchFinished && !next.state.matchFinished
         )
-        if (updatedArchive != archive) {
-            archive = updatedArchive
-            store.saveArchive(archive)
-        }
+        session = next
+        archive = updatedArchive
+        store.saveSnapshot(next, updatedArchive)
         roomScope.launch { roomRepository.persist(store) }
     }
 
@@ -179,7 +176,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     fun beginNewMatch() {
         val fresh = MatchEngine.newMatch(session, startingPlayer)
         session = fresh
-        store.saveSession(fresh)
+        store.saveSnapshot(fresh, archive)
         selectedTab = AppTab.SCOREBOARD
         startRulesScoring()
     }
