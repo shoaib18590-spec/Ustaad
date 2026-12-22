@@ -1642,7 +1642,7 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
             val selectedMatch = chartMatches.getOrNull(selectedBucket)?.lastOrNull()
             if (selectedMatch != null) {
-                Text("Selected \${chart.third.getOrNull(selectedBucket) ?: "period"}  •  \${selectedMatch.completedFrameCount} frames", color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Selected ${chart.third.getOrNull(selectedBucket) ?: "period"}  •  ${selectedMatch.completedFrameCount} frames", color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(selectedMatch.matchId) }, Modifier.fillMaxWidth(), compact = true)
             } else {
                 Text("Tap a period to inspect its latest completed match.", color = Muted, fontSize = 10.sp)
