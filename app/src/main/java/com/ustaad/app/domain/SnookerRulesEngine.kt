@@ -216,8 +216,6 @@ object SnookerRulesEngine {
         val scores = s.scores + (opponent to (s.score(opponent) + penalty))
         // This model stores the last confirmed table state, not ball coordinates. Selecting
         // restoreOriginalPosition therefore retains that confirmed state as the replay base.
-        val scoreOne = scores[PlayerId.ONE] ?: 0
-        val scoreTwo = scores[PlayerId.TWO] ?: 0
         val next = s.copy(
             scores = scores,
             activePlayer = if (offenderPlaysAgain) offender else opponent,
