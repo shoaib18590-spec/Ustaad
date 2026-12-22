@@ -1792,26 +1792,67 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistoryScreen(archive: MatchArchive) {
     var expandedMatch by remember { mutableStateOf<String?>(null) }
-    val matchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
+    var filter by remember { mutableStateOf("ALL") }
+    var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
+    var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+    val allMatchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
         .sortedByDescending { matchId ->
             archive.matches.firstOrNull { it.matchId == matchId }?.completedAtMillis
                 ?: archive.frames.filter { it.matchId == matchId }.maxOfOrNull { it.completedAtMillis }
                 ?: 0L
         }
+    val matchIds = allMatchIds.filter { matchId ->
+        val record = archive.matches.firstOrNull { it.matchId == matchId }
+        val frames = archive.frames.filter { it.matchId == matchId }
+        val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
+        val na = record?.naeemFramesWon ?: frames.count { it.winner == PlayerId.TWO }
+        val winner = record?.winner ?: when {
+            sh > na -> PlayerId.ONE
+            na > sh -> PlayerId.TWO
+            else -> null
+        }
+        val timestamp = record?.completedAtMillis ?: frames.maxOfOrNull { it.completedAtMillis } ?: 0L
+        val date = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
+        when (filter) {
+            "SHO WINS" -> winner == PlayerId.ONE
+            "NAE WINS" -> winner == PlayerId.TWO
+            "DATE RANGE" -> !date.isBefore(rangeStart) && !date.isAfter(rangeEnd)
+            else -> true
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("ALL", "SHO WINS", "NAE WINS", "DATE RANGE").forEach { option ->
+                NeonActionButton(
+                    option,
+                    { filter = option },
+                    Modifier.weight(1f),
+                    accent = if (filter == option) Color(0xFF37F477) else Color(0xFF287A54),
+                    selected = filter == option,
+                    compact = true
+                )
+            }
+        }
+        if (filter == "DATE RANGE") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonActionButton("FROM ${rangeStart.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showStartPicker = true }, Modifier.weight(1f), compact = true)
+                NeonActionButton("TO ${rangeEnd.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showEndPicker = true }, Modifier.weight(1f), compact = true)
+            }
+        }
         if (matchIds.isEmpty()) {
-            Text("Completed matches will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+            Text("No matches found for this filter.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             matchIds.forEach { matchId ->
                 val frames = archive.frames.filter { it.matchId == matchId }.sortedBy { it.frameNumber }
                 val record = archive.matches.firstOrNull { it.matchId == matchId }
-                val latestMillis = record?.completedAtMillis
-                    ?: frames.maxOfOrNull { it.completedAtMillis }
-                    ?: 0L
+                val latestMillis = record?.completedAtMillis ?: frames.maxOfOrNull { it.completedAtMillis } ?: 0L
                 val date = Instant.ofEpochMilli(latestMillis).atZone(ZoneId.systemDefault()).toLocalDate()
                 val expanded = expandedMatch == matchId
                 val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
@@ -1835,10 +1876,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("MATCH  •  ${date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}", color = Cream, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        "${record?.completedFrameCount ?: frames.size} completed frame(s)  •  $matchOutcome",
-                                        color = Muted, fontSize = 10.sp
-                                    )
+                                    Text("${record?.completedFrameCount ?: frames.size} completed frame(s)  •  $matchOutcome", color = Muted, fontSize = 10.sp)
                                 }
                                 Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
                                 Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
@@ -1850,10 +1888,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                     if (record?.unfinishedFrameNumber != null) {
                         item(key = "unfinished-$matchId") {
                             NeonPanel("UNFINISHED FRAME ${record.unfinishedFrameNumber}") {
-                                Text(
-                                    "Shoaib ${record.unfinishedShoaibScore}  -  Naeem ${record.unfinishedNaeemScore}",
-                                    color = Cream, fontWeight = FontWeight.Bold
-                                )
+                                Text("Shoaib ${record.unfinishedShoaibScore}  -  Naeem ${record.unfinishedNaeemScore}", color = Cream, fontWeight = FontWeight.Bold)
                                 Text("This frame was not counted towards the match result.", color = Muted, fontSize = 10.sp)
                             }
                         }
@@ -1874,10 +1909,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                                         Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
                                     }
                                     val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
-                                    Text(
-                                        "${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won",
-                                        color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
-                                    )
+                                    Text("${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                     HorizontalDivider(color = Gold.copy(alpha=.25f))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("Shoaib break", color = Muted, fontSize = 12.sp)
@@ -1891,9 +1923,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                                     }
                                     HorizontalDivider(color = Gold.copy(alpha=.25f))
                                     Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                    frame.events.forEach { event ->
-                                        Text("•  " + event, color = Muted, fontSize = 10.sp)
-                                    }
+                                    frame.events.forEach { event -> Text("•  " + event, color = Muted, fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -1901,6 +1931,32 @@ private fun HistoryScreen(archive: MatchArchive) {
                 }
             }
         }
+    }
+    if (showStartPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showStartPicker = false
+                }) { Text("SET START") }
+            },
+            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
+    }
+    if (showEndPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeEnd = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showEndPicker = false
+                }) { Text("SET END") }
+            },
+            dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
     }
 }
 
