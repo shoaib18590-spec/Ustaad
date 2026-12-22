@@ -1227,7 +1227,7 @@ private fun ScoreboardScreen(
 
         if (rules == null) {
             if (leftPlayer.score == 0 && rightPlayer.score == 0 && !state.frameFinished) {
-                NeonActionButton("START BALL-BY-BALL SCORING", onStartRules, Modifier.fillMaxWidth(), Color(0xFF39F477))
+                ArtworkButton(R.drawable.action_live, "Live scoring", onStartRules, Modifier.fillMaxWidth())
                 Text("Seven individual ball controls • automatic scoring • visit stays open until ended",
                     color = Muted, fontSize = 11.sp)
             } else {
