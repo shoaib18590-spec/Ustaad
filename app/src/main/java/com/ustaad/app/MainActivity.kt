@@ -318,7 +318,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     }
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
-                    AppTab.RECORDS -> RecordsScreen(archive)
+                    AppTab.RECORDS -> ProductionStatisticsScreen(archive, onBack = { selectedTab = AppTab.DASHBOARD })
                 }
             }
             Row(
