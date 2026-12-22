@@ -19,6 +19,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -184,6 +186,7 @@ fun UstaadApp(store: LocalMatchStore) {
                         drawLine(shade.copy(alpha = .035f), Offset(x, y), Offset(x + 3.dp.toPx(), y + .4f), .6f)
                     }
                 }
+                .paint(painterResource(R.drawable.ustaad_club_background), contentScale = ContentScale.Crop)
                 .shadow(12.dp, RoundedCornerShape(18.dp))
                 .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -925,18 +928,8 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
 }
 
 private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
-    PlayerId.ONE -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.shoaib_active_blend
-        AvatarState.SEATED -> R.drawable.shoaib_seated_blend
-        AvatarState.CRYING -> R.drawable.shoaib_crying_blend
-        AvatarState.GRINNING -> R.drawable.shoaib_grinning_blend
-    }
-    PlayerId.TWO -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.naeem_active_blend
-        AvatarState.SEATED -> R.drawable.naeem_seated_blend
-        AvatarState.CRYING -> R.drawable.naeem_crying_blend
-        AvatarState.GRINNING -> R.drawable.naeem_grinning_blend
-    }
+    PlayerId.ONE -> R.drawable.shoaib_avatar
+    PlayerId.TWO -> R.drawable.naeem_avatar
 }
 
 
@@ -944,7 +937,8 @@ private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (pl
 private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xCC176044), Color(0xD9083022), Color(0xE6031D14))), RoundedCornerShape(18.dp))
+            .paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
+            .background(Color(0x66031D14), RoundedCornerShape(18.dp))
             .border(2.dp, Gold.copy(alpha = .72f), RoundedCornerShape(18.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
