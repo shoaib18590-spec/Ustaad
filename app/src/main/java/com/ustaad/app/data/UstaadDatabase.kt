@@ -51,7 +51,7 @@ data class ActiveMatchEntity(
 
 @Dao
 interface UstaadMatchDao {
-    @Query("SELECT * FROM completed_frames ORDER BY completedAtMillis DESC")
+    @Query("SELECT * FROM completed_frames ORDER BY completedAtMillis ASC")
     suspend fun loadFrames(): List<CompletedFrameEntity>
 
     @Query("SELECT * FROM completed_matches ORDER BY completedAtMillis DESC")
