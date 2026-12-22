@@ -867,7 +867,7 @@ private fun MatchSummaryScreen(
                 }
             }
         }
-        ArtworkButton(R.drawable.action_next_frame, "Next frame", onNewMatch, Modifier.fillMaxWidth())
+        ArtworkButton(R.drawable.action_new_match, "New match", onNewMatch, Modifier.fillMaxWidth())
         ArtworkButton(R.drawable.action_home, "Home", onDashboard, Modifier.fillMaxWidth())
     }
 }
