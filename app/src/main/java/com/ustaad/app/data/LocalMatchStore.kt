@@ -4,6 +4,7 @@ import android.content.Context
 import com.ustaad.app.domain.*
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.random.Random
 
 enum class BackupRestoreResult { RESTORED, INVALID_BACKUP, NEWER_LOCAL_DATA }
 
@@ -60,6 +61,123 @@ class LocalMatchStore(context: Context) {
             return cleanBackup
         }
         return MatchArchive()
+    }
+
+
+    /**
+     * Adds a deterministic, clearly tagged 12-month history for the pre-release trial.
+     * It runs once and only when there are no existing completed records or active match.
+     * The records are synthetic and are not presented as genuine match results.
+     */
+    @Synchronized
+    fun seedTrialHistoryIfEmpty(): Boolean {
+        if (prefs.getBoolean(KEY_TRIAL_HISTORY_SEEDED, false)) return false
+        val current = loadArchive()
+        val active = loadSession().state
+        val hasActiveMatch = active.frameEvents.isNotEmpty() ||
+            active.player(PlayerId.ONE).score > 0 || active.player(PlayerId.TWO).score > 0
+        if (current.frames.isNotEmpty() || current.matches.isNotEmpty() || hasActiveMatch) {
+            prefs.edit().putBoolean(KEY_TRIAL_HISTORY_SEEDED, true).commit()
+            return false
+        }
+
+        val random = Random(20261222)
+        val now = System.currentTimeMillis()
+        val yearMillis = 365L * 24L * 60L * 60L * 1000L
+        val frames = mutableListOf<FrameRecord>()
+        val matches = mutableListOf<MatchRecord>()
+
+        repeat(90) { matchIndex ->
+            val matchId = "trial-match-$matchIndex"
+            val matchTime = now - yearMillis + (yearMillis * matchIndex / 89L)
+            val frameCount = random.nextInt(2, 6)
+            var shoaibFrames = 0
+            var naeemFrames = 0
+
+            repeat(frameCount) { frameIndex ->
+                val frameId = "$matchId-frame-$frameIndex"
+                val winner = if (random.nextBoolean()) PlayerId.ONE else PlayerId.TWO
+                if (winner == PlayerId.ONE) shoaibFrames++ else naeemFrames++
+                val shoaibBreak = random.nextInt(0, 86)
+                val naeemBreak = random.nextInt(0, 86)
+                val winnerScore = random.nextInt(58, 148)
+                val loserScore = random.nextInt(8, 105)
+                val shoaibScore = if (winner == PlayerId.ONE) winnerScore else loserScore
+                val naeemScore = if (winner == PlayerId.TWO) winnerScore else loserScore
+                val frameTime = matchTime + frameIndex * 42L * 60L * 1000L
+                val scoringEvents = mutableListOf<RulesEvent>()
+                val eventDescriptions = mutableListOf<String>("TRIAL DATA • Synthetic historical frame")
+
+                repeat(random.nextInt(12, 29)) { eventIndex ->
+                    val player = if (random.nextBoolean()) PlayerId.ONE else PlayerId.TWO
+                    val timestamp = frameTime + eventIndex * 95_000L
+                    val isFoul = eventIndex % 9 == 8
+                    val ballOn = if (random.nextBoolean()) BallOn.RED else BallOn.ANY_COLOUR
+                    if (isFoul) {
+                        val penalty = random.nextInt(4, 8)
+                        scoringEvents += RulesEvent(
+                            eventId = "$frameId-event-$eventIndex",
+                            sequence = eventIndex + 1,
+                            timestampMillis = timestamp,
+                            player = player,
+                            type = RulesEventType.FOUL,
+                            ballOn = ballOn,
+                            penalty = penalty,
+                            foul = FoulType.WRONG_BALL_FIRST,
+                            matchId = matchId,
+                            frameId = frameId
+                        )
+                        eventDescriptions += "TRIAL DATA • ${player.name} foul (+$penalty)"
+                    } else {
+                        val ball = if (ballOn == BallOn.RED) SnookerBall.RED else {
+                            listOf(SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
+                                SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).random(random)
+                        }
+                        scoringEvents += RulesEvent(
+                            eventId = "$frameId-event-$eventIndex",
+                            sequence = eventIndex + 1,
+                            timestampMillis = timestamp,
+                            player = player,
+                            type = RulesEventType.POT,
+                            balls = listOf(ball),
+                            ballOn = ballOn,
+                            points = ball.points,
+                            matchId = matchId,
+                            frameId = frameId,
+                            redCount = if (ball == SnookerBall.RED) 1 else 0
+                        )
+                        eventDescriptions += "TRIAL DATA • ${player.name} potted ${ball.name} (+${ball.points})"
+                    }
+                }
+
+                frames += FrameRecord(
+                    frameNumber = frameIndex + 1,
+                    completedAtMillis = frameTime,
+                    shoaibScore = shoaibScore,
+                    naeemScore = naeemScore,
+                    winner = winner,
+                    events = eventDescriptions,
+                    highestBreak = maxOf(shoaibBreak, naeemBreak),
+                    shoaibHighestBreak = shoaibBreak,
+                    naeemHighestBreak = naeemBreak,
+                    matchId = matchId,
+                    frameId = frameId,
+                    scoringEvents = scoringEvents
+                )
+            }
+
+            matches += MatchRecord(
+                matchId = matchId,
+                completedAtMillis = matchTime,
+                shoaibFramesWon = shoaibFrames,
+                naeemFramesWon = naeemFrames,
+                completedFrameCount = frameCount
+            )
+        }
+
+        saveArchive(MatchArchive(frames = frames, matches = matches))
+        prefs.edit().putBoolean(KEY_TRIAL_HISTORY_SEEDED, true).commit()
+        return true
     }
 
     private fun decodeArchive(raw: String): MatchArchive {
@@ -404,6 +522,7 @@ class LocalMatchStore(context: Context) {
         private const val KEY_SESSION = "active_session_v1"
         private const val KEY_SESSION_BACKUP = "active_session_backup_v1"
         private const val KEY_TRIAL_RESET_COMPLETE = "trial_data_reset_v1"
+        private const val KEY_TRIAL_HISTORY_SEEDED = "trial_history_seeded_v1"
         private const val KEY_LAST_MODIFIED = "records_last_modified_v1"
         private const val BACKUP_FORMAT = "USTAAD_BACKUP"
         private const val BACKUP_VERSION = 1
