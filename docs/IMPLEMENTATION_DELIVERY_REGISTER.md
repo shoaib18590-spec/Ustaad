@@ -81,7 +81,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 
 - Added a seven-ball control surface to the actual Compose scoreboard: Red, Yellow, Green, Brown, Blue, Pink and Black. Each ball button calls the domain rules engine rather than awarding manual points directly.
 - Added live display of current break, reds remaining, ball-on state, active player scores, recent event labels, End Visit, Miss, foul/ball-concerned choices and a foul-plus-miss decision. Free-ball play is excluded.
-- A legal pot keeps the striker at the table. End Visit changes the active player. Invalid engine actions are ignored without writing a new match transition. The scorer can record multiple reds on one stroke, with the red count retained in the event ledger. After a red, the scorer directly selects the colour actually potted; no colour-on nomination is required. A colour value is retained only where a foul/free-ball decision needs it, and colours are re-spotted only while reds remain.
+- A legal pot keeps the striker at the table. End Visit changes the active player. Invalid engine actions are ignored without writing a new match transition. The scorer can record multiple reds on one stroke, with the red count retained in the event ledger. After a red, the scorer directly selects the colour actually potted; no colour-on nomination is required. Foul penalties are calculated from the ball-on context and ball involved; colours are re-spotted only while reds remain.
 - Connected rules state and typed rules events to the existing recoverable session JSON. The state, event ledger, match ID, frame ID and event identifiers survive the existing primary/backup SharedPreferences recovery path. Completed-frame archive records now retain the typed scoring events and stable match/frame IDs as well. Existing legacy sessions without ball-state data are not guessed or silently converted; the ball-by-ball mode is offered for a fresh zero-score frame.
 - Added stable match/frame IDs to match state and each typed scoring event. Frame start generates a new frame ID. Undo restores the full prior match state, including the rules state and typed event ledger, through the existing match undo snapshots.
 - Added persistence round-trip coverage for the rules state/event ledger, event identity, multi-red counts and completed-frame typed event archive in `LocalMatchStoreTest.kt` (7 tests in that file).
@@ -116,7 +116,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Added a branded splash screen and image-based Dashboard controls. Persistent sound and haptic settings affect interactive controls; compact layout changes action and dashboard tile sizing.
 - Increased action controls to at least 48dp and used the supplied Undo, Foul, Miss, Next Player, End Match and Next Frame artwork.
 - Added clickable recent-event details, including player, ball-on, balls, points, penalty, decision and timestamp. The latest event can be undone directly. The live menu provides Pause/Dashboard, Match Statistics, Save & Exit and End Match.
-- Added a referee-assisted foul workflow. Ordinary Miss records no penalty; Foul + Miss is an explicit foul decision and free-ball availability is separately selected.
+- Added a referee-assisted foul workflow. Ordinary Miss records no penalty; Foul + Miss is an explicit foul decision. No free-ball option is present.
 
 ### Data, backup and persistence
 
