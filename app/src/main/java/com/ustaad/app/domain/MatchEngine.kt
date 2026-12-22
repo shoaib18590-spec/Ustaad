@@ -131,4 +131,22 @@ object MatchEngine {
             frameId = "${s.matchId}-frame-${s.frameNumber + 1}")
         return MatchSession(next, session.undo + MatchEvent("New frame", s))
     }
+    /** Starts a genuinely new open-ended match for the two fixed players. */
+    fun startNewMatch(firstBreaker: PlayerId): MatchSession {
+        val players = mapOf(
+            PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+            PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+        )
+        val matchId = java.util.UUID.randomUUID().toString()
+        val fresh = MatchState(
+            players = players,
+            activePlayer = firstBreaker,
+            frameBreaker = firstBreaker,
+            frameNumber = 1,
+            matchId = matchId,
+            frameId = "$matchId-frame-1"
+        )
+        return MatchSession(fresh)
+    }
+
 }
