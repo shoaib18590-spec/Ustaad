@@ -8,7 +8,7 @@ import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 
 enum class RivalryPeriod { DAILY, WEEKLY, MONTHLY, YEARLY }
-enum class HeadToHeadFilter { ALL_TIME, LAST_FIVE, LAST_TEN, DATE_RANGE }
+enum class HeadToHeadFilter { WEEKLY, MONTHLY, YEARLY }
 
 data class RivalryWins(val shoaib: Int, val naeem: Int) {
     fun leader(): PlayerId? = when {
@@ -27,13 +27,14 @@ object RivalryStats {
         zone: ZoneId = ZoneId.systemDefault()
     ): List<MatchRecord> {
         val ordered = matches.sortedBy { it.completedAtMillis }
-        return when (filter) {
-            HeadToHeadFilter.ALL_TIME -> ordered
-            HeadToHeadFilter.LAST_FIVE -> ordered.takeLast(5)
-            HeadToHeadFilter.LAST_TEN -> ordered.takeLast(10)
-            HeadToHeadFilter.DATE_RANGE -> ordered.filter { match ->
-                val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).toLocalDate()
-                !date.isBefore(rangeStart) && !date.isAfter(rangeEnd)
+        val today = LocalDate.now(zone)
+        val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        return ordered.filter { match ->
+            val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).toLocalDate()
+            when (filter) {
+                HeadToHeadFilter.WEEKLY -> !date.isBefore(weekStart) && !date.isAfter(today)
+                HeadToHeadFilter.MONTHLY -> YearMonth.from(date) == YearMonth.from(today)
+                HeadToHeadFilter.YEARLY -> date.year == today.year
             }
         }
     }
