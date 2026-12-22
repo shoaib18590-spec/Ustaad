@@ -1069,18 +1069,21 @@ private fun DashboardImageTile(
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent
     ) {
-        Column(
-            Modifier.fillMaxSize().background(Color(0x55021A12)).padding(4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
+        Box(Modifier.fillMaxSize().background(Color(0x55021A12))) {
             Image(
                 painter = painterResource(image),
                 contentDescription = title,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentScale = ContentScale.Fit
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
             )
-            Text(subtitle, color = Cream, fontSize = 9.sp, maxLines = 1, fontWeight = FontWeight.Medium)
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD03180F))))
+                    .padding(horizontal = 6.dp, vertical = 7.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(subtitle, color = Cream, fontSize = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -1344,18 +1347,16 @@ private fun ScoreboardScreen(
                 listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN),
                 listOf(SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK)
             )
-            ballRows.forEach { row ->
+            ballRows.forEachIndexed { index, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
                         SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || ball.isColour), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) redsInStroke else 0) })
                     }
+                    if (index == 1) CueBallButton(enabled = !rules.frameFinished, onClick = onEndVisit)
                 }
             }
             ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.fillMaxWidth(), enabled = !rules.frameFinished)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
-                ArtworkButton(R.drawable.ball_white, "Cue ball • End visit", onEndVisit, Modifier.weight(1.35f), enabled = !rules.frameFinished)
-            }
+            ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.fillMaxWidth(), enabled = session.undo.isNotEmpty())
             if (rules.frameFinished) {
                 Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
@@ -1471,6 +1472,27 @@ private fun ScoreboardScreen(
 }
 
 @Composable
+private fun CueBallButton(enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = Color.Transparent,
+        modifier = Modifier.size(58.dp)
+            .border(1.5.dp, Color(0xFFFFE9A8), CircleShape)
+            .shadow(8.dp, CircleShape),
+        tonalElevation = 0.dp
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ball_white),
+            contentDescription = "Cue ball • End visit",
+            modifier = Modifier.fillMaxSize().padding(1.dp),
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+@Composable
 private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
@@ -1577,32 +1599,21 @@ private fun PlayerScorePanel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit, onOpenMatch: (String) -> Unit) {
-    var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
-    var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
-    var showStartPicker by remember { mutableStateOf(false) }
-    var showEndPicker by remember { mutableStateOf(false) }
-    val wins = RivalryStats.calculateMatches(archive.matches, filter, rangeStart, rangeEnd)
-    val chart = matchArchiveChart(archive.matches, filter, rangeStart, rangeEnd)
-    val displayedMatches = displayedMatchRecords(archive.matches, filter, rangeStart, rangeEnd)
-    val yearStart = LocalDate.now().withDayOfYear(1)
-    val yearEnd = LocalDate.now()
-    val yearChart = matchArchiveChart(archive.matches, HeadToHeadFilter.DATE_RANGE, yearStart, yearEnd)
-    val yearMatches = displayedMatchRecords(archive.matches, HeadToHeadFilter.DATE_RANGE, yearStart, yearEnd)
+    val wins = RivalryStats.calculateMatches(archive.matches, filter)
+    val displayedMatches = displayedMatchRecords(archive.matches, filter)
+    val chart = matchArchiveChart(archive.matches, filter)
     var selectedBucket by remember(displayedMatches) { mutableIntStateOf(-1) }
-    var selectedMonth by remember(yearMatches) { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             HeadToHeadFilter.values().forEach { option ->
                 NeonActionButton(
                     text = when (option) {
-                        HeadToHeadFilter.ALL_TIME -> "ALL TIME"
-                        HeadToHeadFilter.LAST_FIVE -> "LAST 5"
-                        HeadToHeadFilter.LAST_TEN -> "LAST 10"
-                        HeadToHeadFilter.DATE_RANGE -> "DATES"
+                        HeadToHeadFilter.WEEKLY -> "WEEKLY"
+                        HeadToHeadFilter.MONTHLY -> "MONTHLY"
+                        HeadToHeadFilter.YEARLY -> "YEARLY"
                     },
                     onClick = { onFilter(option) },
                     modifier = Modifier.weight(1f),
@@ -1612,19 +1623,13 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
                 )
             }
         }
-        if (filter == HeadToHeadFilter.DATE_RANGE) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("FROM  ${rangeStart.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showStartPicker = true }, Modifier.weight(1f), compact = true)
-                NeonActionButton("TO  ${rangeEnd.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showEndPicker = true }, Modifier.weight(1f), compact = true)
-            }
-        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             RivalryPlayer(PlayerId.ONE, wins.shoaib, wins.leader() == PlayerId.ONE)
             Text("VS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
             RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
         if (wins.shoaib + wins.naeem == 0) {
-            Text("NO DECIDED MATCHES IN THIS FILTER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("NO DECIDED MATCHES IN THIS PERIOD", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         } else {
             val ratioTotal = wins.shoaib + wins.naeem
             val shPercent = wins.shoaib * 100 / ratioTotal
@@ -1638,8 +1643,8 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
                 Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
             }
         }
-        NeonPanel("MATCHES WON • ${filter.name.replace('_', ' ')}") {
-            Text("FROM COMPLETED MATCH RECORDS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        NeonPanel("MATCHES WON • ${filter.name}") {
+            Text("COMPLETED MATCHES IN THIS PERIOD", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
             if (selectedBucket in displayedMatches.indices) {
                 val match = displayedMatches[selectedBucket]
@@ -1658,46 +1663,6 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
                 Text("${wins.shoaib + wins.naeem} decided matches", color = Muted, fontSize = 10.sp)
             }
         }
-        NeonPanel("CURRENT YEAR • MATCH WINS BY MATCH") {
-            RivalryBarChart(yearChart.first, yearChart.second, yearChart.third) { selectedMonth = it }
-            if (selectedMonth in yearMatches.indices) {
-                val match = yearMatches[selectedMonth]
-                Text(
-                    "Shoaib ${if (match.winner == PlayerId.ONE) "won" else "did not win"}  •  Naeem ${if (match.winner == PlayerId.TWO) "won" else "did not win"}",
-                    color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
-                )
-                NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(match.matchId) }, Modifier.fillMaxWidth(), compact = true)
-            } else {
-                Text("Tap a match bar to inspect the result.", color = Muted, fontSize = 10.sp)
-            }
-        }
-    }
-
-    if (showStartPicker) {
-        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { showStartPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    picker.selectedDateMillis?.let { rangeStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    showStartPicker = false
-                }) { Text("SET START") }
-            },
-            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("CANCEL") } }
-        ) { DatePicker(state = picker) }
-    }
-    if (showEndPicker) {
-        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { showEndPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    picker.selectedDateMillis?.let { rangeEnd = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    showEndPicker = false
-                }) { Text("SET END") }
-            },
-            dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("CANCEL") } }
-        ) { DatePicker(state = picker) }
     }
 }
 
