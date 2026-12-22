@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -781,6 +782,9 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
             }
             Text("Shoaib / Naeem  •  ${frames.size} completed frames", color = Muted, fontSize = 10.sp)
         }
+        selectedBall?.let { ball ->
+            Text("${ball.name}  •  ${values[ball] ?: 0} pots recorded", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -836,6 +840,7 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession) 
 
 @Composable
 private fun StatisticsBarChart(values: Map<SnookerBall, Int>) {
+    var selectedBall by remember { mutableStateOf<SnookerBall?>(null) }
     val maximum = (values.values.maxOrNull() ?: 0).coerceAtLeast(1)
     val faces = mapOf(
         SnookerBall.RED to Color(0xFFE12624), SnookerBall.YELLOW to Color(0xFFFFD52F),
@@ -845,8 +850,8 @@ private fun StatisticsBarChart(values: Map<SnookerBall, Int>) {
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEach { (ball, count) ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(ball.name.take(3), color = Cream, fontSize = 10.sp, modifier = Modifier.width(34.dp))
+            Row(Modifier.fillMaxWidth().clickable { selectedBall = ball }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(ball.name.take(3), color = if (selectedBall == ball) Gold else Cream, fontSize = 10.sp, modifier = Modifier.width(34.dp))
                 Box(Modifier.weight(1f).height(13.dp).background(Color.White.copy(alpha = .08f), RoundedCornerShape(8.dp))) {
                     Box(Modifier.fillMaxWidth(count.toFloat() / maximum).fillMaxHeight().background(faces.getValue(ball), RoundedCornerShape(8.dp)))
                 }
