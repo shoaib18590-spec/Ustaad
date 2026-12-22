@@ -233,4 +233,31 @@ class LocalMatchStoreTest {
         assertEquals(original, store.loadSession())
     }
 
+    @Test fun archiveRoundTripPreservesCompletedMatchAndUnfinishedFrameSummary() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val archive = MatchArchive(
+            frames = listOf(FrameRecord(
+                1, 1_765_800_000_000L, 48, 23, PlayerId.ONE,
+                listOf("Frame finished"), 48, 48, 0,
+                matchId = "match-record-1", frameId = "match-record-1-frame-1"
+            )),
+            matches = listOf(MatchRecord(
+                matchId = "match-record-1",
+                completedAtMillis = 1_765_800_100_000L,
+                shoaibFramesWon = 1,
+                naeemFramesWon = 0,
+                completedFrameCount = 1,
+                unfinishedFrameNumber = 2,
+                unfinishedShoaibScore = 17,
+                unfinishedNaeemScore = 11
+            ))
+        )
+
+        store.saveArchive(archive)
+
+        assertEquals(archive, store.loadArchive())
+    }
+
 }
