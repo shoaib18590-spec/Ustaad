@@ -100,9 +100,9 @@ private fun ProductionTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 76.dp).border(1.5.dp, ProductionGold.copy(alpha = .8f), RoundedCornerShape(15.dp)),
+        modifier = modifier.heightIn(min = 76.dp).paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).border(1.5.dp, ProductionGold.copy(alpha = .8f), RoundedCornerShape(15.dp)),
         shape = RoundedCornerShape(15.dp),
-        color = ProductionDeep.copy(alpha = .88f)
+        color = Color.Transparent
     ) {
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Image(painterResource(image), contentDescription = null, Modifier.size(48.dp), contentScale = ContentScale.Fit)
@@ -193,7 +193,7 @@ fun ProductionMatchSummaryScreen(session: MatchSession, archive: MatchArchive, o
 fun ProductionSettingsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = ProductionGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Text("USTAAD  •  SHO AIB & NAEEM", color = ProductionMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("USTAAD  •  SHOAIB & NAEEM", color = ProductionMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Button(onClick = onBack, Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("BACK", fontWeight = FontWeight.Black) }
     }
 }
