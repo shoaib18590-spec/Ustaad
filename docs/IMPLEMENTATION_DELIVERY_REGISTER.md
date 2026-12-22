@@ -18,33 +18,33 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Most recent recorded workflow run: #120, success, on 2026-12-17. Earlier run #119 failed. New changes require fresh verification.
 - Working branch created from main: work/master-production-ui-2026-12-20.
 
-## Delivery status
+## Delivery status (superseded by 2026-12-21 implementation continuation below)
 
 | Area | Status | Evidence / next action |
 |---|---|---|
 | Repository audit | Complete | Baseline inspected |
-| Working branch | Complete | Created from main |
-| Master screen specification | In progress | Add approved detailed spec |
-| Delivery register | In progress | Track actual implementation |
-| Visual design system | Not started | Extract shared Compose components/tokens |
-| 01 Splash | Not started | Build and verify |
-| 02 Dashboard | Not started | Build and verify |
-| 03 New Match Setup | Not started | Build and verify |
-| 04 Live Match Scoring | Not started | Highest priority; ball-by-ball rules engine |
-| 05 Foul Entry | Not started | Rules-driven penalty workflow |
-| 06 Frame Complete | Not started | Rules-engine frame transition |
-| 07 Match Summary | Not started | Completed match lifecycle |
-| 08 Match Statistics | Not started | Derived event statistics |
-| 09 Head-to-Head | Not started | Derived comparison and filters |
-| 10 Match History | Not started | Match-level archive |
-| 11 Break Details | Not started | Event-linked visit details |
-| 12 Player Analytics | Not started | Interactive graphs |
-| 13 Settings | Not started | Persistent preferences |
-| 14 Confirmations & Shortcuts | Not started | Reusable overlays |
-| Event persistence / Room | Not started | Design and test safe migration from SharedPreferences |
-| Rules-engine tests | Not started | Cover all legal and exceptional states |
-| Physical-device testing | Not started | Required after CI |
-| Release verification | Not started | No release claim until evidence |
+| Visual design system | Implemented, visual verification pending | Club photograph, content-panel artwork, gold styling and supplied button artwork integrated |
+| Launcher app icon | Implemented, install verification pending | Manifest points to adaptive USTAAD icon |
+| Splash and Dashboard | Implemented, visual verification pending | Club splash, player portraits, break-off selector, direct New Match and Resume |
+| New Match Setup | Removed by product decision | Inline starting-player selection on Dashboard; no separate setup screen |
+| Live Match Scoring | Implemented, rules verification pending | Seven ball controls, red-count entry, event ledger, undo, miss, foul and visit controls |
+| Foul Entry | Implemented, rules verification pending | Foul type, ball involved, ball-on value and opponent-snookered decision |
+| Frame Complete | Implemented, verification pending | Winner, scores, Next Frame and End Match actions |
+| Match Summary | Implemented, verification pending | Completed match record and unfinished-frame disclosure |
+| Match Statistics | Implemented, data verification pending | Career/current match totals, breaks, fouls, misses, pot colours and frame trends |
+| Head-to-Head | Implemented, data verification pending | All-time, last five, last ten and date-range filters |
+| Match History | Implemented, data verification pending | Completed match groups with frame-level breakdown |
+| Break Details | Implemented, data verification pending | Event-linked scoring visits and expandable event sequence |
+| Player Analytics | Implemented, data verification pending | Player selector, break and pot distribution, frame performance |
+| Settings | Partially implemented | Emerald/gold appearance, persistent sound/haptic preferences, About |
+| Backup & Restore | Implemented, integrity verification pending | Versioned JSON copy/paste, validation and explicit overwrite confirmation |
+| Confirmations & Shortcuts | Implemented, verification pending | End frame, end match, replace active match and foul decisions |
+| Room persistence | Implemented, migration verification pending | Separate completed-frame, completed-match and active-match tables; SharedPreferences recovery/reconciliation |
+| Automated tests | Added, not run | Rules, miss, match archive, backup, head-to-head and Room recovery coverage |
+| Android lint/build | Not run | Reserved for final verification stage |
+| Physical-device testing | Not run | Required on the user's Samsung device after CI |
+| Release verification | Not run | Final APK/AAB and installation acceptance remain last |
+
 
 ## 2026-12-20 production implementation update
 
@@ -99,3 +99,38 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Do not change unrelated settings or workflow configuration.
 - Keep changes on the dedicated working branch.
 - Do not merge to main or claim release readiness before acceptance gates pass.
+
+
+## 2026-12-21 implementation continuation (current staged work)
+
+### Product and navigation alignment
+
+- Removed the separate New Match Setup screen in line with the user's direction. The Dashboard now contains an inline Shoaib/Naeem break-off selector; New Match starts immediately and opens the live scoreboard.
+- Matches are open-ended. No best-of selector, predetermined frame count, replay screen or match-report screen has been introduced.
+- Added a durable MatchRecord alongside completed FrameRecord entries. Ending a match records the match result and any unfinished frame separately. Undoing the end-match action removes the completed-match record without deleting completed frames.
+- Match History groups frames by match ID. Head-to-head now calculates completed-match wins and supports all-time, last-five, last-ten and custom date-range filters.
+
+### Visual and interaction implementation
+
+- Integrated the supplied club photograph as the app background. Live.jpg is not used as the background; it remains an action asset.
+- Applied the supplied content-panel artwork to the shared panels, score cards, history cards and record cards.
+- Integrated the adaptive launcher icon, USTAAD identity, Shoaib/Naeem portraits and avatars, seven ball images and supplied action-button artwork.
+- Added a branded splash screen and image-based Dashboard controls.
+- Increased action controls to at least 48dp and used the supplied Undo, Foul, Miss, Next Player, End Match and Next Frame artwork.
+- Added clickable recent-event details, including player, ball-on, balls, points, penalty, decision and timestamp. The latest event can be undone directly.
+- Added a referee-assisted foul workflow. Ordinary Miss records no penalty; Foul + Miss is an explicit foul decision and free-ball availability is separately selected.
+
+### Data, backup and persistence
+
+- Added completed-match persistence to the archive JSON while retaining backward compatibility with older frame-array archives.
+- Added Room tables for completed frames, completed matches and the active match. Room reconciliation imports the newer valid copy from the existing SharedPreferences store and keeps SharedPreferences as a recovery copy.
+- Added versioned JSON backup export and paste-to-restore. Both archive and active session are validated before writes. Newer or untimestamped local data requires explicit confirmation; existing records are preserved as recovery copies.
+- Added test coverage for ordinary miss, completed-match archive/undo, backup round-trip and overwrite protection, head-to-head filters, and Room/SharedPreferences recovery.
+
+### Verification gate
+
+- **No Gradle tests, lint, APK/AAB builds, emulator runs or physical-device tests have been executed during this implementation pass.** They are intentionally reserved for the final stage, after implementation is complete, as requested.
+- Visual implementation is staged but has not been screenshot-verified on the Samsung device.
+- The current changes are assembled in a pending commit chain. The working branch is not moved and CI is not triggered until the final implementation pass is ready.
+- Do not describe the app as release-ready until the final CI, install, scoring, persistence, backup/restore and physical-device acceptance gates pass.
+
