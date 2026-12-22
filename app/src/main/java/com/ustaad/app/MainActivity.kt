@@ -355,7 +355,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(
                         archive = archive,
-                        activeMatchId = session.state.matchId.takeIf { !session.state.matchFinished },
+                        activeMatchId = session.state.matchId.takeIf { hasActiveMatch() },
                         onDeleteMatch = { matchId ->
                             store.deleteMatch(matchId)
                             archive = store.loadArchive()
