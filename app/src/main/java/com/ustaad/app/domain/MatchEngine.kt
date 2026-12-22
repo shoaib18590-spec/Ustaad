@@ -149,4 +149,11 @@ object MatchEngine {
         return MatchSession(fresh)
     }
 
+    /** Explicitly ends the current open-ended match without falsely completing its live frame. */
+    fun endMatch(session: MatchSession): MatchSession {
+        val s = session.state
+        if (s.matchFinished) return session
+        return save(session, s.copy(matchFinished = true), "Match ended by user")
+    }
+
 }
