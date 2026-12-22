@@ -698,7 +698,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
     var career by remember { mutableStateOf(true) }
     val current = session.state
     val frames = if (career) archive.frames else archive.frames.filter { it.matchId == current.matchId }
-    val includeLive = !current.frameFinished && !current.matchFinished && current.snookerRulesState != null
+    val includeLive = !current.frameFinished && !current.matchFinished
     val events = frames.flatMap { it.scoringEvents } + if (includeLive) current.snookerRulesEvents else emptyList()
     val shoaibPoints = frames.sumOf { it.shoaibScore } + if (includeLive) current.player(PlayerId.ONE).score else 0
     val naeemPoints = frames.sumOf { it.naeemScore } + if (includeLive) current.player(PlayerId.TWO).score else 0
@@ -706,6 +706,11 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
     val naeemHigh = maxOf(frames.maxOfOrNull { it.naeemHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.TWO).highestBreak else 0)
     val fouls = events.count { it.type == RulesEventType.FOUL }
     val misses = events.count { it.type == RulesEventType.MISS }
+    val breakRecords = buildBreakDetails(archive, session)
+    val shoaibBreaks = breakRecords.filter { it.player == PlayerId.ONE }
+    val naeemBreaks = breakRecords.filter { it.player == PlayerId.TWO }
+    val shoaibAverageBreak = if (shoaibBreaks.isEmpty()) 0 else shoaibBreaks.sumOf { it.score } / shoaibBreaks.size
+    val naeemAverageBreak = if (naeemBreaks.isEmpty()) 0 else naeemBreaks.sumOf { it.score } / naeemBreaks.size
     val potCounts = SnookerBall.values().associateWith { ball ->
         events.filter { it.type == RulesEventType.POT }.sumOf { event ->
             if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
@@ -727,16 +732,38 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
             RecordDisplayCompact("NAEEM", "HIGHEST BREAK", naeemHigh.toString(), Color(0xFFFF555D), Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "AVERAGE BREAK", shoaibAverageBreak.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "AVERAGE BREAK", naeemAverageBreak.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecordDisplayCompact("FOULS", "RECORDED", fouls.toString(), Color(0xFFFF666B), Modifier.weight(1f))
             RecordDisplayCompact("MISSES", "RECORDED", misses.toString(), Gold, Modifier.weight(1f))
         }
         NeonPanel("POTS BY COLOUR") {
             StatisticsBarChart(potCounts)
         }
-        NeonPanel("FRAME SCORE COMPARISON") {
-            Text("Shoaib  ${frames.sumOf { it.shoaibScore }}", color = Color(0xFF35E45D), fontWeight = FontWeight.Bold)
-            Text("Naeem  ${frames.sumOf { it.naeemScore }}", color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
-            Text("${frames.size} completed frames in this view", color = Muted, fontSize = 10.sp)
+        NeonPanel("POINTS PER FRAME") {
+            val recentFrames = frames.sortedBy { it.completedAtMillis }.takeLast(12)
+            if (recentFrames.isEmpty()) {
+                Text("Completed frame scores will appear here.", color = Muted, fontSize = 10.sp)
+            } else {
+                val maxScore = recentFrames.maxOf { maxOf(it.shoaibScore, it.naeemScore) }.coerceAtLeast(1)
+                recentFrames.forEach { frame ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("F${frame.frameNumber}", color = Muted, fontSize = 9.sp, modifier = Modifier.width(24.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha=.08f), RoundedCornerShape(5.dp))) {
+                                Box(Modifier.fillMaxWidth(frame.shoaibScore.toFloat() / maxScore).fillMaxHeight().background(Color(0xFF35E45D), RoundedCornerShape(5.dp)))
+                            }
+                            Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha=.08f), RoundedCornerShape(5.dp))) {
+                                Box(Modifier.fillMaxWidth(frame.naeemScore.toFloat() / maxScore).fillMaxHeight().background(Color(0xFFFF555D), RoundedCornerShape(5.dp)))
+                            }
+                        }
+                        Text("${frame.shoaibScore}-${frame.naeemScore}", color = Cream, fontSize = 9.sp)
+                    }
+                }
+            }
+            Text("Shoaib / Naeem  •  ${frames.size} completed frames", color = Muted, fontSize = 10.sp)
         }
     }
 }
