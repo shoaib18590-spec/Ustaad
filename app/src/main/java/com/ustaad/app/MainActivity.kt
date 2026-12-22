@@ -76,6 +76,7 @@ fun UstaadApp(store: LocalMatchStore) {
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
     var showEndFrame by remember { mutableStateOf(false) }
+    var showEndMatchConfirmation by remember { mutableStateOf(false) }
     var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
     var pendingFoul by remember { mutableIntStateOf(4) }
@@ -202,7 +203,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     } else {
                         ProductionDashboardScreen(
                             archive = archive,
-                            hasActiveMatch = !state.frameFinished && (state.frameNumber > 1 || state.frameEvents.isNotEmpty() ||
+                            hasActiveMatch = !state.matchFinished && (state.frameFinished || state.frameNumber > 1 || state.frameEvents.isNotEmpty() ||
                                 state.player(PlayerId.ONE).score > 0 || state.player(PlayerId.TWO).score > 0),
                             onNewMatch = { showNewMatchSetup = true; showMatchSummary = false },
                             onResumeMatch = { showNewMatchSetup = false; showMatchSummary = false; selectedTab = AppTab.SCOREBOARD },
@@ -232,7 +233,8 @@ fun UstaadApp(store: LocalMatchStore) {
                         state.frameFinished -> ProductionFrameCompleteScreen(
                             session = session,
                             onNextFrame = { update(MatchEngine.newFrame(session)); showMatchSummary = false },
-                            onSummary = { showMatchSummary = true }
+                            onSummary = { showMatchSummary = true },
+                            onEndMatch = { showEndMatchConfirmation = true }
                         )
                         else -> ScoreboardScreen(
                         session = session,
@@ -253,6 +255,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )
                         },
                         onEnd = { showEndFrame = true },
+                        onEndMatch = { showEndMatchConfirmation = true },
                         onNewFrame = { update(MatchEngine.newFrame(session)) },
                         onStartRules = { startRulesScoring() },
                         onPotBall = { ball, redCount ->
@@ -378,6 +381,23 @@ fun UstaadApp(store: LocalMatchStore) {
             dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
     }
 
+    if (showEndMatchConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showEndMatchConfirmation = false },
+            title = { Text("End this match?") },
+            text = { Text("The current unfinished frame will remain saved but will not be counted as a completed frame. You can start a new match afterwards.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showEndMatchConfirmation = false
+                    update(MatchEngine.endMatch(session))
+                    showMatchSummary = true
+                    selectedTab = AppTab.SCOREBOARD
+                }) { Text("END MATCH") }
+            },
+            dismissButton = { TextButton(onClick = { showEndMatchConfirmation = false }) { Text("CANCEL") } }
+        )
+    }
+
     if (showRespottedBlackDialog) {
         AlertDialog(onDismissRequest = { showRespottedBlackDialog = false },
             title = { Text("Who plays the respotted black first?") },
@@ -430,6 +450,7 @@ private fun ScoreboardScreen(
     onSwitch: () -> Unit,
     onUndo: () -> Unit,
     onEnd: () -> Unit,
+    onEndMatch: () -> Unit,
     onNewFrame: () -> Unit,
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
@@ -452,7 +473,10 @@ private fun ScoreboardScreen(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
-            Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                NeonActionButton("END MATCH", onEndMatch, accent = Gold, compact = true)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerScorePanel(leftPlayer, avatarResource(leftId, AvatarResolver.resolve(state, leftId)),
