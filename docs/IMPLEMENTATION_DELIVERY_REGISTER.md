@@ -69,7 +69,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 
 - Added `app/src/main/java/com/ustaad/app/domain/SnookerRulesEngine.kt` as a pure Kotlin domain engine, separate from Compose UI.
 - Added 14 focused JUnit regression tests in `app/src/test/java/com/ustaad/app/domain/SnookerRulesEngineTest.kt`.
-- Implemented red/colour alternation, red counts, colour respotting, final-colour order, free-ball nominations, declared colour-on values, foul penalty calculation, miss/foul-and-miss decisions, visit changes, break/high-break state, event IDs/sequences/timestamps, undo snapshots, final black completion and the re-spotted-black tie/foul lifecycle.
+- Implemented red/colour alternation, red counts, colour respotting, final-colour order, foul penalty calculation, miss/foul-and-miss decisions, visit changes, break/high-break state, event IDs/sequences/timestamps, undo snapshots, final black completion and the re-spotted-black tie/foul lifecycle.
 - Illegal pot actions and foul penalties that depend on an undeclared colour value are rejected without changing the session.
 - The engine deliberately treats physical referee judgements (first contact, push/jump/touching-ball infringements and whether a player is snookered) as explicit scorer/referee inputs. It does not infer table geometry.
 - Rules reference checked: WPBSA's official rules page identifies the September 2024 rulebook as the current published edition and states that the page carries updates: https://www.wpbsa.com/rules/
@@ -80,13 +80,12 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 ### Stage 3: live ball-by-ball scoring integration
 
 - Added a seven-ball control surface to the actual Compose scoreboard: Red, Yellow, Green, Brown, Blue, Pink and Black. Each ball button calls the domain rules engine rather than awarding manual points directly.
-- Added live display of current break, reds remaining, ball-on state, active player scores, recent event labels, End Visit, Miss, foul/ball-concerned choices and an explicit foul-plus-free-ball decision.
+- Added live display of current break, reds remaining, ball-on state, active player scores, recent event labels, End Visit, Miss, foul/ball-concerned choices and a foul-plus-miss decision. Free-ball play is excluded.
 - A legal pot keeps the striker at the table. End Visit changes the active player. Invalid engine actions are ignored without writing a new match transition. The scorer can record multiple reds on one stroke, with the red count retained in the event ledger. After a red, the scorer directly selects the colour actually potted; no colour-on nomination is required. A colour value is retained only where a foul/free-ball decision needs it, and colours are re-spotted only while reds remain.
 - Connected rules state and typed rules events to the existing recoverable session JSON. The state, event ledger, match ID, frame ID and event identifiers survive the existing primary/backup SharedPreferences recovery path. Completed-frame archive records now retain the typed scoring events and stable match/frame IDs as well. Existing legacy sessions without ball-state data are not guessed or silently converted; the ball-by-ball mode is offered for a fresh zero-score frame.
 - Added stable match/frame IDs to match state and each typed scoring event. Frame start generates a new frame ID. Undo restores the full prior match state, including the rules state and typed event ledger, through the existing match undo snapshots.
 - Added persistence round-trip coverage for the rules state/event ledger, event identity, multi-red counts and completed-frame typed event archive in `LocalMatchStoreTest.kt` (7 tests in that file).
-- Expanded `SnookerRulesEngineTest.kt` to 20 tests, including final-red colour choice, colour respotting, free-ball scoring, foul ball-on preservation, multiple reds in one stroke and event identity.
-- Rules cross-check: free-ball scoring follows the ball-on value: a free ball nominated as a Red scores one point; a free ball nominated during a colour turn takes the nominated colour's value; during clearance it takes the value of the colour on. A potted free ball is re-spotted. The WPBSA rulebook also specifies that if both the free ball and actual ball-on are potted, only the ball-on scores (except when Reds are on): https://wpbsa.com/wp-content/uploads/WPBSA-Snooker-and-Billiards-Rules-25.11.2019.pdf. World Snooker's updated free-ball explanation (2 December 2026): https://www.worldsnooker.com/rules/the-free-ball/.
+- Expanded `SnookerRulesEngineTest.kt` to 20 tests, including final-red colour choice, colour respotting, foul ball-on preservation, multiple reds in one stroke and event identity.
 - Verification status: source and test files were fetched back from GitHub and inspected. The Android workflow now runs on pushes to this working branch and on pull requests into `main`, in addition to `main` pushes and manual dispatch. **Gradle tests, Android lint and APK build are pending the newly triggered run.**
 - Visual acceptance: not verified on emulator or physical Samsung device. The existing screen still has legacy/manual fallback for old in-progress frames. The 13-screen inventory is not complete.
 - Persistence limitation: this stage extends the existing SharedPreferences JSON store safely. It does **not** yet complete the requested Room migration. Room work remains blocked on implementing and testing a non-destructive importer while retaining the legacy primary/backup snapshots; no SharedPreferences data has been deleted.
@@ -195,3 +194,10 @@ Do not claim release readiness or verification success until those final gates h
 - Added a one-time synthetic 12-month trial history: 90 generated matches, approximately 180–450 completed frames, timestamped across the previous 365 days, with typed pot/foul events and break/score data. Seeding only occurs when there are no completed records and no active match. Generated rows are tagged `TRIAL DATA` so they can be distinguished from genuine results and removed for the clean production build.
 - No Gradle tests, lint, APK/AAB builds, emulator tests or physical-device checks have been run. These remain reserved for the single final verification stage after all implementation work is complete.
 
+
+
+### 2026-12-22 scoring scope correction
+
+- The product does not support free-ball play. Free-ball nomination controls, scoring branches, foul-screen snookered toggle and free-ball-only tests have been removed from the active scoring path.
+- Standard foul penalty recording, ordinary Miss, Foul + Miss, direct colour selection after a red, colour respotting and final clearance remain supported.
+- Legacy persisted event records may still contain the historical free-ball event enum so old archives can be read, but no new free-ball event can be created in the app.
