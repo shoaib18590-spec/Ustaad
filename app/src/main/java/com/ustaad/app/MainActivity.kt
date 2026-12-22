@@ -837,16 +837,20 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 @Composable
 private fun HistoryScreen(archive: MatchArchive) {
     var expandedDate by remember { mutableStateOf<String?>(null) }
-    val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy {
-        Instant.ofEpochMilli(it.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy { frame ->
+        if (frame.matchId == "legacy-match") {
+            val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            "legacy-$date"
+        } else frame.matchId
     }
     Column(Modifier.fillMaxSize()) {
         Text("HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         if (grouped.isEmpty()) {
             Text("Completed frames will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            grouped.forEach { (date, frames) ->
-                val dateKey = date.toString()
+            grouped.forEach { (matchId, frames) ->
+                val dateKey = matchId
+                val latestDate = Instant.ofEpochMilli(frames.maxOf { it.completedAtMillis }).atZone(ZoneId.systemDefault()).toLocalDate()
                 val expanded = expandedDate == dateKey
                 val sh = frames.count { it.winner == PlayerId.ONE }
                 val na = frames.count { it.winner == PlayerId.TWO }
@@ -861,10 +865,13 @@ private fun HistoryScreen(archive: MatchArchive) {
                             Text("▦", color = Gold, fontSize = 22.sp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(date.format(DateTimeFormatter.ofPattern("dd MMM yyyy")), color = Cream, fontWeight = FontWeight.Bold)
-                                Text("${frames.size} frame(s)", color = Muted, fontSize = 11.sp)
+                                Text("MATCH • " + latestDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy")), color = Cream, fontWeight = FontWeight.Bold)
+                                Text("${frames.size} completed frame(s)", color = Muted, fontSize = 11.sp)
                             }
-                            Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                                Text("FRAME WINS", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
                             Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
                         }
                     }
