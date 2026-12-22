@@ -1596,9 +1596,9 @@ private fun PlayerScorePanel(
 @Composable
 private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit, onOpenMatch: (String) -> Unit) {
     val wins = RivalryStats.calculateMatches(archive.matches, filter)
-    val displayedMatches = displayedMatchRecords(archive.matches, filter)
     val chart = matchArchiveChart(archive.matches, filter)
-    var selectedBucket by remember(displayedMatches) { mutableIntStateOf(-1) }
+    val chartMatches = matchArchiveBucketMatches(archive.matches, filter)
+    var selectedBucket by remember(filter, chartMatches) { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1640,15 +1640,12 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
         NeonPanel("MATCHES WON • ${filter.name}") {
             Text("COMPLETED MATCHES IN THIS PERIOD", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
-            if (selectedBucket in displayedMatches.indices) {
-                val match = displayedMatches[selectedBucket]
-                Text(
-                    "Shoaib ${if (match.winner == PlayerId.ONE) "won" else "did not win"}  •  Naeem ${if (match.winner == PlayerId.TWO) "won" else "did not win"}  •  ${match.completedFrameCount} frames",
-                    color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
-                )
-                NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(match.matchId) }, Modifier.fillMaxWidth(), compact = true)
+            val selectedMatch = chartMatches.getOrNull(selectedBucket)?.lastOrNull()
+            if (selectedMatch != null) {
+                Text("Selected \${chart.third.getOrNull(selectedBucket) ?: "period"}  •  \${selectedMatch.completedFrameCount} frames", color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(selectedMatch.matchId) }, Modifier.fillMaxWidth(), compact = true)
             } else {
-                Text("Tap a bar to inspect a completed match.", color = Muted, fontSize = 10.sp)
+                Text("Tap a period to inspect its latest completed match.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
@@ -1660,26 +1657,40 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
     }
 }
 
-private fun displayedMatchRecords(
-    matches: List<MatchRecord>,
-    filter: HeadToHeadFilter
-): List<MatchRecord> = RivalryStats.selectMatches(matches, filter).takeLast(10)
+private fun matchArchiveBuckets(matches: List<MatchRecord>, filter: HeadToHeadFilter): Pair<List<String>, List<List<MatchRecord>>> {
+    val today = LocalDate.now()
+    val labels: List<String> = when (filter) {
+        HeadToHeadFilter.WEEKLY -> listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+        HeadToHeadFilter.MONTHLY -> (1..6).map { "W$it" }
+        HeadToHeadFilter.YEARLY -> listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+    }
+    val buckets = List(labels.size) { mutableListOf<MatchRecord>() }
+    matches.forEach { match ->
+        val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        val index = when (filter) {
+            HeadToHeadFilter.WEEKLY -> date.dayOfWeek.value - 1
+            HeadToHeadFilter.MONTHLY -> {
+                val firstDayOffset = today.withDayOfMonth(1).dayOfWeek.value - 1
+                ((date.dayOfMonth - 1 + firstDayOffset) / 7).coerceIn(0, 5)
+            }
+            HeadToHeadFilter.YEARLY -> date.monthValue - 1
+        }
+        if (index in buckets.indices) buckets[index] += match
+    }
+    return labels to buckets.map { it.toList() }
+}
+
+private fun matchArchiveBucketMatches(matches: List<MatchRecord>, filter: HeadToHeadFilter): List<List<MatchRecord>> =
+    matchArchiveBuckets(matches, filter).second
 
 private fun matchArchiveChart(
     matches: List<MatchRecord>,
     filter: HeadToHeadFilter
 ): Triple<List<Int>, List<Int>, List<String>> {
-    val displayed = displayedMatchRecords(matches, filter)
-    val one = mutableListOf<Int>()
-    val two = mutableListOf<Int>()
-    val labels = mutableListOf<String>()
-    displayed.forEachIndexed { index, match ->
-        one += if (match.winner == PlayerId.ONE) 1 else 0
-        two += if (match.winner == PlayerId.TWO) 1 else 0
-        labels += "M${index + 1}"
-    }
-    if (displayed.isEmpty()) labels += "NO MATCHES"
-    return Triple(one.ifEmpty { listOf(0) }, two.ifEmpty { listOf(0) }, labels)
+    val (labels, buckets) = matchArchiveBuckets(matches, filter)
+    val one = buckets.map { bucket -> bucket.count { it.winner == PlayerId.ONE } }
+    val two = buckets.map { bucket -> bucket.count { it.winner == PlayerId.TWO } }
+    return Triple(one, two, labels)
 }
 
 @Composable
