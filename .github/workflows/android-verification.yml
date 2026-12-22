@@ -2,7 +2,7 @@ name: Ustaad Android Verification
 
 on:
   push:
-    branches: [main, work/master-production-ui-2026-12-20]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
