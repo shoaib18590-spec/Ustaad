@@ -207,6 +207,7 @@ class LocalMatchStoreTest {
         val prefs = context.getSharedPreferences("ustaad_local_match", 0)
         prefs.edit().clear().commit()
         val store = LocalMatchStore(context)
+        store.saveSession(MatchEngine.addManualPoints(store.loadSession(), 12))
         val backup = store.exportBackupJson()
         val createdAt = org.json.JSONObject(backup).getLong("createdAt")
         prefs.edit().putLong("records_last_modified_v1", createdAt + 1000L).commit()
