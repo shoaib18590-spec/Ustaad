@@ -201,3 +201,51 @@ fun ProductionSettingsScreen(onBack: () -> Unit) {
         Button(onClick = onBack, Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("BACK", fontWeight = FontWeight.Black) }
     }
 }
+
+@Composable
+fun ProductionBreakDetailsScreen(frame: FrameRecord, onBack: () -> Unit) {
+    val events = frame.scoringEvents.sortedBy { it.sequence }
+    val breaks = mutableListOf<Pair<PlayerId, MutableList<RulesEvent>>>()
+    events.forEach { event ->
+        if (event.type == RulesEventType.POT) {
+            val current = breaks.lastOrNull()
+            if (current == null || current.first != event.player) breaks.add(event.player to mutableListOf(event))
+            else current.second.add(event)
+        } else if (event.type == RulesEventType.END_VISIT || event.type == RulesEventType.FOUL || event.type == RulesEventType.MISS) {
+            if (breaks.isNotEmpty()) breaks.add(event.player.other() to mutableListOf())
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("BREAK DETAILS", color = ProductionGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            TextButton(onClick = onBack) { Text("BACK", color = ProductionGold) }
+        }
+        Text("FRAME ${frame.frameNumber}  •  ${frame.shoaibScore} : ${frame.naeemScore}", color = ProductionCream, fontWeight = FontWeight.Bold)
+        if (events.isEmpty()) {
+            Text("This legacy frame has no ball-by-ball event sequence.", color = ProductionMuted)
+        } else {
+            events.forEach { event ->
+                Row(
+                    Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
+                        .background(Color(0x66031D14)).border(1.dp, ProductionGold.copy(alpha = .45f), RoundedCornerShape(12.dp)).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${event.sequence}.  ${event.player.name}", color = ProductionGold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                        Text(
+                            when (event.type) {
+                                RulesEventType.POT -> event.balls.joinToString(" + ") { it.name } + if (event.redCount > 1) " × ${event.redCount}" else ""
+                                RulesEventType.FOUL, RulesEventType.MISS -> "${event.foul ?: event.type.name} • ${event.penalty} penalty"
+                                else -> event.decision ?: event.type.name
+                            },
+                            color = ProductionCream, fontSize = 11.sp
+                        )
+                    }
+                    if (event.points > 0) Text("+${event.points}", color = ProductionGold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                    else if (event.penalty > 0) Text("-${event.penalty}", color = Color(0xFFFF7474), fontWeight = FontWeight.Black, fontSize = 17.sp)
+                }
+            }
+        }
+    }
+}
