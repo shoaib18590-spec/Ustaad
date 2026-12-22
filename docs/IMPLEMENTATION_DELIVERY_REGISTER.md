@@ -33,14 +33,14 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 | Match Summary | Implemented, verification pending | Completed match record and unfinished-frame disclosure |
 | Match Statistics | Implemented, data verification pending | Career/current match totals, breaks, fouls, misses, pot colours and frame trends |
 | Head-to-Head | Implemented, data verification pending | All-time, last five, last ten and date-range filters |
-| Match History | Implemented, data verification pending | Completed match groups with frame-level breakdown |
+| Match History | Implemented, data verification pending | Completed match groups, all/win/date filters, frame breakdown and confirmed deletion |
 | Break Details | Implemented, data verification pending | Event-linked scoring visits and expandable event sequence |
 | Player Analytics | Implemented, data verification pending | Player selector, break and pot distribution, frame performance |
 | Settings | Partially implemented | Emerald/gold appearance, Android click sounds, haptic feedback, compact-layout preference and About |
 | Backup & Restore | Implemented, integrity verification pending | Versioned JSON copy/paste, validation and explicit overwrite confirmation |
-| Confirmations & Shortcuts | Implemented, verification pending | End frame, end match, replace active match and foul decisions |
+| Confirmations & Shortcuts | Implemented, verification pending | Live menu for pause/dashboard, statistics, save/exit and end match; end-frame, replace-match and foul confirmations |
 | Room persistence | Implemented, migration verification pending | Separate completed-frame, completed-match and active-match tables; SharedPreferences recovery/reconciliation |
-| Automated tests | Added, not run | Rules, miss, match archive, backup, head-to-head and Room recovery coverage |
+| Automated tests | Added, not run | Rules, miss, match archive/undo/deletion, backup, head-to-head and Room recovery coverage |
 | Android lint/build | Not run | Reserved for final verification stage |
 | Physical-device testing | Not run | Required on the user's Samsung device after CI |
 | Release verification | Not run | Final APK/AAB and installation acceptance remain last |
@@ -108,7 +108,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Removed the separate New Match Setup screen in line with the user's direction. The Dashboard now contains an inline Shoaib/Naeem break-off selector; New Match starts immediately and opens the live scoreboard.
 - Matches are open-ended. No best-of selector, predetermined frame count, replay screen or match-report screen has been introduced.
 - Added a durable MatchRecord alongside completed FrameRecord entries. Ending a match records the match result and any unfinished frame separately. Undoing the end-match action removes the completed-match record without deleting completed frames. Career records distinguish match wins from frame wins.
-- Match History groups frames by match ID. Head-to-head now calculates completed-match wins and supports all-time, last-five, last-ten and custom date-range filters.
+- Match History groups frames by match ID and supports all/win/date filters plus confirmed deletion. Head-to-head calculates completed-match wins and supports all-time, last-five, last-ten and custom date-range filters.
 
 ### Visual and interaction implementation
 
@@ -117,7 +117,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Integrated the adaptive launcher icon, USTAAD identity, Shoaib/Naeem portraits and avatars, seven ball images and supplied action-button artwork.
 - Added a branded splash screen and image-based Dashboard controls. Persistent sound and haptic settings affect interactive controls; compact layout changes action and dashboard tile sizing.
 - Increased action controls to at least 48dp and used the supplied Undo, Foul, Miss, Next Player, End Match and Next Frame artwork.
-- Added clickable recent-event details, including player, ball-on, balls, points, penalty, decision and timestamp. The latest event can be undone directly.
+- Added clickable recent-event details, including player, ball-on, balls, points, penalty, decision and timestamp. The latest event can be undone directly. The live menu provides Pause/Dashboard, Match Statistics, Save & Exit and End Match.
 - Added a referee-assisted foul workflow. Ordinary Miss records no penalty; Foul + Miss is an explicit foul decision and free-ball availability is separately selected.
 
 ### Data, backup and persistence
