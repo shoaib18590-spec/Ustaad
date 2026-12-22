@@ -61,30 +61,6 @@ class MatchEngineTest {
         assertEquals(0, result.player(PlayerId.ONE).currentBreak)
     }
 
-    private fun tiedSession(): MatchSession {
-        val first = MatchEngine.addManualPoints(session(), 20)
-        return MatchEngine.addManualPoints(MatchEngine.switchTurn(first), 20)
-    }
-
-    @Test fun respottedBlackCanBeStartedAndPotted() {
-        val respot = MatchEngine.startRespottedBlack(tiedSession(), PlayerId.TWO)
-        assertEquals(true, respot.state.respottedBlack)
-        assertEquals(PlayerId.TWO, respot.state.activePlayer)
-        val finished = MatchEngine.potRespottedBlack(respot).state
-        assertEquals(true, finished.frameFinished)
-        assertEquals(PlayerId.TWO, finished.frameWinner)
-        assertEquals(1, finished.player(PlayerId.TWO).framesWon)
-        assertEquals(27, finished.player(PlayerId.TWO).score)
-    }
-
-    @Test fun foulOnRespottedBlackImmediatelyAwardsFrameToOpponent() {
-        val respot = MatchEngine.startRespottedBlack(tiedSession(), PlayerId.ONE)
-        val finished = MatchEngine.foulOnRespottedBlack(respot).state
-        assertEquals(true, finished.frameFinished)
-        assertEquals(PlayerId.TWO, finished.frameWinner)
-        assertEquals(1, finished.player(PlayerId.TWO).framesWon)
-    }
-
     @Test fun frameEventHistoryResetsForEachNewFrame() {
         val firstFrame = MatchEngine.addManualPoints(session(), 18)
         val finished = MatchEngine.finishFrame(firstFrame, PlayerId.ONE)
@@ -114,12 +90,13 @@ class MatchEngineTest {
         assertEquals(0, undone.undo.size)
     }
 
-    @Test fun tiedFrameCannotBeFinished() {
+    @Test fun scorerCanManuallyChooseWinnerWhenFrameScoreIsTied() {
         val tied = MatchEngine.addManualPoints(session(), 10)
         val equal = MatchEngine.addManualPoints(MatchEngine.switchTurn(tied), 10)
-        val result = MatchEngine.finishFrame(equal, PlayerId.ONE)
-        assertEquals(false, result.state.frameFinished)
-        assertEquals(null, result.state.frameWinner)
+        val result = MatchEngine.finishFrame(equal, PlayerId.TWO)
+        assertEquals(true, result.state.frameFinished)
+        assertEquals(PlayerId.TWO, result.state.frameWinner)
+        assertEquals(1, result.state.player(PlayerId.TWO).framesWon)
     }
 
     @Test fun correctPlayerWinsFrame() {
