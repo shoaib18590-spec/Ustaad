@@ -41,6 +41,7 @@ import com.ustaad.app.domain.*
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
@@ -73,7 +74,7 @@ fun UstaadApp(store: LocalMatchStore) {
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
-    var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
+    var period by remember { mutableStateOf(HeadToHeadFilter.ALL_TIME) }
     var showEndFrame by remember { mutableStateOf(false) }
     var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
@@ -1555,24 +1556,42 @@ private fun PlayerScorePanel(
 }
 
 @Composable
-private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod: (RivalryPeriod) -> Unit) {
-    val wins = RivalryStats.calculateMatches(archive.matches, period)
-    val chart = matchArchiveChart(archive.matches, period)
-    val yearly = matchArchiveChart(archive.matches, RivalryPeriod.YEARLY)
-    var selectedBucket by remember(period) { mutableIntStateOf(-1) }
+private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit) {
+    var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
+    var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+    val wins = RivalryStats.calculateMatches(archive.matches, filter, rangeStart, rangeEnd)
+    val chart = matchArchiveChart(archive.matches, filter, rangeStart, rangeEnd)
+    val yearChart = matchArchiveChart(
+        archive.matches, HeadToHeadFilter.DATE_RANGE,
+        LocalDate.now().withDayOfYear(1), LocalDate.now()
+    )
+    var selectedBucket by remember(filter) { mutableIntStateOf(-1) }
     var selectedMonth by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("THE RIVALRY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            RivalryPeriod.values().forEach { p ->
+            HeadToHeadFilter.values().forEach { option ->
                 NeonActionButton(
-                    text = p.name.lowercase().replaceFirstChar { it.uppercase() },
-                    onClick = { onPeriod(p) },
+                    text = when (option) {
+                        HeadToHeadFilter.ALL_TIME -> "ALL TIME"
+                        HeadToHeadFilter.LAST_FIVE -> "LAST 5"
+                        HeadToHeadFilter.LAST_TEN -> "LAST 10"
+                        HeadToHeadFilter.DATE_RANGE -> "DATES"
+                    },
+                    onClick = { onFilter(option) },
                     modifier = Modifier.weight(1f),
-                    accent = if (period == p) Color(0xFF37F477) else Color(0xFF287A54),
-                    selected = period == p,
+                    accent = if (filter == option) Color(0xFF37F477) else Color(0xFF287A54),
+                    selected = filter == option,
                     compact = true
                 )
+            }
+        }
+        if (filter == HeadToHeadFilter.DATE_RANGE) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonActionButton("FROM  ${rangeStart.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showStartPicker = true }, Modifier.weight(1f), compact = true)
+                NeonActionButton("TO  ${rangeEnd.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showEndPicker = true }, Modifier.weight(1f), compact = true)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -1584,68 +1603,96 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
         val shPercent = wins.shoaib * 100 / ratioTotal
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text("WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text("MATCH WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
             Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
         }
         Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
             Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
             Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
         }
-        NeonPanel("MATCHES WON • " + period.name) {
-            Text("FROM SAVED MATCH HISTORY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        NeonPanel("MATCHES WON • ${filter.name.replace('_', ' ')}") {
+            Text("FROM COMPLETED MATCH RECORDS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
             if (selectedBucket in chart.third.indices) {
-                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]} matches  |  Naeem ${chart.second[selectedBucket]} matches", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]}  |  Naeem ${chart.second[selectedBucket]}", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text("Tap any bar to see both players’ match wins for that period.", color = Muted, fontSize = 10.sp)
+                Text("Tap a bar to inspect the selected match period.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
                 LegendDot(Color(0xFFFF4A50), "Naeem")
                 Spacer(Modifier.weight(1f))
-                Text((wins.shoaib + wins.naeem).toString() + " matches", color = Muted, fontSize = 10.sp)
+                Text("${wins.shoaib + wins.naeem} decided matches", color = Muted, fontSize = 10.sp)
             }
         }
-        NeonPanel("YEARLY FORM • MONTH BY MONTH") {
-            RivalryLineChart(yearly.first, yearly.second) { selectedMonth = it }
-            if (selectedMonth in yearly.third.indices) {
-                Text("${yearly.third[selectedMonth]}  •  Shoaib ${yearly.first[selectedMonth]} matches  |  Naeem ${yearly.second[selectedMonth]} matches", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        NeonPanel("CURRENT YEAR • MATCH WINS BY MATCH") {
+            RivalryLineChart(yearChart.first, yearChart.second) { selectedMonth = it }
+            if (selectedMonth in yearChart.third.indices) {
+                Text("${yearChart.third[selectedMonth]}  •  Shoaib ${yearChart.first[selectedMonth]}  |  Naeem ${yearChart.second[selectedMonth]}", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text("Tap a monthly point to compare match wins.", color = Muted, fontSize = 10.sp)
+                Text("Tap a match marker to compare the result.", color = Muted, fontSize = 10.sp)
             }
         }
+    }
+
+    if (showStartPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showStartPicker = false
+                }) { Text("SET START") }
+            },
+            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
+    }
+    if (showEndPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeEnd = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showEndPicker = false
+                }) { Text("SET END") }
+            },
+            dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
     }
 }
 
-private fun matchArchiveChart(matches: List<MatchRecord>, period: RivalryPeriod): Triple<List<Int>, List<Int>, List<String>> {
-    val today = LocalDate.now()
-    val zone = ZoneId.systemDefault()
-    val labels = when (period) {
-        RivalryPeriod.DAILY -> listOf("12a", "4a", "8a", "12p", "4p", "8p")
-        RivalryPeriod.WEEKLY -> {
-            val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
-            (0..6).map { monday.plusDays(it.toLong()).dayOfWeek.name.take(3) }
-        }
-        RivalryPeriod.MONTHLY -> listOf("W1", "W2", "W3", "W4", "W5")
-        RivalryPeriod.YEARLY -> listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+private fun matchArchiveChart(
+    matches: List<MatchRecord>,
+    filter: HeadToHeadFilter,
+    rangeStart: LocalDate = LocalDate.now().minusMonths(1),
+    rangeEnd: LocalDate = LocalDate.now()
+): Triple<List<Int>, List<Int>, List<String>> {
+    val selected = RivalryStats.selectMatches(matches, filter, rangeStart, rangeEnd)
+    val displayed = when (filter) {
+        HeadToHeadFilter.ALL_TIME -> selected
+        HeadToHeadFilter.LAST_FIVE -> selected.takeLast(5)
+        HeadToHeadFilter.LAST_TEN -> selected.takeLast(10)
+        HeadToHeadFilter.DATE_RANGE -> selected.takeLast(10)
     }
-    val one = MutableList(labels.size) { 0 }
-    val two = MutableList(labels.size) { 0 }
-    matches.forEach { match ->
-        val winner = match.winner ?: return@forEach
-        val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).toLocalDate()
-        val index = when (period) {
-            RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
-            RivalryPeriod.WEEKLY -> {
-                val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
-                if (!date.isBefore(monday) && !date.isAfter(monday.plusDays(6))) java.time.temporal.ChronoUnit.DAYS.between(monday, date).toInt() else -1
-            }
-            RivalryPeriod.MONTHLY -> if (date.year == today.year && date.month == today.month) ((date.dayOfMonth - 1) / 7).coerceIn(0, 4) else -1
-            RivalryPeriod.YEARLY -> if (date.year == today.year) date.monthValue - 1 else -1
-        }
-        if (index >= 0) { if (winner == PlayerId.ONE) one[index]++ else two[index]++ }
+    if (filter == HeadToHeadFilter.ALL_TIME) {
+        return Triple(
+            listOf(selected.count { it.winner == PlayerId.ONE }),
+            listOf(selected.count { it.winner == PlayerId.TWO }),
+            listOf("ALL TIME")
+        )
     }
-    return Triple(one, two, labels)
+    val one = mutableListOf<Int>()
+    val two = mutableListOf<Int>()
+    val labels = mutableListOf<String>()
+    displayed.forEachIndexed { index, match ->
+        one += if (match.winner == PlayerId.ONE) 1 else 0
+        two += if (match.winner == PlayerId.TWO) 1 else 0
+        labels += "M${index + 1}"
+    }
+    if (displayed.isEmpty()) labels += "NO MATCHES"
+    return Triple(one.ifEmpty { listOf(0) }, two.ifEmpty { listOf(0) }, labels)
 }
 
 @Composable
