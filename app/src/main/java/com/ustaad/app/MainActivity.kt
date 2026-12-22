@@ -67,7 +67,7 @@ private val LocalSoundEnabled = staticCompositionLocalOf { false }
 private val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
 private enum class AppTab(val label: String) {
-    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks"), FRAME_COMPLETE("Frame Complete")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks"), FRAME_COMPLETE("Frame Complete")
 }
 
 class MainActivity : ComponentActivity() {
@@ -92,9 +92,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
     var historyMatchToExpand by remember { mutableStateOf<String?>(null) }
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
-    var compactLayout by remember { mutableStateOf(store.loadBooleanSetting("compactLayout", false)) }
-    var soundEnabled by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
-    var hapticsEnabled by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
     var session by remember { mutableStateOf(store.loadSession()) }
     LaunchedEffect(Unit) {
         runCatching { roomRepository.reconcile(store) }
@@ -213,9 +210,9 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
         CompositionLocalProvider(
-            LocalCompactLayout provides compactLayout,
-            LocalSoundEnabled provides soundEnabled,
-            LocalHapticsEnabled provides hapticsEnabled
+            LocalCompactLayout provides false,
+            LocalSoundEnabled provides false,
+            LocalHapticsEnabled provides true
         ) {
         if (showSplash || !roomReady) {
             SplashScreen()
@@ -276,8 +273,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         onPlayerAnalytics = { selectedTab = AppTab.PLAYER_ANALYTICS },
                         onBreakDetails = { selectedTab = AppTab.BREAK_DETAILS },
                         onHeadToHead = { selectedTab = AppTab.RIVALRY },
-                        onHistory = { selectedTab = AppTab.HISTORY },
-                        onSettings = { selectedTab = AppTab.SETTINGS }
+                        onHistory = { selectedTab = AppTab.HISTORY }
                     )
                     AppTab.SCOREBOARD -> ScoreboardScreen(
                         session = session,
@@ -352,14 +348,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                                 ))
                             }
                         },
-                        onNominateColour = { ball ->
-                            val current = session.state
-                            current.snookerRulesState?.let { rules ->
-                                updateRules(SnookerRulesEngine.nominateColour(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId), ball
-                                ))
-                            }
-                        },
                         onNominateFreeBall = { ball ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
@@ -381,33 +369,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         }
                     )
                     AppTab.RECORDS -> RecordsScreen(archive) { selectedTab = AppTab.DASHBOARD }
-                    AppTab.SETTINGS -> SettingsScreen(
-                        store = store,
-                        compactLayout = compactLayout,
-                        soundEnabled = soundEnabled,
-                        onSoundChange = {
-                            soundEnabled = it
-                            store.saveBooleanSetting("sound", it)
-                        },
-                        hapticsEnabled = hapticsEnabled,
-                        onHapticsChange = {
-                            hapticsEnabled = it
-                            store.saveBooleanSetting("haptics", it)
-                        },
-                        onCompactLayoutChange = {
-                            compactLayout = it
-                            store.saveBooleanSetting("compactLayout", it)
-                        },
-                        onRestore = {
-                            archive = store.loadArchive()
-                            session = store.loadSession()
-                            compactLayout = store.loadBooleanSetting("compactLayout", false)
-                            soundEnabled = store.loadBooleanSetting("sound", false)
-                            hapticsEnabled = store.loadBooleanSetting("haptics", true)
-                            roomScope.launch { roomRepository.persist(store) }
-                            selectedTab = AppTab.DASHBOARD
-                        }
-                    )
                     AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
                         session = session,
                         archive = archive,
@@ -444,7 +405,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         AppTab.RIVALRY -> Color(0xFF43D8FF)
                         AppTab.HISTORY -> Gold
                         AppTab.RECORDS -> Color(0xFFD6A5FF)
-                        AppTab.SETTINGS -> Color(0xFFC7C7C7)
                         AppTab.MATCH_SUMMARY -> Gold
                         AppTab.STATISTICS -> Gold
                         AppTab.PLAYER_ANALYTICS -> Gold
@@ -465,7 +425,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
-                            AppTab.SETTINGS -> listOf(Color(0xFF414141), Color(0xFF292929), Color(0xFF171717))
                             AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                             AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
@@ -479,7 +438,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤"; AppTab.FRAME_COMPLETE -> "🏆" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤"; AppTab.FRAME_COMPLETE -> "🏆" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -1046,8 +1005,7 @@ private fun DashboardScreen(
     onPlayerAnalytics: () -> Unit,
     onBreakDetails: () -> Unit,
     onHeadToHead: () -> Unit,
-    onHistory: () -> Unit,
-    onSettings: () -> Unit
+    onHistory: () -> Unit
 ) {
     val state = session.state
     val active = !state.matchFinished && (
@@ -1108,7 +1066,6 @@ private fun DashboardScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.action_settings, "Settings", "App preferences", onSettings, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonActionButton("HEAD TO HEAD", onHeadToHead, Modifier.weight(1f), accent = Color(0xFF43D8FF))
@@ -1195,146 +1152,6 @@ private fun ArtworkButton(
 }
 
 @Composable
-private fun SettingsScreen(
-    store: LocalMatchStore,
-    compactLayout: Boolean,
-    soundEnabled: Boolean,
-    onSoundChange: (Boolean) -> Unit,
-    hapticsEnabled: Boolean,
-    onHapticsChange: (Boolean) -> Unit,
-    onCompactLayoutChange: (Boolean) -> Unit,
-    onRestore: () -> Unit
-) {
-    var backupText by remember { mutableStateOf("") }
-    var backupMessage by remember { mutableStateOf("") }
-    var showOverwriteConfirm by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
-    val context = LocalContext.current
-
-    fun applyRestore(raw: String, allowOverwrite: Boolean = false) {
-        backupText = raw
-        when (store.restoreBackupJson(raw, allowOverwrite)) {
-            BackupRestoreResult.RESTORED -> {
-                backupMessage = "Backup restored successfully."
-                showOverwriteConfirm = false
-                onRestore()
-            }
-            BackupRestoreResult.INVALID_BACKUP -> backupMessage = "Backup is invalid or incomplete. No records were changed."
-            BackupRestoreResult.NEWER_LOCAL_DATA -> showOverwriteConfirm = true
-        }
-    }
-
-    fun restore(allowOverwrite: Boolean = false) = applyRestore(backupText, allowOverwrite)
-
-    val backupFileLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            val result = runCatching {
-                val output = context.contentResolver.openOutputStream(uri) ?: error("Unable to open backup file")
-                output.bufferedWriter().use { it.write(store.exportBackupJson()) }
-            }
-            backupMessage = if (result.isSuccess) "Backup file saved successfully." else "Unable to save backup file."
-        }
-    }
-    val restoreFileLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            val raw = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull()
-            if (raw.isNullOrBlank()) backupMessage = "Unable to read a valid backup file."
-            else applyRestore(raw, false)
-        }
-    }
-
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("SETTINGS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        NeonPanel("APPEARANCE") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Theme", color = Cream)
-                Text("Emerald & Gold", color = Gold, fontWeight = FontWeight.Bold)
-            }
-            Text("The approved USTAAD club theme is the default appearance.", color = Muted, fontSize = 10.sp)
-        }
-        NeonPanel("PREFERENCES") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Sound preference", color = Cream)
-                Switch(soundEnabled, onSoundChange)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Haptic preference", color = Cream)
-                Switch(hapticsEnabled, onHapticsChange)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Compact controls", color = Cream)
-                Switch(compactLayout, onCompactLayoutChange)
-            }
-        }
-        NeonPanel("BACKUP & RESTORE") {
-            Text("Save a backup file or copy the JSON. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 10.sp)
-            NeonActionButton(
-                "SAVE BACKUP FILE",
-                { backupFileLauncher.launch("USTAAD-backup.json") },
-                Modifier.fillMaxWidth(),
-                Gold
-            )
-            NeonActionButton(
-                "RESTORE FROM FILE",
-                { restoreFileLauncher.launch(arrayOf("application/json")) },
-                Modifier.fillMaxWidth(),
-                Color(0xFF43D8FF)
-            )
-            NeonActionButton(
-                "COPY BACKUP JSON",
-                {
-                    backupText = store.exportBackupJson()
-                    clipboard.setText(AnnotatedString(backupText))
-                    backupMessage = "Backup copied. Paste it into a safe document for storage."
-                },
-                Modifier.fillMaxWidth(),
-                Gold
-            )
-            OutlinedTextField(
-                value = backupText,
-                onValueChange = { backupText = it },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
-                label = { Text("Paste backup JSON here") },
-                minLines = 3,
-                maxLines = 6
-            )
-            NeonActionButton(
-                "RESTORE BACKUP",
-                { restore(false) },
-                Modifier.fillMaxWidth(),
-                Color(0xFF43D8FF),
-                enabled = backupText.isNotBlank()
-            )
-            if (backupMessage.isNotBlank()) Text(backupMessage, color = Gold, fontSize = 10.sp)
-        }
-        NeonPanel("ABOUT USTAAD") {
-            Text("USTAAD  •  Live snooker scoring for Shoaib and Naeem.", color = Cream)
-            Text("Offline-first scoring. Match records stay on this device.", color = Muted, fontSize = 10.sp)
-        }
-    }
-
-    if (showOverwriteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showOverwriteConfirm = false },
-            title = { Text("Replace newer local records?") },
-            text = { Text("This backup is older than the data currently on this device, or the current data has no reliable timestamp. Your current valid records will be kept as recovery copies, but restoring will replace the active records. Continue?") },
-            confirmButton = {
-                ArtworkButton(R.drawable.action_confirm, "Restore and replace", { restore(true) }, Modifier.width(112.dp))
-            },
-            dismissButton = {
-                ArtworkButton(R.drawable.action_cancel, "Cancel restore", { showOverwriteConfirm = false }, Modifier.width(112.dp))
-            }
-        )
-    }
-}
-
-@Composable
 private fun ScoreboardScreen(
     session: MatchSession,
     pointsText: String,
@@ -1355,8 +1172,7 @@ private fun ScoreboardScreen(
     onEndVisit: () -> Unit,
     onRulesFoul: (FoulType, SnookerBall?, Int?, Boolean) -> Unit,
     onRulesMiss: (Boolean) -> Unit,
-    onNominateFreeBall: (SnookerBall) -> Unit,
-    onNominateColour: (SnookerBall) -> Unit
+    onNominateFreeBall: (SnookerBall) -> Unit
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
     var showMenu by remember { mutableStateOf(false) }
@@ -1457,20 +1273,6 @@ private fun ScoreboardScreen(
                     }
                 }
             }
-            if (rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null && rules.freeBallNomination == null) {
-                Text("NOMINATE THE COLOUR ON", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                listOf(SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN, SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK)
-                    .chunked(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            row.forEach { ball ->
-                                NeonActionButton(ball.name, { onNominateColour(ball) }, Modifier.weight(1f),
-                                    Color(0xFF39F477), compact = true)
-                            }
-                        }
-                    }
-            } else if (rules.declaredColourOn != null) {
-                Text("COLOUR ON: ${rules.declaredColourOn}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
             if (rules.ballOn == BallOn.RED && rules.freeBallNomination != SnookerBall.RED) {
                 NeonActionButton("RED COUNT × $redsInStroke  •  TAP TO CHANGE",
@@ -1484,7 +1286,7 @@ private fun ScoreboardScreen(
             ballRows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || rules.declaredColourOn != null || rules.freeBallNomination != null), onClick = { onPotBall(ball, if (ball == SnookerBall.RED && rules.freeBallNomination != SnookerBall.RED) redsInStroke else 0) })
+                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || rules.freeBallNomination != null || ball.isColour), onClick = { onPotBall(ball, if (ball == SnookerBall.RED && rules.freeBallNomination != SnookerBall.RED) redsInStroke else 0) })
                     }
                 }
             }
