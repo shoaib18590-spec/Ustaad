@@ -1,6 +1,7 @@
 package com.ustaad.app
 
 import android.os.Bundle
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -54,6 +55,7 @@ private enum class AppTab(val label: String) {
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         val store = LocalMatchStore(applicationContext)
         // Never run the legacy trial reset during app startup: it clears the entire
