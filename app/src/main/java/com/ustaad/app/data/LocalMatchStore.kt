@@ -216,11 +216,19 @@ class LocalMatchStore(context: Context) {
         PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
     )))
 
+
+    fun loadSoundEnabled(): Boolean = prefs.getBoolean(KEY_SOUND_ENABLED, true)
+    fun saveSoundEnabled(enabled: Boolean) { prefs.edit().putBoolean(KEY_SOUND_ENABLED, enabled).apply() }
+    fun loadHapticsEnabled(): Boolean = prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
+    fun saveHapticsEnabled(enabled: Boolean) { prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply() }
+
     companion object {
         private const val KEY_ARCHIVE = "completed_frames_v1"
         private const val KEY_ARCHIVE_BACKUP = "completed_frames_backup_v1"
         private const val KEY_SESSION = "active_session_v1"
         private const val KEY_SESSION_BACKUP = "active_session_backup_v1"
         private const val KEY_TRIAL_RESET_COMPLETE = "trial_data_reset_v1"
+        private const val KEY_SOUND_ENABLED = "sound_enabled_v1"
+        private const val KEY_HAPTICS_ENABLED = "haptics_enabled_v1"
     }
 }
