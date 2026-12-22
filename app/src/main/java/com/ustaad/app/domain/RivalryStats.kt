@@ -8,6 +8,7 @@ import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 
 enum class RivalryPeriod { DAILY, WEEKLY, MONTHLY, YEARLY }
+enum class HeadToHeadFilter { ALL_TIME, LAST_FIVE, LAST_TEN, DATE_RANGE }
 
 data class RivalryWins(val shoaib: Int, val naeem: Int) {
     fun leader(): PlayerId? = when {
@@ -18,6 +19,39 @@ data class RivalryWins(val shoaib: Int, val naeem: Int) {
 }
 
 object RivalryStats {
+    fun selectMatches(
+        matches: List<MatchRecord>,
+        filter: HeadToHeadFilter,
+        rangeStart: LocalDate = LocalDate.now().minusMonths(1),
+        rangeEnd: LocalDate = LocalDate.now(),
+        zone: ZoneId = ZoneId.systemDefault()
+    ): List<MatchRecord> {
+        val ordered = matches.sortedBy { it.completedAtMillis }
+        return when (filter) {
+            HeadToHeadFilter.ALL_TIME -> ordered
+            HeadToHeadFilter.LAST_FIVE -> ordered.takeLast(5)
+            HeadToHeadFilter.LAST_TEN -> ordered.takeLast(10)
+            HeadToHeadFilter.DATE_RANGE -> ordered.filter { match ->
+                val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).toLocalDate()
+                !date.isBefore(rangeStart) && !date.isAfter(rangeEnd)
+            }
+        }
+    }
+
+    fun calculateMatches(
+        matches: List<MatchRecord>,
+        filter: HeadToHeadFilter,
+        rangeStart: LocalDate = LocalDate.now().minusMonths(1),
+        rangeEnd: LocalDate = LocalDate.now(),
+        zone: ZoneId = ZoneId.systemDefault()
+    ): RivalryWins {
+        val selected = selectMatches(matches, filter, rangeStart, rangeEnd, zone)
+        return RivalryWins(
+            selected.count { it.winner == PlayerId.ONE },
+            selected.count { it.winner == PlayerId.TWO }
+        )
+    }
+
     fun calculate(
         frames: List<FrameRecord>,
         period: RivalryPeriod,

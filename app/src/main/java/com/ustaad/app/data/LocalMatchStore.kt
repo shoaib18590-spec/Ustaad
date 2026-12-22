@@ -5,6 +5,15 @@ import com.ustaad.app.domain.*
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class BackupRestoreResult { RESTORED, INVALID_BACKUP, NEWER_LOCAL_DATA }
+
+data class LocalStoreSnapshot(
+    val archive: MatchArchive,
+    val session: MatchSession,
+    val sessionJson: String,
+    val lastModifiedAtMillis: Long
+)
+
 /** Offline persistence for completed frames and the recoverable live match. */
 class LocalMatchStore(context: Context) {
     private val prefs = context.getSharedPreferences("ustaad_local_match", Context.MODE_PRIVATE)
@@ -21,6 +30,7 @@ class LocalMatchStore(context: Context) {
             .commit()
     }
 
+    @Synchronized
     fun loadArchive(): MatchArchive {
         val primary = prefs.getString(KEY_ARCHIVE, null)
         val parsedPrimary = primary?.let { runCatching { decodeArchive(it) } }
@@ -53,7 +63,8 @@ class LocalMatchStore(context: Context) {
     }
 
     private fun decodeArchive(raw: String): MatchArchive {
-        val array = JSONArray(raw)
+        val root = runCatching { JSONObject(raw) }.getOrNull()
+        val array = root?.optJSONArray("frames") ?: JSONArray(raw)
         val records = (0 until array.length()).map { i ->
             val item = array.getJSONObject(i)
             FrameRecord(
@@ -73,7 +84,25 @@ class LocalMatchStore(context: Context) {
                 scoringEvents = item.optJSONArray("scoringEvents")?.let(SnookerRulesJson::readEvents) ?: emptyList()
             )
         }
-        return MatchArchive(records)
+        return MatchArchive(records, readMatchRecords(raw))
+    }
+
+    private fun readMatchRecords(raw: String): List<MatchRecord> {
+        val root = runCatching { JSONObject(raw) }.getOrNull()
+        val array = root?.optJSONArray("matches") ?: return emptyList()
+        return (0 until array.length()).map { index ->
+            val item = array.getJSONObject(index)
+            MatchRecord(
+                matchId = item.getString("matchId"),
+                completedAtMillis = item.getLong("completedAt"),
+                shoaibFramesWon = item.getInt("shoaibFramesWon"),
+                naeemFramesWon = item.getInt("naeemFramesWon"),
+                completedFrameCount = item.getInt("completedFrameCount"),
+                unfinishedFrameNumber = if (item.isNull("unfinishedFrameNumber")) null else item.optInt("unfinishedFrameNumber"),
+                unfinishedShoaibScore = item.optInt("unfinishedShoaibScore", 0),
+                unfinishedNaeemScore = item.optInt("unfinishedNaeemScore", 0)
+            )
+        }
     }
 
     private fun encodeArchive(archive: MatchArchive): String {
@@ -94,18 +123,65 @@ class LocalMatchStore(context: Context) {
                 put("events", JSONArray(frame.events))
             })
         }
-        return array.toString()
+        val root = JSONObject().apply {
+            put("frames", array)
+            put("matches", JSONArray().apply {
+                archive.matches.forEach { match ->
+                    put(JSONObject().apply {
+                        put("matchId", match.matchId)
+                        put("completedAt", match.completedAtMillis)
+                        put("shoaibFramesWon", match.shoaibFramesWon)
+                        put("naeemFramesWon", match.naeemFramesWon)
+                        put("completedFrameCount", match.completedFrameCount)
+                        put("unfinishedFrameNumber", match.unfinishedFrameNumber ?: JSONObject.NULL)
+                        put("unfinishedShoaibScore", match.unfinishedShoaibScore)
+                        put("unfinishedNaeemScore", match.unfinishedNaeemScore)
+                    })
+                }
+            })
+        }
+        return root.toString()
     }
 
+    /** Atomically persists the active session and derived archive in one preference commit. */
+    @Synchronized
+    fun saveSnapshot(session: MatchSession, archive: MatchArchive) {
+        val editor = prefs.edit()
+        prefs.getString(KEY_ARCHIVE, null)?.let { old ->
+            val cleanOld = runCatching { decodeArchive(old).withoutDemoFrames() }.getOrNull()
+            if (cleanOld != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanOld))
+        }
+        prefs.getString(KEY_SESSION, null)?.let { old ->
+            if (runCatching { decodeSession(old) }.isSuccess) editor.putString(KEY_SESSION_BACKUP, old)
+        }
+        editor.putString(KEY_ARCHIVE, encodeArchive(archive.withoutDemoFrames()))
+            .putString(KEY_SESSION, encodeSession(session))
+            .putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
+            .commit()
+    }
+
+    @Synchronized
+    fun deleteMatch(matchId: String) {
+        val current = loadArchive()
+        saveArchive(MatchArchive(
+            frames = current.frames.filterNot { it.matchId == matchId },
+            matches = current.matches.filterNot { it.matchId == matchId }
+        ))
+    }
+
+    @Synchronized
     fun saveArchive(archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
             val cleanOld = runCatching { decodeArchive(old).withoutDemoFrames() }.getOrNull()
             if (cleanOld != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanOld))
         }
-        editor.putString(KEY_ARCHIVE, encodeArchive(archive.withoutDemoFrames())).apply()
+        editor.putString(KEY_ARCHIVE, encodeArchive(archive.withoutDemoFrames()))
+            .putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
+            .apply()
     }
 
+    @Synchronized
     fun loadSession(): MatchSession {
         val primary = prefs.getString(KEY_SESSION, null)
         val parsedPrimary = primary?.let { runCatching { decodeSession(it) } }
@@ -132,7 +208,7 @@ class LocalMatchStore(context: Context) {
         return MatchSession(state, undo)
     }
 
-    fun saveSession(session: MatchSession) {
+    private fun encodeSession(session: MatchSession): String {
         val undo = JSONArray()
         session.undo.forEach { event ->
             undo.put(JSONObject().apply {
@@ -140,13 +216,19 @@ class LocalMatchStore(context: Context) {
                 put("before", writeState(event.before))
             })
         }
-        val root = JSONObject().apply {
+        return JSONObject().apply {
             put("state", writeState(session.state))
             put("undo", undo)
-        }
+        }.toString()
+    }
+
+    @Synchronized
+    fun saveSession(session: MatchSession) {
         val editor = prefs.edit()
         prefs.getString(KEY_SESSION, null)?.let { editor.putString(KEY_SESSION_BACKUP, it) }
-        editor.putString(KEY_SESSION, root.toString()).apply()
+        editor.putString(KEY_SESSION, encodeSession(session))
+            .putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
+            .apply()
     }
 
     private fun writeState(state: MatchState) = JSONObject().apply {
@@ -216,57 +298,105 @@ class LocalMatchStore(context: Context) {
         PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
     )))
 
+    @Synchronized
+    fun exportRoomSnapshot(): LocalStoreSnapshot {
+        val archive = loadArchive()
+        val session = loadSession()
+        return LocalStoreSnapshot(
+            archive = archive,
+            session = session,
+            sessionJson = encodeSession(session),
+            lastModifiedAtMillis = lastModifiedAt()
+        )
+    }
 
+    @Synchronized
+    fun lastModifiedAt(): Long = prefs.getLong(KEY_LAST_MODIFIED, 0L)
 
-    /** Exports a versioned snapshot without deleting or changing the live store. */
+    fun exportArchiveJson(): String = encodeArchive(loadArchive())
+
+    fun exportSessionJson(): String = encodeSession(loadSession())
+
+    /** Imports a Room snapshot only after both the archive and live session validate. */
+    @Synchronized
+    fun importRoomSnapshot(archive: MatchArchive, sessionJson: String): Boolean {
+        val parsedSession = runCatching { decodeSession(sessionJson) }.getOrNull() ?: return false
+        saveSnapshot(parsedSession, archive)
+        return true
+    }
+
+    fun loadBooleanSetting(name: String, defaultValue: Boolean): Boolean =
+        prefs.getBoolean("setting_$name", defaultValue)
+
+    fun saveBooleanSetting(name: String, value: Boolean) {
+        prefs.edit().putBoolean("setting_$name", value).apply()
+    }
+
+    /** Produces a versioned, self-contained backup without changing the live records. */
+    @Synchronized
     fun exportBackupJson(): String {
-        val archive = prefs.getString(KEY_ARCHIVE, null) ?: "[]"
-        val session = prefs.getString(KEY_SESSION, null)
-        val archiveBackup = prefs.getString(KEY_ARCHIVE_BACKUP, null)
-        val sessionBackup = prefs.getString(KEY_SESSION_BACKUP, null)
+        val archive = loadArchive()
+        val session = loadSession()
         return JSONObject().apply {
-            put("format", "USTAAD_BACKUP")
-            put("version", 1)
-            put("createdAtMillis", System.currentTimeMillis())
-            put("archive", archive)
-            put("session", session ?: JSONObject.NULL)
-            put("archiveBackup", archiveBackup ?: JSONObject.NULL)
-            put("sessionBackup", sessionBackup ?: JSONObject.NULL)
-        }.toString(2)
+            put("format", BACKUP_FORMAT)
+            put("version", BACKUP_VERSION)
+            put("createdAt", System.currentTimeMillis())
+            put("archive", encodeArchive(archive))
+            put("session", encodeSession(session))
+            put("settings", JSONObject().apply {
+                put("sound", loadBooleanSetting("sound", false))
+                put("haptics", loadBooleanSetting("haptics", true))
+                put("compactLayout", loadBooleanSetting("compactLayout", false))
+            })
+        }.toString()
     }
 
     /**
-     * Validates the complete incoming archive/session before changing any preference.
-     * Current valid snapshots are retained as recovery copies before import.
+     * Validates both records before writing anything. If local records exist and are
+     * newer (or have no trustworthy modification timestamp), the caller must confirm.
      */
-    fun restoreBackupJson(raw: String): Boolean = runCatching {
-        val root = JSONObject(raw)
-        require(root.optString("format") == "USTAAD_BACKUP")
-        require(root.optInt("version") == 1)
-        val archiveRaw = root.getString("archive")
-        decodeArchive(archiveRaw)
-        val sessionValue = root.opt("session")
-        val sessionRaw = if (sessionValue == null || sessionValue == JSONObject.NULL) null else sessionValue as String
-        if (sessionRaw != null) decodeSession(sessionRaw)
+    @Synchronized
+    fun restoreBackupJson(raw: String, allowOverwrite: Boolean = false): BackupRestoreResult {
+        val backup = runCatching { JSONObject(raw) }.getOrNull() ?: return BackupRestoreResult.INVALID_BACKUP
+        if (backup.optString("format") != BACKUP_FORMAT || backup.optInt("version") != BACKUP_VERSION) {
+            return BackupRestoreResult.INVALID_BACKUP
+        }
+        val archiveRaw = backup.optString("archive").takeIf { it.isNotBlank() }
+            ?: return BackupRestoreResult.INVALID_BACKUP
+        val sessionRaw = backup.optString("session").takeIf { it.isNotBlank() }
+            ?: return BackupRestoreResult.INVALID_BACKUP
+        val restoredArchive = runCatching { decodeArchive(archiveRaw).withoutDemoFrames() }.getOrNull()
+            ?: return BackupRestoreResult.INVALID_BACKUP
+        val restoredSession = runCatching { decodeSession(sessionRaw) }.getOrNull()
+            ?: return BackupRestoreResult.INVALID_BACKUP
 
-        val currentArchive = prefs.getString(KEY_ARCHIVE, null)
-        val currentSession = prefs.getString(KEY_SESSION, null)
+        val currentArchiveRaw = prefs.getString(KEY_ARCHIVE, null)
+        val currentSessionRaw = prefs.getString(KEY_SESSION, null)
+        val hasValidLocalData =
+            currentArchiveRaw?.let { runCatching { decodeArchive(it) }.isSuccess } == true ||
+            currentSessionRaw?.let { runCatching { decodeSession(it) }.isSuccess } == true
+        val localModifiedAt = prefs.getLong(KEY_LAST_MODIFIED, 0L)
+        val backupCreatedAt = backup.optLong("createdAt", 0L)
+        if (hasValidLocalData && !allowOverwrite &&
+            (localModifiedAt == 0L || localModifiedAt > backupCreatedAt)
+        ) {
+            return BackupRestoreResult.NEWER_LOCAL_DATA
+        }
+
         val editor = prefs.edit()
-        if (currentArchive != null && runCatching { decodeArchive(currentArchive) }.isSuccess) {
-            editor.putString(KEY_ARCHIVE_BACKUP, currentArchive)
+        currentArchiveRaw?.let { editor.putString(KEY_ARCHIVE_BACKUP, it) }
+        currentSessionRaw?.let { editor.putString(KEY_SESSION_BACKUP, it) }
+        editor.putString(KEY_ARCHIVE, encodeArchive(restoredArchive))
+        editor.putString(KEY_SESSION, encodeSession(restoredSession))
+        val settings = backup.optJSONObject("settings")
+        if (settings != null) {
+            if (settings.has("sound")) editor.putBoolean("setting_sound", settings.optBoolean("sound"))
+            if (settings.has("haptics")) editor.putBoolean("setting_haptics", settings.optBoolean("haptics"))
+            if (settings.has("compactLayout")) editor.putBoolean("setting_compactLayout", settings.optBoolean("compactLayout"))
         }
-        if (currentSession != null && runCatching { decodeSession(currentSession) }.isSuccess) {
-            editor.putString(KEY_SESSION_BACKUP, currentSession)
-        }
-        editor.putString(KEY_ARCHIVE, archiveRaw)
-        if (sessionRaw == null) editor.remove(KEY_SESSION) else editor.putString(KEY_SESSION, sessionRaw)
-        editor.commit()
-    }.getOrDefault(false)
-
-    fun loadSoundEnabled(): Boolean = prefs.getBoolean(KEY_SOUND_ENABLED, true)
-    fun saveSoundEnabled(enabled: Boolean) { prefs.edit().putBoolean(KEY_SOUND_ENABLED, enabled).apply() }
-    fun loadHapticsEnabled(): Boolean = prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
-    fun saveHapticsEnabled(enabled: Boolean) { prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply() }
+        editor.putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
+        return if (editor.commit()) BackupRestoreResult.RESTORED else BackupRestoreResult.INVALID_BACKUP
+    }
 
     companion object {
         private const val KEY_ARCHIVE = "completed_frames_v1"
@@ -274,7 +404,8 @@ class LocalMatchStore(context: Context) {
         private const val KEY_SESSION = "active_session_v1"
         private const val KEY_SESSION_BACKUP = "active_session_backup_v1"
         private const val KEY_TRIAL_RESET_COMPLETE = "trial_data_reset_v1"
-        private const val KEY_SOUND_ENABLED = "sound_enabled_v1"
-        private const val KEY_HAPTICS_ENABLED = "haptics_enabled_v1"
+        private const val KEY_LAST_MODIFIED = "records_last_modified_v1"
+        private const val BACKUP_FORMAT = "USTAAD_BACKUP"
+        private const val BACKUP_VERSION = 1
     }
 }

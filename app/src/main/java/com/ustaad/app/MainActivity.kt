@@ -3,8 +3,6 @@ package com.ustaad.app
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -12,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,15 +22,22 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.paint
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import android.view.SoundEffectConstants
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,12 +45,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ustaad.app.data.BackupRestoreResult
 import com.ustaad.app.data.LocalMatchStore
+import com.ustaad.app.data.RoomMatchRepository
 import com.ustaad.app.domain.*
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val Baize = Color(0xFF082D20)
 private val CardGreen = Color(0xFF12432F)
@@ -53,7 +64,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 private enum class AppTab(val label: String) {
-    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Rivalry"), HISTORY("History"), RECORDS("Records")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks"), FRAME_COMPLETE("Frame Complete")
 }
 
 class MainActivity : ComponentActivity() {
@@ -61,53 +72,46 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         val store = LocalMatchStore(applicationContext)
+        val roomRepository = RoomMatchRepository(applicationContext)
         // Never run the legacy trial reset during app startup: it clears the entire
         // SharedPreferences file, including genuine match and recovery records.
-        setContent { UstaadApp(store) }
+        setContent { UstaadApp(store, roomRepository) }
     }
 }
 
 
 
 @Composable
-fun UstaadApp(store: LocalMatchStore) {
+fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
+    val roomScope = rememberCoroutineScope()
+    var roomReady by remember { mutableStateOf(false) }
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
-    var showNewMatchSetup by remember { mutableStateOf(false) }
-    var showMatchSummary by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
-    var showRestoreConfirmation by remember { mutableStateOf(false) }
-    var showRestoreError by remember { mutableStateOf(false) }
-    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
-    var selectedFrameForBreak by remember { mutableStateOf<FrameRecord?>(null) }
-    var soundEnabled by remember { mutableStateOf(store.loadSoundEnabled()) }
-    var hapticsEnabled by remember { mutableStateOf(store.loadHapticsEnabled()) }
-    var firstBreaker by remember { mutableStateOf(PlayerId.ONE) }
+    var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
+    var compactLayout by remember { mutableStateOf(store.loadBooleanSetting("compactLayout", false)) }
+    var soundEnabled by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
+    var hapticsEnabled by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
     var session by remember { mutableStateOf(store.loadSession()) }
+    LaunchedEffect(Unit) {
+        runCatching { roomRepository.reconcile(store) }
+        archive = store.loadArchive()
+        session = store.loadSession()
+        roomReady = true
+    }
     var pointsText by remember { mutableStateOf("") }
-    var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
+    var period by remember { mutableStateOf(HeadToHeadFilter.ALL_TIME) }
     var showEndFrame by remember { mutableStateOf(false) }
-    var showEndMatchConfirmation by remember { mutableStateOf(false) }
     var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
+    var showNewMatchConfirm by remember { mutableStateOf(false) }
+    var showEndMatchConfirm by remember { mutableStateOf(false) }
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(900)
+        showSplash = false
+    }
     var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
-    val context = LocalContext.current
-    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runCatching {
-            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(store.exportBackupJson()) }
-        }
-    }
-    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-        }.onSuccess { raw ->
-            if (raw != null) {
-                pendingRestoreJson = raw
-                showRestoreConfirmation = true
-            } else showRestoreError = true
-        }.onFailure { showRestoreError = true }
-    }
 
     fun update(
         next: MatchSession,
@@ -115,25 +119,25 @@ fun UstaadApp(store: LocalMatchStore) {
         removeFrameRecordOnUndo: Boolean = false
     ) {
         val previous = session
-        session = next
-        store.saveSession(next)
         val updatedArchive = FrameArchiveManager.applyTransition(
             archive = archive,
             previous = previous.state,
             next = next.state,
             completedAtMillis = System.currentTimeMillis(),
             recordFrameCompletion = recordFrameCompletion,
-            removeFrameRecordOnUndo = removeFrameRecordOnUndo
+            removeFrameRecordOnUndo = removeFrameRecordOnUndo,
+            removeMatchRecordOnUndo = previous.state.matchFinished && !next.state.matchFinished
         )
-        if (updatedArchive != archive) {
-            archive = updatedArchive
-            store.saveArchive(archive)
-        }
+        session = next
+        archive = updatedArchive
+        store.saveSnapshot(next, updatedArchive)
+        roomScope.launch { roomRepository.persist(store) }
     }
 
     fun updateRules(next: SnookerRulesSession) {
         if (next.state == session.state.snookerRulesState && next.events == session.state.snookerRulesEvents) return
         val previous = session
+        if (previous.state.matchFinished) return
         val old = previous.state
         val rules = next.state
         val players = old.players.mapValues { (id, player) ->
@@ -165,6 +169,7 @@ fun UstaadApp(store: LocalMatchStore) {
             snookerRulesEvents = next.events
         )
         update(MatchSession(updated, previous.undo + MatchEvent(label, old)))
+        if (rules.frameFinished) selectedTab = AppTab.FRAME_COMPLETE
     }
 
     fun startRulesScoring() {
@@ -180,14 +185,43 @@ fun UstaadApp(store: LocalMatchStore) {
         update(MatchSession(updated, session.undo + MatchEvent("Start ball-by-ball scoring", current)))
     }
 
+    fun beginNewMatch() {
+        val fresh = MatchEngine.newMatch(session, startingPlayer)
+        session = fresh
+        store.saveSnapshot(fresh, archive)
+        selectedTab = AppTab.SCOREBOARD
+        startRulesScoring()
+    }
+
+    fun hasActiveMatch(): Boolean {
+        val current = session.state
+        return !current.matchFinished && (
+            current.frameNumber > 1 ||
+            current.player(PlayerId.ONE).score > 0 ||
+            current.player(PlayerId.TWO).score > 0 ||
+            current.frameEvents.isNotEmpty()
+        )
+    }
+
+    val clubBackground = painterResource(R.drawable.ustaad_club_background)
     MaterialTheme(colorScheme = darkColorScheme(
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
-        Column(
+        CompositionLocalProvider(
+            LocalCompactLayout provides compactLayout,
+            LocalSoundEnabled provides soundEnabled,
+            LocalHapticsEnabled provides hapticsEnabled
+        ) {
+        if (showSplash || !roomReady) {
+            SplashScreen()
+        } else {
+        Box(Modifier.fillMaxSize()) {
+            Image(clubBackground, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(
             Modifier.fillMaxSize()
                 .drawBehind {
-                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF0B3B2B), Color(0xFF06291E), Color(0xFF031C15))))
+                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x550B3B2B), Color(0x6606291E), Color(0x88031C15))))
                     // Fine woven baize grain: staggered horizontal and cross-grain fibres.
                     val fibreLight = Color(0xFF8BB39A)
                     val fibreDark = Color(0xFF00170F)
@@ -218,60 +252,30 @@ fun UstaadApp(store: LocalMatchStore) {
                         drawLine(shade.copy(alpha = .035f), Offset(x, y), Offset(x + 3.dp.toPx(), y + .4f), .6f)
                     }
                 }
-                .paint(painterResource(R.drawable.ustaad_club_background), contentScale = ContentScale.Crop)
                 .shadow(12.dp, RoundedCornerShape(18.dp))
                 .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 when (selectedTab) {
-                    AppTab.DASHBOARD -> if (showSettings) {
-                        ProductionSettingsScreen(
-                            soundEnabled = soundEnabled,
-                            hapticsEnabled = hapticsEnabled,
-                            onSoundChanged = { soundEnabled = it; store.saveSoundEnabled(it) },
-                            onHapticsChanged = { hapticsEnabled = it; store.saveHapticsEnabled(it) },
-                            onBackup = { backupLauncher.launch("ustaad-backup.json") },
-                            onRestore = { restoreLauncher.launch(arrayOf("application/json")) },
-                            onBack = { showSettings = false }
-                        )
-                    } else {
-                        ProductionDashboardScreen(
-                            archive = archive,
-                            hasActiveMatch = !state.matchFinished && (state.frameFinished || state.frameNumber > 1 || state.frameEvents.isNotEmpty() ||
-                                state.player(PlayerId.ONE).score > 0 || state.player(PlayerId.TWO).score > 0),
-                            onNewMatch = { showNewMatchSetup = true; showMatchSummary = false },
-                            onResumeMatch = { showNewMatchSetup = false; showMatchSummary = false; selectedTab = AppTab.SCOREBOARD },
-                            onStatistics = { selectedTab = AppTab.RECORDS },
-                            onHeadToHead = { selectedTab = AppTab.RIVALRY },
-                            onHistory = { selectedTab = AppTab.HISTORY },
-                            onSettings = { showSettings = true }
-                        )
-                    }
-                    AppTab.SCOREBOARD -> when {
-                        showNewMatchSetup -> ProductionNewMatchScreen(
-                            firstBreaker = firstBreaker,
-                            onBreakerChanged = { firstBreaker = it },
-                            onStart = {
-                                update(MatchEngine.startNewMatch(firstBreaker))
-                                showNewMatchSetup = false
-                                showMatchSummary = false
-                            },
-                            onCancel = { showNewMatchSetup = false }
-                        )
-                        showMatchSummary -> ProductionMatchSummaryScreen(
-                            session = session,
-                            archive = archive,
-                            onStatistics = { selectedTab = AppTab.RECORDS },
-                            onDashboard = { showMatchSummary = false; selectedTab = AppTab.DASHBOARD }
-                        )
-                        state.frameFinished -> ProductionFrameCompleteScreen(
-                            session = session,
-                            onNextFrame = { update(MatchEngine.newFrame(session)); showMatchSummary = false },
-                            onSummary = { showMatchSummary = true },
-                            onEndMatch = { showEndMatchConfirmation = true }
-                        )
-                        else -> ScoreboardScreen(
+                    AppTab.DASHBOARD -> DashboardScreen(
+                        archive = archive,
+                        session = session,
+                        startingPlayer = startingPlayer,
+                        onStartingPlayerChange = { startingPlayer = it },
+                        onNewMatch = {
+                            if (hasActiveMatch()) showNewMatchConfirm = true else beginNewMatch()
+                        },
+                        onResume = { selectedTab = AppTab.SCOREBOARD },
+                        onStatistics = { selectedTab = AppTab.STATISTICS },
+                        onRecords = { selectedTab = AppTab.RECORDS },
+                        onPlayerAnalytics = { selectedTab = AppTab.PLAYER_ANALYTICS },
+                        onBreakDetails = { selectedTab = AppTab.BREAK_DETAILS },
+                        onHeadToHead = { selectedTab = AppTab.RIVALRY },
+                        onHistory = { selectedTab = AppTab.HISTORY },
+                        onSettings = { selectedTab = AppTab.SETTINGS }
+                    )
+                    AppTab.SCOREBOARD -> ScoreboardScreen(
                         session = session,
                         pointsText = pointsText,
                         onPointsChange = { pointsText = it },
@@ -290,8 +294,19 @@ fun UstaadApp(store: LocalMatchStore) {
                             )
                         },
                         onEnd = { showEndFrame = true },
-                        onEndMatch = { showEndMatchConfirmation = true },
-                        onNewFrame = { update(MatchEngine.newFrame(session)) },
+                        onEndMatch = { showEndMatchConfirm = true },
+                        onDashboard = { selectedTab = AppTab.DASHBOARD },
+                        onStatistics = { selectedTab = AppTab.STATISTICS },
+                        onSaveExit = {
+                            roomScope.launch {
+                                roomRepository.persist(store)
+                                selectedTab = AppTab.DASHBOARD
+                            }
+                        },
+                        onNewFrame = {
+                            update(MatchEngine.newFrame(session))
+                            startRulesScoring()
+                        },
                         onStartRules = { startRulesScoring() },
                         onPotBall = { ball, redCount ->
                             val current = session.state
@@ -311,15 +326,14 @@ fun UstaadApp(store: LocalMatchStore) {
                                 ))
                             }
                         },
-                        onRulesFoul = { ballConcerned, opponentSnookered, foulType ->
+                        onRulesFoul = { foulType, ballConcerned, declaredBallOnValue, opponentSnookered ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
-                                val ballOnValue = rules.declaredColourOn?.points ?: rules.freeBallNomination?.points ?: rules.ballOn.points
                                 updateRules(SnookerRulesEngine.foul(
                                     engineSession, foulType,
                                     ballConcerned = ballConcerned,
-                                    declaredBallOnValue = ballOnValue,
+                                    declaredBallOnValue = declaredBallOnValue,
                                     opponentSnookered = opponentSnookered
                                 ))
                             }
@@ -329,6 +343,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.miss(
                                     SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
+                                    foulAndMiss = opponentSnookered,
                                     opponentSnookered = opponentSnookered
                                 ))
                             }
@@ -350,14 +365,62 @@ fun UstaadApp(store: LocalMatchStore) {
                             }
                         }
                     )
-                    }
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
-                    AppTab.HISTORY -> if (selectedFrameForBreak != null) {
-                        ProductionBreakDetailsScreen(frame = selectedFrameForBreak!!, onBack = { selectedFrameForBreak = null })
-                    } else {
-                        HistoryScreen(archive, onBreakDetails = { selectedFrameForBreak = it })
-                    }
-                    AppTab.RECORDS -> ProductionStatisticsScreen(archive, onBack = { selectedTab = AppTab.DASHBOARD })
+                    AppTab.HISTORY -> HistoryScreen(
+                        archive = archive,
+                        activeMatchId = session.state.matchId.takeIf { hasActiveMatch() },
+                        onDeleteMatch = { matchId ->
+                            store.deleteMatch(matchId)
+                            archive = store.loadArchive()
+                            roomScope.launch { roomRepository.persist(store) }
+                        }
+                    )
+                    AppTab.RECORDS -> RecordsScreen(archive)
+                    AppTab.SETTINGS -> SettingsScreen(
+                        store = store,
+                        compactLayout = compactLayout,
+                        soundEnabled = soundEnabled,
+                        onSoundChange = {
+                            soundEnabled = it
+                            store.saveBooleanSetting("sound", it)
+                        },
+                        hapticsEnabled = hapticsEnabled,
+                        onHapticsChange = {
+                            hapticsEnabled = it
+                            store.saveBooleanSetting("haptics", it)
+                        },
+                        onCompactLayoutChange = {
+                            compactLayout = it
+                            store.saveBooleanSetting("compactLayout", it)
+                        },
+                        onRestore = {
+                            archive = store.loadArchive()
+                            session = store.loadSession()
+                            compactLayout = store.loadBooleanSetting("compactLayout", false)
+                            soundEnabled = store.loadBooleanSetting("sound", false)
+                            hapticsEnabled = store.loadBooleanSetting("haptics", true)
+                            roomScope.launch { roomRepository.persist(store) }
+                            selectedTab = AppTab.DASHBOARD
+                        }
+                    )
+                    AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
+                        session = session,
+                        archive = archive,
+                        onDashboard = { selectedTab = AppTab.DASHBOARD },
+                        onNewMatch = { beginNewMatch() }
+                    )
+                    AppTab.STATISTICS -> StatisticsScreen(archive, session)
+                    AppTab.PLAYER_ANALYTICS -> PlayerAnalyticsScreen(archive, session)
+                    AppTab.BREAK_DETAILS -> BreakDetailsScreen(archive, session)
+                    AppTab.FRAME_COMPLETE -> FrameCompleteScreen(
+                        session = session,
+                        onNextFrame = {
+                            update(MatchEngine.newFrame(session))
+                            startRulesScoring()
+                            selectedTab = AppTab.SCOREBOARD
+                        },
+                        onEndMatch = { showEndMatchConfirm = true }
+                    )
                 }
             }
             Row(
@@ -368,9 +431,21 @@ fun UstaadApp(store: LocalMatchStore) {
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                AppTab.values().forEach { tab ->
+                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS && it != AppTab.BREAK_DETAILS && it != AppTab.FRAME_COMPLETE }.forEach { tab ->
                     val active = selectedTab == tab
-                    val glow = when(tab) { AppTab.DASHBOARD -> Gold; AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
+                    val glow = when(tab) {
+                        AppTab.DASHBOARD -> Gold
+                        AppTab.SCOREBOARD -> Color(0xFF38F477)
+                        AppTab.RIVALRY -> Color(0xFF43D8FF)
+                        AppTab.HISTORY -> Gold
+                        AppTab.RECORDS -> Color(0xFFD6A5FF)
+                        AppTab.SETTINGS -> Color(0xFFC7C7C7)
+                        AppTab.MATCH_SUMMARY -> Gold
+                        AppTab.STATISTICS -> Gold
+                        AppTab.PLAYER_ANALYTICS -> Gold
+                        AppTab.BREAK_DETAILS -> Gold
+                        AppTab.FRAME_COMPLETE -> Gold
+                    }
                     Surface(
                         onClick = { selectedTab = tab },
                         modifier = Modifier.weight(1f)
@@ -380,11 +455,17 @@ fun UstaadApp(store: LocalMatchStore) {
                         color = Color.Transparent
                     ) {
                         val selectedFace = when(tab) {
-                            AppTab.DASHBOARD -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
+                            AppTab.DASHBOARD -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                             AppTab.SCOREBOARD -> listOf(Color(0xFF0B512E), Color(0xFF073B25), Color(0xFF042719))
                             AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
+                            AppTab.SETTINGS -> listOf(Color(0xFF414141), Color(0xFF292929), Color(0xFF171717))
+                            AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
+                            AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
+                            AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
+                            AppTab.BREAK_DETAILS -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
+                            AppTab.FRAME_COMPLETE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                         }
                         Column(
                             Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -393,20 +474,52 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            val tabArtwork = when(tab) {
-                                AppTab.DASHBOARD -> R.drawable.home_button
-                                AppTab.SCOREBOARD -> R.drawable.live_button
-                                AppTab.RIVALRY -> R.drawable.records_button
-                                AppTab.HISTORY -> R.drawable.match_history
-                                AppTab.RECORDS -> R.drawable.statistics_button
-                            }
-                            Image(painterResource(tabArtwork), contentDescription = tab.label, modifier = Modifier.size(27.dp), contentScale = ContentScale.Fit)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.SETTINGS -> "⚙"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤"; AppTab.FRAME_COMPLETE -> "🏆" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
                 }
             }
+            }
         }
+        }
+        }
+    }
+
+    if (showEndMatchConfirm) {
+        AlertDialog(
+            onDismissRequest = { showEndMatchConfirm = false },
+            title = { Text("End this match?") },
+            text = { Text("The current frame will remain recorded as unfinished. Only completed frames count towards the match result.") },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Confirm end match", {
+                    showEndMatchConfirm = false
+                    update(MatchEngine.endMatch(session))
+                    selectedTab = AppTab.MATCH_SUMMARY
+                }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Continue match", { showEndMatchConfirm = false }, Modifier.width(112.dp))
+            }
+        )
+    }
+
+    if (showNewMatchConfirm) {
+        AlertDialog(
+            onDismissRequest = { showNewMatchConfirm = false },
+            title = { Text("Start a new match?") },
+            text = { Text("Your current match is still in progress. End it and start a fresh match between Shoaib and Naeem?") },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Start new match", {
+                    showNewMatchConfirm = false
+                    update(MatchEngine.endMatch(session))
+                    beginNewMatch()
+                }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Keep current match", { showNewMatchConfirm = false }, Modifier.width(112.dp))
+            }
+        )
     }
 
     if (showEndFrame) {
@@ -415,65 +528,17 @@ fun UstaadApp(store: LocalMatchStore) {
             title = { Text(if (tied) "Scores level" else "End frame?") },
             text = { Text(if (tied) "The frame is tied. Start a respotted black to decide the winner." else "The player with the higher score will be recorded as the winner.") },
             confirmButton = {
-                TextButton(onClick = {
+                ArtworkButton(R.drawable.action_confirm, if (tied) "Respotted black" else "Confirm frame", {
                     showEndFrame = false
                     if (tied) showRespottedBlackDialog = true
                     else {
                         val winner = if (state.player(PlayerId.ONE).score > state.player(PlayerId.TWO).score) PlayerId.ONE else PlayerId.TWO
                         update(MatchEngine.finishFrame(session, winner))
+                        selectedTab = AppTab.FRAME_COMPLETE
                     }
-                }) { Text(if (tied) "RESPOT BLACK" else "CONFIRM") }
+                }, Modifier.width(112.dp))
             },
-            dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
-    }
-
-    if (showRestoreConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showRestoreConfirmation = false; pendingRestoreJson = null },
-            title = { Text("Restore this backup?") },
-            text = { Text("The backup will replace the current match data after integrity validation. Your current valid data will first be retained as a recovery copy.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val restored = pendingRestoreJson?.let(store::restoreBackupJson) == true
-                    showRestoreConfirmation = false
-                    pendingRestoreJson = null
-                    if (restored) {
-                        archive = store.loadArchive()
-                        session = store.loadSession()
-                        showNewMatchSetup = false
-                        showMatchSummary = false
-                        selectedFrameForBreak = null
-                        selectedTab = AppTab.DASHBOARD
-                    } else showRestoreError = true
-                }) { Text("RESTORE") }
-            },
-            dismissButton = { TextButton(onClick = { showRestoreConfirmation = false; pendingRestoreJson = null }) { Text("CANCEL") } }
-        )
-    }
-    if (showRestoreError) {
-        AlertDialog(
-            onDismissRequest = { showRestoreError = false },
-            title = { Text("Backup could not be restored") },
-            text = { Text("The file is not a valid USTAAD backup, or it could not be read. Your existing match data has not been overwritten.") },
-            confirmButton = { TextButton(onClick = { showRestoreError = false }) { Text("OK") } }
-        )
-    }
-
-    if (showEndMatchConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showEndMatchConfirmation = false },
-            title = { Text("End this match?") },
-            text = { Text("The current unfinished frame will remain saved but will not be counted as a completed frame. You can start a new match afterwards.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showEndMatchConfirmation = false
-                    update(MatchEngine.endMatch(session))
-                    showMatchSummary = true
-                    selectedTab = AppTab.SCOREBOARD
-                }) { Text("END MATCH") }
-            },
-            dismissButton = { TextButton(onClick = { showEndMatchConfirmation = false }) { Text("CANCEL") } }
-        )
+            dismissButton = { ArtworkButton(R.drawable.action_cancel, "Cancel", { showEndFrame = false }, Modifier.width(112.dp)) })
     }
 
     if (showRespottedBlackDialog) {
@@ -517,6 +582,710 @@ fun UstaadApp(store: LocalMatchStore) {
     }
 }
 
+private data class BreakDetailItem(
+    val player: PlayerId,
+    val matchId: String,
+    val frameId: String,
+    val score: Int,
+    val timestampMillis: Long,
+    val events: List<RulesEvent>
+)
+
+private fun buildBreakDetails(archive: MatchArchive, session: MatchSession): List<BreakDetailItem> {
+    val current = session.state
+    val history = archive.frames.flatMap { it.scoringEvents } +
+        if (!current.frameFinished && !current.matchFinished) current.snookerRulesEvents else emptyList()
+    val sorted = history.sortedWith(compareBy<RulesEvent> { it.timestampMillis }.thenBy { it.sequence })
+    val results = mutableListOf<BreakDetailItem>()
+    var activePlayer: PlayerId? = null
+    var activeMatch = ""
+    var activeFrame = ""
+    var activeEvents = mutableListOf<RulesEvent>()
+
+    fun flush() {
+        val scoring = activeEvents.filter { it.type == RulesEventType.POT && it.points > 0 }
+        if (activePlayer != null && scoring.isNotEmpty()) {
+            results += BreakDetailItem(
+                activePlayer!!, activeMatch, activeFrame,
+                scoring.sumOf { it.points },
+                scoring.first().timestampMillis,
+                activeEvents.toList()
+            )
+        }
+        activeEvents = mutableListOf()
+        activePlayer = null
+    }
+
+    sorted.forEach { event ->
+        if (activePlayer != null && (
+            activePlayer != event.player || activeMatch != event.matchId || activeFrame != event.frameId
+        )) flush()
+        if (activePlayer == null) {
+            activePlayer = event.player
+            activeMatch = event.matchId
+            activeFrame = event.frameId
+        }
+        when (event.type) {
+            RulesEventType.POT, RulesEventType.COLOUR_NOMINATED, RulesEventType.FREE_BALL_NOMINATED -> activeEvents += event
+            RulesEventType.END_VISIT, RulesEventType.FOUL, RulesEventType.MISS -> {
+                if (event.type == RulesEventType.END_VISIT) activeEvents += event
+                flush()
+            }
+        }
+    }
+    flush()
+    return results.sortedByDescending { it.timestampMillis }
+}
+
+@Composable
+private fun SplashScreen() {
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painterResource(R.drawable.ustaad_club_background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Column(
+            Modifier.fillMaxSize().background(Color(0x77021A12)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painterResource(R.drawable.ustaad_logo_original),
+                contentDescription = "USTAAD",
+                modifier = Modifier.fillMaxWidth(.78f).height(180.dp),
+                contentScale = ContentScale.Fit
+            )
+            Text("THE GAME. THE LEGACY.", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.height(22.dp))
+            CircularProgressIndicator(color = Gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun FrameCompleteScreen(
+    session: MatchSession,
+    onNextFrame: () -> Unit,
+    onEndMatch: () -> Unit
+) {
+    val state = session.state
+    val winner = state.frameWinner
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("FRAME COMPLETE", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text("🏆", color = Gold, fontSize = 54.sp)
+        Image(
+            painterResource(R.drawable.ustaad_logo_original),
+            contentDescription = "USTAAD",
+            modifier = Modifier.fillMaxWidth(.58f).height(80.dp),
+            contentScale = ContentScale.Fit
+        )
+        NeonPanel("FRAME ${state.frameNumber} WINNER") {
+            Text(
+                when (winner) {
+                    PlayerId.ONE -> "SHOAIB"
+                    PlayerId.TWO -> "NAEEM"
+                    null -> "RESULT PENDING"
+                },
+                color = Gold, fontSize = 27.sp, fontWeight = FontWeight.Black
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(86.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("SHOAIB", color = Cream, fontWeight = FontWeight.Bold)
+                    Text(state.player(PlayerId.ONE).score.toString(), color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(86.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("NAEEM", color = Cream, fontWeight = FontWeight.Bold)
+                    Text(state.player(PlayerId.TWO).score.toString(), color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        DashboardImageTile(R.drawable.action_next_frame, "NEXT FRAME", "Continue the open-ended match", onNextFrame)
+        DashboardImageTile(R.drawable.action_end_match, "END MATCH", "Finish and view match summary", onEndMatch)
+    }
+}
+
+@Composable
+private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession) {
+    val breaks = remember(archive, session.state.snookerRulesEvents) { buildBreakDetails(archive, session) }
+    var expanded by remember { mutableIntStateOf(-1) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Text("BREAK DETAILS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("${breaks.size} recorded scoring visits", color = Muted, fontSize = 11.sp)
+        if (breaks.isEmpty()) {
+            NeonPanel("NO BREAKS RECORDED") {
+                Text("Scoring visits will appear here as ball-by-ball frames are completed.", color = Muted)
+            }
+        } else {
+            breaks.forEachIndexed { index, item ->
+                val playerName = if (item.player == PlayerId.ONE) "SHOAIB" else "NAEEM"
+                NeonPanel("$playerName  •  BREAK ${item.score}") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("FRAME ${item.frameId.substringAfterLast("frame-", "1")}", color = Muted, fontSize = 10.sp)
+                        Text(
+                            Instant.ofEpochMilli(item.timestampMillis).atZone(ZoneId.systemDefault())
+                                .format(DateTimeFormatter.ofPattern("dd MMM  HH:mm")),
+                            color = Muted, fontSize = 10.sp
+                        )
+                    }
+                    val sequence = item.events.filter { it.type == RulesEventType.POT }.flatMap { event ->
+                        event.balls.flatMap { ball ->
+                            if (ball == SnookerBall.RED) List(event.redCount) { ball }
+                            else listOf(ball)
+                        }
+                    }
+                    Text(sequence.joinToString("  •  ") { it.name }, color = Cream, fontSize = 11.sp)
+                    NeonActionButton(
+                        if (expanded == index) "HIDE EVENT DETAILS" else "VIEW EVENT DETAILS",
+                        { expanded = if (expanded == index) -1 else index },
+                        Modifier.fillMaxWidth(),
+                        compact = true
+                    )
+                    if (expanded == index) {
+                        item.events.forEach { event ->
+                            Text(
+                                "${event.sequence}. ${event.type}  •  +${event.points}  •  ${event.balls.joinToString()}",
+                                color = Muted, fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
+    var career by remember { mutableStateOf(true) }
+    val current = session.state
+    val frames = if (career) archive.frames else archive.frames.filter { it.matchId == current.matchId }
+    val includeLive = !current.frameFinished && !current.matchFinished
+    val events = frames.flatMap { it.scoringEvents } + if (includeLive) current.snookerRulesEvents else emptyList()
+    val shoaibPoints = frames.sumOf { it.shoaibScore } + if (includeLive) current.player(PlayerId.ONE).score else 0
+    val naeemPoints = frames.sumOf { it.naeemScore } + if (includeLive) current.player(PlayerId.TWO).score else 0
+    val shoaibHigh = maxOf(frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.ONE).highestBreak else 0)
+    val naeemHigh = maxOf(frames.maxOfOrNull { it.naeemHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.TWO).highestBreak else 0)
+    val fouls = events.count { it.type == RulesEventType.FOUL }
+    val misses = events.count { it.type == RulesEventType.MISS }
+    val breakRecords = buildBreakDetails(archive, session)
+    val shoaibBreaks = breakRecords.filter { it.player == PlayerId.ONE }
+    val naeemBreaks = breakRecords.filter { it.player == PlayerId.TWO }
+    val shoaibAverageBreak = if (shoaibBreaks.isEmpty()) 0 else shoaibBreaks.sumOf { it.score } / shoaibBreaks.size
+    val naeemAverageBreak = if (naeemBreaks.isEmpty()) 0 else naeemBreaks.sumOf { it.score } / naeemBreaks.size
+    val potCounts = SnookerBall.values().associateWith { ball ->
+        events.filter { it.type == RulesEventType.POT }.sumOf { event ->
+            if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
+            else event.balls.count { it == ball }
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("MATCH STATISTICS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            NeonActionButton("CAREER", { career = true }, Modifier.weight(1f), selected = career, compact = true)
+            NeonActionButton("CURRENT MATCH", { career = false }, Modifier.weight(1f), accent = Color(0xFF43D8FF), selected = !career, compact = true)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "POINTS SCORED", shoaibPoints.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "POINTS SCORED", naeemPoints.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "HIGHEST BREAK", shoaibHigh.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "HIGHEST BREAK", naeemHigh.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "AVERAGE BREAK", shoaibAverageBreak.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "AVERAGE BREAK", naeemAverageBreak.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("FOULS", "RECORDED", fouls.toString(), Color(0xFFFF666B), Modifier.weight(1f))
+            RecordDisplayCompact("MISSES", "RECORDED", misses.toString(), Gold, Modifier.weight(1f))
+        }
+        NeonPanel("POTS BY COLOUR") {
+            StatisticsBarChart(potCounts)
+        }
+        NeonPanel("POINTS PER FRAME") {
+            val recentFrames = frames.sortedBy { it.completedAtMillis }.takeLast(12)
+            if (recentFrames.isEmpty()) {
+                Text("Completed frame scores will appear here.", color = Muted, fontSize = 10.sp)
+            } else {
+                val maxScore = recentFrames.maxOf { maxOf(it.shoaibScore, it.naeemScore) }.coerceAtLeast(1)
+                recentFrames.forEach { frame ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("F${frame.frameNumber}", color = Muted, fontSize = 9.sp, modifier = Modifier.width(24.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha=.08f), RoundedCornerShape(5.dp))) {
+                                Box(Modifier.fillMaxWidth(frame.shoaibScore.toFloat() / maxScore).fillMaxHeight().background(Color(0xFF35E45D), RoundedCornerShape(5.dp)))
+                            }
+                            Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha=.08f), RoundedCornerShape(5.dp))) {
+                                Box(Modifier.fillMaxWidth(frame.naeemScore.toFloat() / maxScore).fillMaxHeight().background(Color(0xFFFF555D), RoundedCornerShape(5.dp)))
+                            }
+                        }
+                        Text("${frame.shoaibScore}-${frame.naeemScore}", color = Cream, fontSize = 9.sp)
+                    }
+                }
+            }
+            Text("Shoaib / Naeem  •  ${frames.size} completed frames", color = Muted, fontSize = 10.sp)
+        }
+        selectedBall?.let { ball ->
+            Text("${ball.name}  •  ${values[ball] ?: 0} pots recorded", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession) {
+    var player by remember { mutableStateOf(PlayerId.ONE) }
+    val frames = archive.frames
+    val live = session.state.takeIf { !it.frameFinished && !it.matchFinished }
+    val highest = maxOf(
+        frames.maxOfOrNull { if (player == PlayerId.ONE) it.shoaibHighestBreak else it.naeemHighestBreak } ?: 0,
+        live?.player(player)?.highestBreak ?: 0
+    )
+    val points = frames.sumOf { if (player == PlayerId.ONE) it.shoaibScore else it.naeemScore } +
+        (live?.player(player)?.score ?: 0)
+    val pots = SnookerBall.values().associateWith { ball ->
+        frames.flatMap { it.scoringEvents }.plus(live?.snookerRulesEvents.orEmpty())
+            .filter { it.type == RulesEventType.POT && it.player == player }
+            .sumOf { event ->
+                if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
+                else event.balls.count { it == ball }
+            }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("PLAYER ANALYTICS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonActionButton("SHOAIB", { player = PlayerId.ONE }, Modifier.weight(1f), selected = player == PlayerId.ONE, compact = true)
+            NeonActionButton("NAEEM", { player = PlayerId.TWO }, Modifier.weight(1f), accent = Color(0xFFFF6268), selected = player == PlayerId.TWO, compact = true)
+        }
+        Image(
+            painterResource(if (player == PlayerId.ONE) R.drawable.shoaib_avatar else R.drawable.naeem_avatar),
+            contentDescription = null,
+            modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally).clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "POINTS", points.toString(), Gold, Modifier.weight(1f))
+            RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "BEST BREAK", highest.toString(), Gold, Modifier.weight(1f))
+        }
+        NeonPanel("POTS BY COLOUR") { StatisticsBarChart(pots) }
+        NeonPanel("FRAME PERFORMANCE") {
+            val scores = frames.sortedBy { it.completedAtMillis }.takeLast(12)
+            scores.forEach { frame ->
+                val score = if (player == PlayerId.ONE) frame.shoaibScore else frame.naeemScore
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("FRAME ${frame.frameNumber}", color = Muted, fontSize = 11.sp)
+                    Text(score.toString(), color = Gold, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (scores.isEmpty()) Text("Performance history will appear after completed frames.", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun StatisticsBarChart(values: Map<SnookerBall, Int>) {
+    var selectedBall by remember { mutableStateOf<SnookerBall?>(null) }
+    val maximum = (values.values.maxOrNull() ?: 0).coerceAtLeast(1)
+    val faces = mapOf(
+        SnookerBall.RED to Color(0xFFE12624), SnookerBall.YELLOW to Color(0xFFFFD52F),
+        SnookerBall.GREEN to Color(0xFF20B94E), SnookerBall.BROWN to Color(0xFF8A4C25),
+        SnookerBall.BLUE to Color(0xFF1477E8), SnookerBall.PINK to Color(0xFFED6B9A),
+        SnookerBall.BLACK to Color(0xFF171B1A)
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { (ball, count) ->
+            Row(Modifier.fillMaxWidth().clickable { selectedBall = ball }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(ball.name.take(3), color = if (selectedBall == ball) Gold else Cream, fontSize = 10.sp, modifier = Modifier.width(34.dp))
+                Box(Modifier.weight(1f).height(13.dp).background(Color.White.copy(alpha = .08f), RoundedCornerShape(8.dp))) {
+                    Box(Modifier.fillMaxWidth(count.toFloat() / maximum).fillMaxHeight().background(faces.getValue(ball), RoundedCornerShape(8.dp)))
+                }
+                Text(count.toString(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
+            }
+        }
+        selectedBall?.let { ball ->
+            Text("${ball.name}  •  ${values[ball] ?: 0} pots recorded", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun MatchSummaryScreen(
+    session: MatchSession,
+    archive: MatchArchive,
+    onDashboard: () -> Unit,
+    onNewMatch: () -> Unit
+) {
+    val state = session.state
+    val shoaib = state.player(PlayerId.ONE)
+    val naeem = state.player(PlayerId.TWO)
+    val completedFrames = archive.frames.filter { it.matchId == state.matchId }
+    val matchRecord = archive.matches.firstOrNull { it.matchId == state.matchId }
+    val winner = when (matchRecord?.winner) {
+        PlayerId.ONE -> "SHOAIB"
+        PlayerId.TWO -> "NAEEM"
+        null -> when {
+        shoaib.framesWon > naeem.framesWon -> "SHOAIB"
+        naeem.framesWon > shoaib.framesWon -> "NAEEM"
+        else -> "MATCH LEVEL"
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("MATCH SUMMARY", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Image(
+            painterResource(R.drawable.ustaad_logo_original),
+            contentDescription = "USTAAD",
+            modifier = Modifier.fillMaxWidth(.62f).height(76.dp),
+            contentScale = ContentScale.Fit
+        )
+        NeonPanel("FINAL MATCH RESULT") {
+            Text(winner, color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(88.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("SHOAIB", color = Cream, fontWeight = FontWeight.Bold)
+                    Text(shoaib.framesWon.toString(), color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(88.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("NAEEM", color = Cream, fontWeight = FontWeight.Bold)
+                    Text(naeem.framesWon.toString(), color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            Text("${matchRecord?.completedFrameCount ?: completedFrames.size} completed frames recorded", color = Muted, fontSize = 11.sp)
+            if (matchRecord?.unfinishedFrameNumber != null) {
+                Text(
+                    "Unfinished frame ${matchRecord.unfinishedFrameNumber}: ${matchRecord.unfinishedShoaibScore} - ${matchRecord.unfinishedNaeemScore}. Not counted.",
+                    color = Muted, fontSize = 10.sp
+                )
+            }
+        }
+        NeonPanel("FRAME RESULTS") {
+            if (completedFrames.isEmpty()) {
+                Text("No completed frames in this match.", color = Muted)
+            } else {
+                completedFrames.sortedBy { it.frameNumber }.forEach { frame ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("FRAME ${frame.frameNumber}", color = Cream, fontWeight = FontWeight.Bold)
+                        Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Gold, fontWeight = FontWeight.Black)
+                        Text(if (frame.winner == PlayerId.ONE) "SHO" else "NAE", color = Cream, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        ArtworkButton(R.drawable.action_new_match, "New match", onNewMatch, Modifier.fillMaxWidth())
+        ArtworkButton(R.drawable.action_home, "Home", onDashboard, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun DashboardScreen(
+    archive: MatchArchive,
+    session: MatchSession,
+    startingPlayer: PlayerId,
+    onStartingPlayerChange: (PlayerId) -> Unit,
+    onNewMatch: () -> Unit,
+    onResume: () -> Unit,
+    onStatistics: () -> Unit,
+    onRecords: () -> Unit,
+    onPlayerAnalytics: () -> Unit,
+    onBreakDetails: () -> Unit,
+    onHeadToHead: () -> Unit,
+    onHistory: () -> Unit,
+    onSettings: () -> Unit
+) {
+    val state = session.state
+    val active = !state.matchFinished && (
+        state.frameNumber > 1 || state.player(PlayerId.ONE).score > 0 ||
+        state.player(PlayerId.TWO).score > 0 || state.frameEvents.isNotEmpty()
+    )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ustaad_logo_original),
+            contentDescription = "USTAAD",
+            modifier = Modifier.fillMaxWidth(.72f).height(84.dp),
+            contentScale = ContentScale.Fit
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(94.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                Text("SHOAIB", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+            }
+            Text("VS", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(94.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                Text("NAEEM", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        Text("WHO BREAKS OFF?", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonActionButton(
+                "SHOAIB BREAKS",
+                { onStartingPlayerChange(PlayerId.ONE) },
+                Modifier.weight(1f),
+                selected = startingPlayer == PlayerId.ONE,
+                compact = true
+            )
+            NeonActionButton(
+                "NAEEM BREAKS",
+                { onStartingPlayerChange(PlayerId.TWO) },
+                Modifier.weight(1f),
+                accent = Color(0xFFFF6268),
+                selected = startingPlayer == PlayerId.TWO,
+                compact = true
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardImageTile(R.drawable.action_new_match, "New Match", "Start a fresh open-ended match", onNewMatch, Modifier.weight(1f))
+            if (active) DashboardImageTile(
+                R.drawable.action_resume_match, "Resume Match",
+                "Frame ${state.frameNumber}  •  ${state.player(PlayerId.ONE).score} - ${state.player(PlayerId.TWO).score}",
+                onResume, Modifier.weight(1f)
+            ) else Spacer(Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardImageTile(R.drawable.action_statistics, "Statistics", "Match and career figures", onStatistics, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_records, "Records", "Personal bests", onRecords, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_settings, "Settings", "App preferences", onSettings, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeonActionButton("HEAD TO HEAD", onHeadToHead, Modifier.weight(1f), accent = Color(0xFF43D8FF))
+            NeonActionButton("PLAYER ANALYTICS", onPlayerAnalytics, Modifier.weight(1f), accent = Gold)
+        }
+        DashboardImageTile(R.drawable.screen_frame_details, "Break Details", "Visit-by-visit scoring", onBreakDetails, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun DashboardImageTile(
+    image: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
+    Surface(
+        onClick = action,
+        modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp)
+            .border(1.5.dp, Gold.copy(alpha = .85f), RoundedCornerShape(16.dp))
+            .shadow(8.dp, RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent
+    ) {
+        Column(
+            Modifier.fillMaxSize().background(Color(0x55021A12)).padding(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = painterResource(image),
+                contentDescription = title,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentScale = ContentScale.Fit
+            )
+            Text(subtitle, color = Cream, fontSize = 9.sp, maxLines = 1, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun ArtworkButton(
+    image: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
+    Surface(
+        onClick = action,
+        enabled = enabled,
+        modifier = modifier.height(if (LocalCompactLayout.current) 54.dp else 62.dp)
+            .border(1.5.dp, Gold.copy(alpha = if (enabled) .9f else .25f), RoundedCornerShape(12.dp))
+            .shadow(if (enabled) 7.dp else 0.dp, RoundedCornerShape(12.dp)),
+        shape = RoundedCornerShape(12.dp),
+        color = Color.Transparent
+    ) {
+        Image(
+            painter = painterResource(image),
+            contentDescription = label,
+            modifier = Modifier.fillMaxSize().padding(2.dp),
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    store: LocalMatchStore,
+    compactLayout: Boolean,
+    soundEnabled: Boolean,
+    onSoundChange: (Boolean) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsChange: (Boolean) -> Unit,
+    onCompactLayoutChange: (Boolean) -> Unit,
+    onRestore: () -> Unit
+) {
+    var backupText by remember { mutableStateOf("") }
+    var backupMessage by remember { mutableStateOf("") }
+    var showOverwriteConfirm by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
+    fun applyRestore(raw: String, allowOverwrite: Boolean = false) {
+        backupText = raw
+        when (store.restoreBackupJson(raw, allowOverwrite)) {
+            BackupRestoreResult.RESTORED -> {
+                backupMessage = "Backup restored successfully."
+                showOverwriteConfirm = false
+                onRestore()
+            }
+            BackupRestoreResult.INVALID_BACKUP -> backupMessage = "Backup is invalid or incomplete. No records were changed."
+            BackupRestoreResult.NEWER_LOCAL_DATA -> showOverwriteConfirm = true
+        }
+    }
+
+    fun restore(allowOverwrite: Boolean = false) = applyRestore(backupText, allowOverwrite)
+
+    val backupFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                val output = context.contentResolver.openOutputStream(uri) ?: error("Unable to open backup file")
+                output.bufferedWriter().use { it.write(store.exportBackupJson()) }
+            }
+            backupMessage = if (result.isSuccess) "Backup file saved successfully." else "Unable to save backup file."
+        }
+    }
+    val restoreFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val raw = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (raw.isNullOrBlank()) backupMessage = "Unable to read a valid backup file."
+            else applyRestore(raw, false)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("SETTINGS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        NeonPanel("APPEARANCE") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Theme", color = Cream)
+                Text("Emerald & Gold", color = Gold, fontWeight = FontWeight.Bold)
+            }
+            Text("The approved USTAAD club theme is the default appearance.", color = Muted, fontSize = 10.sp)
+        }
+        NeonPanel("PREFERENCES") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Sound preference", color = Cream)
+                Switch(soundEnabled, onSoundChange)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Haptic preference", color = Cream)
+                Switch(hapticsEnabled, onHapticsChange)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Compact controls", color = Cream)
+                Switch(compactLayout, onCompactLayoutChange)
+            }
+        }
+        NeonPanel("BACKUP & RESTORE") {
+            Text("Save a backup file or copy the JSON. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 10.sp)
+            NeonActionButton(
+                "SAVE BACKUP FILE",
+                { backupFileLauncher.launch("USTAAD-backup.json") },
+                Modifier.fillMaxWidth(),
+                Gold
+            )
+            NeonActionButton(
+                "RESTORE FROM FILE",
+                { restoreFileLauncher.launch(arrayOf("application/json")) },
+                Modifier.fillMaxWidth(),
+                Color(0xFF43D8FF)
+            )
+            NeonActionButton(
+                "COPY BACKUP JSON",
+                {
+                    backupText = store.exportBackupJson()
+                    clipboard.setText(AnnotatedString(backupText))
+                    backupMessage = "Backup copied. Paste it into a safe document for storage."
+                },
+                Modifier.fillMaxWidth(),
+                Gold
+            )
+            OutlinedTextField(
+                value = backupText,
+                onValueChange = { backupText = it },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
+                label = { Text("Paste backup JSON here") },
+                minLines = 3,
+                maxLines = 6
+            )
+            NeonActionButton(
+                "RESTORE BACKUP",
+                { restore(false) },
+                Modifier.fillMaxWidth(),
+                Color(0xFF43D8FF),
+                enabled = backupText.isNotBlank()
+            )
+            if (backupMessage.isNotBlank()) Text(backupMessage, color = Gold, fontSize = 10.sp)
+        }
+        NeonPanel("ABOUT USTAAD") {
+            Text("USTAAD  •  Live snooker scoring for Shoaib and Naeem.", color = Cream)
+            Text("Offline-first scoring. Match records stay on this device.", color = Muted, fontSize = 10.sp)
+        }
+    }
+
+    if (showOverwriteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showOverwriteConfirm = false },
+            title = { Text("Replace newer local records?") },
+            text = { Text("This backup is older than the data currently on this device, or the current data has no reliable timestamp. Your current valid records will be kept as recovery copies, but restoring will replace the active records. Continue?") },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Restore and replace", { restore(true) }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Cancel restore", { showOverwriteConfirm = false }, Modifier.width(112.dp))
+            }
+        )
+    }
+}
+
 @Composable
 private fun ScoreboardScreen(
     session: MatchSession,
@@ -529,16 +1298,26 @@ private fun ScoreboardScreen(
     onUndo: () -> Unit,
     onEnd: () -> Unit,
     onEndMatch: () -> Unit,
+    onDashboard: () -> Unit,
+    onStatistics: () -> Unit,
+    onSaveExit: () -> Unit,
     onNewFrame: () -> Unit,
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (SnookerBall?, Boolean, FoulType) -> Unit,
+    onRulesFoul: (FoulType, SnookerBall?, Int?, Boolean) -> Unit,
     onRulesMiss: (Boolean) -> Unit,
     onNominateFreeBall: (SnookerBall) -> Unit,
     onNominateColour: (SnookerBall) -> Unit
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
+    var showMenu by remember { mutableStateOf(false) }
+    var showFoulEntry by remember { mutableStateOf(false) }
+    var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
+    var selectedFoulType by remember { mutableStateOf(FoulType.WRONG_BALL_FIRST) }
+    var selectedBallConcerned by remember { mutableStateOf<SnookerBall?>(null) }
+    var foulBallOnValue by remember { mutableIntStateOf(4) }
+    var opponentSnookered by remember { mutableStateOf(false) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -550,10 +1329,30 @@ private fun ScoreboardScreen(
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                NeonActionButton("END MATCH", onEndMatch, accent = Gold, compact = true)
+            }
+            Box {
+                ArtworkButton(R.drawable.action_menu, "Menu", { showMenu = true }, Modifier.width(68.dp))
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("PAUSE / DASHBOARD") },
+                        onClick = { showMenu = false; onDashboard() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("MATCH STATISTICS") },
+                        onClick = { showMenu = false; onStatistics() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("SAVE & EXIT") },
+                        onClick = { showMenu = false; onSaveExit() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("END MATCH") },
+                        onClick = { showMenu = false; onEndMatch() }
+                    )
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -565,7 +1364,7 @@ private fun ScoreboardScreen(
 
         if (rules == null) {
             if (leftPlayer.score == 0 && rightPlayer.score == 0 && !state.frameFinished) {
-                NeonActionButton("START BALL-BY-BALL SCORING", onStartRules, Modifier.fillMaxWidth(), Color(0xFF39F477))
+                ArtworkButton(R.drawable.action_live, "Live scoring", onStartRules, Modifier.fillMaxWidth())
                 Text("Seven individual ball controls • automatic scoring • visit stays open until ended",
                     color = Muted, fontSize = 11.sp)
             } else {
@@ -641,58 +1440,36 @@ private fun ScoreboardScreen(
                     }
                 }
             }
-            Text("FOUL TYPE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = { onRulesFoul(null, false, FoulType.CUE_BALL_POTTED) },
-                    modifier = Modifier.size(48.dp).border(1.dp, Gold, CircleShape),
-                    shape = CircleShape,
-                    color = Color.Transparent
-                ) {
-                    Image(painterResource(R.drawable.white_ball), contentDescription = "Cue ball potted", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                }
-                listOf(
-                    FoulType.DOUBLE_HIT to "DOUBLE HIT",
-                    FoulType.PUSH_SHOT to "PUSH SHOT",
-                    FoulType.JUMP_SHOT to "JUMP SHOT"
-                ).forEach { (type, label) ->
-                    NeonActionButton(label, { onRulesFoul(null, false, type) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NeonActionButton("TOUCHING BALL MOVED", { onRulesFoul(null, false, FoulType.TOUCHING_BALL_MOVED) },
-                    Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("WRONG BALL POTTED", { onRulesFoul(null, false, FoulType.WRONG_BALL_POTTED) },
-                    Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-            }
-            Text("FOUL • BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
-                SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    row.forEach { ball ->
-                        NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false, FoulType.WRONG_BALL_FIRST) },
-                            Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                    }
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.weight(1f), enabled = !rules.frameFinished)
+                ArtworkButton(R.drawable.action_miss, "Miss", { onRulesMiss(false) }, Modifier.weight(1f), enabled = !rules.frameFinished)
+                NeonActionButton("FOUL + MISS", { selectedFoulType = FoulType.FOUL_AND_MISS; showFoulEntry = true }, Modifier.weight(1.25f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true, FoulType.WRONG_BALL_FIRST) }, Modifier.weight(1.4f),
-                    Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("MISS", { onRulesMiss(false) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-                NeonActionButton("MISS + FREE BALL", { onRulesMiss(true) }, Modifier.weight(1.35f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("UNDO", onUndo, Modifier.weight(1f), Color(0xFFFFC857), compact = true, enabled = session.undo.isNotEmpty())
-                NeonActionButton("END VISIT", onEndVisit, Modifier.weight(1.35f), Color(0xFF39F477), compact = true, enabled = !rules.frameFinished)
+                ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
+                ArtworkButton(R.drawable.action_next_player, "End visit", onEndVisit, Modifier.weight(1.35f), enabled = !rules.frameFinished)
             }
             if (rules.frameFinished) {
                 Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
             } else {
-                Text("Recent events", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                rules.let { current ->
-                    session.state.frameEvents.takeLast(3).reversed().forEach { event ->
-                        Text("• $event", color = Cream, fontSize = 10.sp, maxLines = 1)
+                Text("RECENT EVENTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val recentEvents = session.state.snookerRulesEvents.takeLast(4).reversed()
+                if (recentEvents.isEmpty()) {
+                    Text("No scoring events yet.", color = Muted, fontSize = 10.sp)
+                } else {
+                    recentEvents.forEach { event ->
+                        TextButton(
+                            onClick = { selectedEvent = event },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                "${event.sequence}. ${event.player} • ${event.type} • +${event.points}",
+                                color = Cream,
+                                fontSize = 10.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -705,36 +1482,176 @@ private fun ScoreboardScreen(
         if (rules != null && !rules.frameFinished && !state.respottedBlack) {
             Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
         }
+        ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.fillMaxWidth())
+    }
+    if (showFoulEntry) {
+        AlertDialog(
+            onDismissRequest = { showFoulEntry = false },
+            title = { Text("FOUL ENTRY") },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("FOUL TYPE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    FoulType.values().filter { it != FoulType.MISS }
+                        .chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                row.forEach { type ->
+                                    NeonActionButton(
+                                        type.name.replace('_', ' '),
+                                        { selectedFoulType = type },
+                                        Modifier.weight(1f),
+                                        accent = if (selectedFoulType == type) Gold else Color(0xFFFF555D),
+                                        selected = selectedFoulType == type,
+                                        compact = true
+                                    )
+                                }
+                            }
+                        }
+                    Text("BALL INVOLVED", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        NeonActionButton(
+                            "UNKNOWN",
+                            { selectedBallConcerned = null },
+                            Modifier.weight(1f),
+                            accent = if (selectedBallConcerned == null) Gold else Color(0xFF52645A),
+                            selected = selectedBallConcerned == null,
+                            compact = true
+                        )
+                        SnookerBall.values().take(3).forEach { ball ->
+                            NeonActionButton(
+                                ball.name,
+                                { selectedBallConcerned = ball },
+                                Modifier.weight(1f),
+                                accent = if (selectedBallConcerned == ball) Gold else Color(0xFF52645A),
+                                selected = selectedBallConcerned == ball,
+                                compact = true
+                            )
+                        }
+                    }
+                    SnookerBall.values().drop(3).chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            row.forEach { ball ->
+                                NeonActionButton(
+                                    ball.name,
+                                    { selectedBallConcerned = ball },
+                                    Modifier.weight(1f),
+                                    accent = if (selectedBallConcerned == ball) Gold else Color(0xFF52645A),
+                                    selected = selectedBallConcerned == ball,
+                                    compact = true
+                                )
+                            }
+                        }
+                    }
+                    if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
+                        Text("BALL-ON VALUE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            (2..7).forEach { value ->
+                                NeonActionButton(
+                                    value.toString(),
+                                    { foulBallOnValue = value },
+                                    Modifier.weight(1f),
+                                    accent = if (foulBallOnValue == value) Gold else Color(0xFF52645A),
+                                    selected = foulBallOnValue == value,
+                                    compact = true
+                                )
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Opponent snookered", color = Cream, fontSize = 12.sp)
+                        Switch(opponentSnookered, { opponentSnookered = it })
+                    }
+                    Text("The penalty is calculated by the rules engine from the ball-on and ball involved.", color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Confirm foul", {
+                    val currentBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
+                    onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue, opponentSnookered)
+                    showFoulEntry = false
+                }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Cancel foul entry", { showFoulEntry = false }, Modifier.width(112.dp))
+            }
+        )
+    }
+    selectedEvent?.let { event ->
+        val isLatest = event.eventId == session.state.snookerRulesEvents.lastOrNull()?.eventId
+        AlertDialog(
+            onDismissRequest = { selectedEvent = null },
+            title = { Text("EVENT #${event.sequence}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("PLAYER  •  ${if (event.player == PlayerId.ONE) "SHOAIB" else "NAEEM"}", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("ACTION  •  ${event.type}", color = Cream)
+                    Text("BALLS  •  ${event.balls.joinToString().ifBlank { "None" }}", color = Cream)
+                    Text("BALL ON  •  ${event.ballOn.name}", color = Cream)
+                    Text("POINTS  •  +${event.points}   PENALTY  •  ${event.penalty}", color = Cream)
+                    event.foul?.let { Text("FOUL  •  ${it.name}", color = Color(0xFFFF7777)) }
+                    event.decision?.let { Text("DECISION  •  $it", color = Muted) }
+                    Text(
+                        Instant.ofEpochMilli(event.timestampMillis).atZone(ZoneId.systemDefault())
+                            .format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss")),
+                        color = Muted, fontSize = 10.sp
+                    )
+                }
+            },
+            confirmButton = {
+                if (isLatest) {
+                    ArtworkButton(R.drawable.action_undo, "Undo event", {
+                        onUndo()
+                        selectedEvent = null
+                    }, Modifier.width(112.dp))
+                } else {
+                    ArtworkButton(R.drawable.action_cancel, "Close event details", { selectedEvent = null }, Modifier.width(112.dp))
+                }
+            },
+            dismissButton = {
+                if (isLatest) ArtworkButton(R.drawable.action_cancel, "Close event details", { selectedEvent = null }, Modifier.width(112.dp))
+            }
+        )
     }
 }
 
 @Composable
 private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
-    val ballImage = when (ball) {
-        SnookerBall.RED -> R.drawable.red_ball
-        SnookerBall.YELLOW -> R.drawable.yellow_ball
-        SnookerBall.GREEN -> R.drawable.green_ball
-        SnookerBall.BROWN -> R.drawable.brown_ball
-        SnookerBall.BLUE -> R.drawable.blue_ball
-        SnookerBall.PINK -> R.drawable.pink_ball
-        SnookerBall.BLACK -> R.drawable.black_ball
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
     }
     Surface(
-        onClick = onClick,
+        onClick = action,
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier.size(54.dp)
-            .border(2.dp, Color(0xFFFFE9A8), CircleShape)
-            .shadow(7.dp, CircleShape),
-        tonalElevation = 5.dp
+        modifier = Modifier.size(58.dp)
+            .border(1.5.dp, Color(0xFFFFE9A8), CircleShape)
+            .shadow(8.dp, CircleShape),
+        tonalElevation = 0.dp
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Image(painterResource(ballImage), contentDescription = ball.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            Text(ball.points.toString(), color = if (ball == SnookerBall.YELLOW || ball == SnookerBall.PINK) Color(0xFF20170B) else Color.White,
-                fontSize = 20.sp, fontWeight = FontWeight.Black)
-        }
+        Image(
+            painter = painterResource(ballResource(ball)),
+            contentDescription = ball.name,
+            modifier = Modifier.fillMaxSize().padding(1.dp),
+            contentScale = ContentScale.Fit
+        )
     }
+}
+
+private fun ballResource(ball: SnookerBall): Int = when (ball) {
+    SnookerBall.RED -> R.drawable.ball_red
+    SnookerBall.YELLOW -> R.drawable.ball_yellow
+    SnookerBall.GREEN -> R.drawable.ball_green
+    SnookerBall.BROWN -> R.drawable.ball_brown
+    SnookerBall.BLUE -> R.drawable.ball_blue
+    SnookerBall.PINK -> R.drawable.ball_pink
+    SnookerBall.BLACK -> R.drawable.ball_black
 }
 
 @Composable
@@ -748,20 +1665,25 @@ private fun PlayerScorePanel(
 ) {
     val edge = if (isActive) Color(0xFF39F36A) else Color(0xFFB54A4A)
     Card(
-        modifier.paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
-            .shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
+        modifier.shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
             .border(if (isActive) 1.8.dp else 1.dp, edge.copy(alpha = if (isActive) .9f else .35f), RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20)),
         border = androidx.compose.foundation.BorderStroke(1.dp, edge.copy(alpha = if (isActive) 0.9f else 0.3f))
     ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
-                .background(Color(0x66031D14)).padding(horizontal = 5.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
+        Box(Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(R.drawable.ustaad_content_panel_background),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop
+            )
+            Column(
+                Modifier.fillMaxWidth().background(Color(0x99031D14))
+                    .padding(horizontal = 5.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
             Text(
                 when {
                     isActive && respottedBlack -> "AT BLACK"
@@ -794,29 +1716,49 @@ private fun PlayerScorePanel(
             )
             Text("Highest break ${player.highestBreak}", color = Cream, fontSize = 11.sp)
             Text("Frames ${player.framesWon}", color = Muted, fontSize = 11.sp)
+            }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod: (RivalryPeriod) -> Unit) {
-    val wins = RivalryStats.calculate(archive.frames, period)
-    val chart = archiveChart(archive.frames, period)
-    val yearly = archiveChart(archive.frames, RivalryPeriod.YEARLY)
-    var selectedBucket by remember(period) { mutableIntStateOf(-1) }
+private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit) {
+    var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
+    var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+    val wins = RivalryStats.calculateMatches(archive.matches, filter, rangeStart, rangeEnd)
+    val chart = matchArchiveChart(archive.matches, filter, rangeStart, rangeEnd)
+    val yearChart = matchArchiveChart(
+        archive.matches, HeadToHeadFilter.DATE_RANGE,
+        LocalDate.now().withDayOfYear(1), LocalDate.now()
+    )
+    var selectedBucket by remember(filter) { mutableIntStateOf(-1) }
     var selectedMonth by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("THE RIVALRY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            RivalryPeriod.values().forEach { p ->
+            HeadToHeadFilter.values().forEach { option ->
                 NeonActionButton(
-                    text = p.name.lowercase().replaceFirstChar { it.uppercase() },
-                    onClick = { onPeriod(p) },
+                    text = when (option) {
+                        HeadToHeadFilter.ALL_TIME -> "ALL TIME"
+                        HeadToHeadFilter.LAST_FIVE -> "LAST 5"
+                        HeadToHeadFilter.LAST_TEN -> "LAST 10"
+                        HeadToHeadFilter.DATE_RANGE -> "DATES"
+                    },
+                    onClick = { onFilter(option) },
                     modifier = Modifier.weight(1f),
-                    accent = if (period == p) Color(0xFF37F477) else Color(0xFF287A54),
-                    selected = period == p,
+                    accent = if (filter == option) Color(0xFF37F477) else Color(0xFF287A54),
+                    selected = filter == option,
                     compact = true
                 )
+            }
+        }
+        if (filter == HeadToHeadFilter.DATE_RANGE) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonActionButton("FROM  ${rangeStart.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showStartPicker = true }, Modifier.weight(1f), compact = true)
+                NeonActionButton("TO  ${rangeEnd.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showEndPicker = true }, Modifier.weight(1f), compact = true)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -824,72 +1766,123 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
             Text("VS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
             RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
-        val ratioTotal = (wins.shoaib + wins.naeem).coerceAtLeast(1)
-        val shPercent = wins.shoaib * 100 / ratioTotal
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text("WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
+        if (wins.shoaib + wins.naeem == 0) {
+            Text("NO DECIDED MATCHES IN THIS FILTER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        } else {
+            val ratioTotal = wins.shoaib + wins.naeem
+            val shPercent = wins.shoaib * 100 / ratioTotal
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("MATCH WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
+            }
+            Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
+                Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
+                Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
+            }
         }
-        Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
-            Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
-            Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
-        }
-        NeonPanel("FRAMES WON • " + period.name) {
-            Text("FROM SAVED MATCH HISTORY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        NeonPanel("MATCHES WON • ${filter.name.replace('_', ' ')}") {
+            Text("FROM COMPLETED MATCH RECORDS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
             if (selectedBucket in chart.third.indices) {
-                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]} frames  |  Naeem ${chart.second[selectedBucket]} frames", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]}  |  Naeem ${chart.second[selectedBucket]}", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text("Tap any bar to see both players’ frame wins for that period.", color = Muted, fontSize = 10.sp)
+                Text("Tap a bar to inspect the selected match period.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
                 LegendDot(Color(0xFFFF4A50), "Naeem")
                 Spacer(Modifier.weight(1f))
-                Text((wins.shoaib + wins.naeem).toString() + " frames", color = Muted, fontSize = 10.sp)
+                Text("${wins.shoaib + wins.naeem} decided matches", color = Muted, fontSize = 10.sp)
             }
         }
-        NeonPanel("YEARLY FORM • MONTH BY MONTH") {
-            RivalryLineChart(yearly.first, yearly.second) { selectedMonth = it }
-            if (selectedMonth in yearly.third.indices) {
-                Text("${yearly.third[selectedMonth]}  •  Shoaib ${yearly.first[selectedMonth]} frames  |  Naeem ${yearly.second[selectedMonth]} frames", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        NeonPanel("CURRENT YEAR • MATCH WINS BY MATCH") {
+            RivalryLineChart(yearChart.first, yearChart.second) { selectedMonth = it }
+            if (selectedMonth in yearChart.third.indices) {
+                Text("${yearChart.third[selectedMonth]}  •  Shoaib ${yearChart.first[selectedMonth]}  |  Naeem ${yearChart.second[selectedMonth]}", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text("Tap a monthly point to compare frame wins.", color = Muted, fontSize = 10.sp)
+                Text("Tap a match marker to compare the result.", color = Muted, fontSize = 10.sp)
             }
         }
+    }
+
+    deleteTarget?.let { matchId ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete this match?") },
+            text = { Text("This removes the match result and all its completed-frame details from the local archive. A recovery copy is retained.") },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Delete match", {
+                    onDeleteMatch(matchId)
+                    deleteTarget = null
+                    expandedMatch = null
+                }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Cancel deletion", { deleteTarget = null }, Modifier.width(112.dp))
+            }
+        )
+    }
+    if (showStartPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showStartPicker = false
+                }) { Text("SET START") }
+            },
+            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
+    }
+    if (showEndPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeEnd = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showEndPicker = false
+                }) { Text("SET END") }
+            },
+            dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
     }
 }
 
-private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Triple<List<Int>, List<Int>, List<String>> {
-    val today = LocalDate.now()
-    val zone = ZoneId.systemDefault()
-    val labels = when (period) {
-        RivalryPeriod.DAILY -> listOf("12a", "4a", "8a", "12p", "4p", "8p")
-        RivalryPeriod.WEEKLY -> {
-            val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
-            (0..6).map { monday.plusDays(it.toLong()).dayOfWeek.name.take(3) }
-        }
-        RivalryPeriod.MONTHLY -> listOf("W1", "W2", "W3", "W4", "W5")
-        RivalryPeriod.YEARLY -> listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+private fun matchArchiveChart(
+    matches: List<MatchRecord>,
+    filter: HeadToHeadFilter,
+    rangeStart: LocalDate = LocalDate.now().minusMonths(1),
+    rangeEnd: LocalDate = LocalDate.now()
+): Triple<List<Int>, List<Int>, List<String>> {
+    val selected = RivalryStats.selectMatches(matches, filter, rangeStart, rangeEnd)
+    val displayed = when (filter) {
+        HeadToHeadFilter.ALL_TIME -> selected
+        HeadToHeadFilter.LAST_FIVE -> selected.takeLast(5)
+        HeadToHeadFilter.LAST_TEN -> selected.takeLast(10)
+        HeadToHeadFilter.DATE_RANGE -> selected.takeLast(10)
     }
-    val one = MutableList(labels.size) { 0 }
-    val two = MutableList(labels.size) { 0 }
-    frames.forEach { frame ->
-        val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).toLocalDate()
-        val index = when (period) {
-            RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
-            RivalryPeriod.WEEKLY -> {
-                val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
-                if (!date.isBefore(monday) && !date.isAfter(monday.plusDays(6))) java.time.temporal.ChronoUnit.DAYS.between(monday, date).toInt() else -1
-            }
-            RivalryPeriod.MONTHLY -> if (date.year == today.year && date.month == today.month) ((date.dayOfMonth - 1) / 7).coerceIn(0, 4) else -1
-            RivalryPeriod.YEARLY -> if (date.year == today.year) date.monthValue - 1 else -1
-        }
-        if (index >= 0) { if (frame.winner == PlayerId.ONE) one[index]++ else two[index]++ }
+    if (filter == HeadToHeadFilter.ALL_TIME) {
+        return Triple(
+            listOf(selected.count { it.winner == PlayerId.ONE }),
+            listOf(selected.count { it.winner == PlayerId.TWO }),
+            listOf("ALL TIME")
+        )
     }
-    return Triple(one, two, labels)
+    val one = mutableListOf<Int>()
+    val two = mutableListOf<Int>()
+    val labels = mutableListOf<String>()
+    displayed.forEachIndexed { index, match ->
+        one += if (match.winner == PlayerId.ONE) 1 else 0
+        two += if (match.winner == PlayerId.TWO) 1 else 0
+        labels += "M${index + 1}"
+    }
+    if (displayed.isEmpty()) labels += "NO MATCHES"
+    return Triple(one.ifEmpty { listOf(0) }, two.ifEmpty { listOf(0) }, labels)
 }
+
 @Composable
 private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -903,93 +1896,148 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HistoryScreen(archive: MatchArchive, onBreakDetails: (FrameRecord) -> Unit) {
-    var expandedDate by remember { mutableStateOf<String?>(null) }
-    val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy { frame ->
-        if (frame.matchId == "legacy-match") {
-            val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-            "legacy-$date"
-        } else frame.matchId
+private fun HistoryScreen(
+    archive: MatchArchive,
+    activeMatchId: String?,
+    onDeleteMatch: (String) -> Unit
+) {
+    var deleteTarget by remember { mutableStateOf<String?>(null) }
+    var expandedMatch by remember { mutableStateOf<String?>(null) }
+    var filter by remember { mutableStateOf("ALL") }
+    var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
+    var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+    val allMatchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
+        .sortedByDescending { matchId ->
+            archive.matches.firstOrNull { it.matchId == matchId }?.completedAtMillis
+                ?: archive.frames.filter { it.matchId == matchId }.maxOfOrNull { it.completedAtMillis }
+                ?: 0L
+        }
+    val matchIds = allMatchIds.filter { matchId ->
+        val record = archive.matches.firstOrNull { it.matchId == matchId }
+        val frames = archive.frames.filter { it.matchId == matchId }
+        val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
+        val na = record?.naeemFramesWon ?: frames.count { it.winner == PlayerId.TWO }
+        val winner = record?.winner ?: when {
+            sh > na -> PlayerId.ONE
+            na > sh -> PlayerId.TWO
+            else -> null
+        }
+        val timestamp = record?.completedAtMillis ?: frames.maxOfOrNull { it.completedAtMillis } ?: 0L
+        val date = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
+        when (filter) {
+            "SHO WINS" -> winner == PlayerId.ONE
+            "NAE WINS" -> winner == PlayerId.TWO
+            "DATE RANGE" -> !date.isBefore(rangeStart) && !date.isAfter(rangeEnd)
+            else -> true
+        }
     }
     Column(Modifier.fillMaxSize()) {
-        Text("HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        if (grouped.isEmpty()) {
-            Text("Completed frames will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+        Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("ALL", "SHO WINS", "NAE WINS", "DATE RANGE").forEach { option ->
+                NeonActionButton(
+                    option,
+                    { filter = option },
+                    Modifier.weight(1f),
+                    accent = if (filter == option) Color(0xFF37F477) else Color(0xFF287A54),
+                    selected = filter == option,
+                    compact = true
+                )
+            }
+        }
+        if (filter == "DATE RANGE") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NeonActionButton("FROM ${rangeStart.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showStartPicker = true }, Modifier.weight(1f), compact = true)
+                NeonActionButton("TO ${rangeEnd.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showEndPicker = true }, Modifier.weight(1f), compact = true)
+            }
+        }
+        if (matchIds.isEmpty()) {
+            Text("No matches found for this filter.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            grouped.forEach { (matchId, frames) ->
-                val dateKey = matchId
-                val latestDate = Instant.ofEpochMilli(frames.maxOf { it.completedAtMillis }).atZone(ZoneId.systemDefault()).toLocalDate()
-                val expanded = expandedDate == dateKey
-                val sh = frames.count { it.winner == PlayerId.ONE }
-                val na = frames.count { it.winner == PlayerId.TWO }
-                item(key = dateKey) {
+            matchIds.forEach { matchId ->
+                val frames = archive.frames.filter { it.matchId == matchId }.sortedBy { it.frameNumber }
+                val record = archive.matches.firstOrNull { it.matchId == matchId }
+                val latestMillis = record?.completedAtMillis ?: frames.maxOfOrNull { it.completedAtMillis } ?: 0L
+                val date = Instant.ofEpochMilli(latestMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+                val expanded = expandedMatch == matchId
+                val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
+                val na = record?.naeemFramesWon ?: frames.count { it.winner == PlayerId.TWO }
+                val matchOutcome = when (record?.winner) {
+                    PlayerId.ONE -> "SHOAIB WON"
+                    PlayerId.TWO -> "NAEEM WON"
+                    null -> if (record == null) "LEGACY HISTORY" else "LEVEL MATCH"
+                }
+                item(key = matchId) {
                     Card(
-                        onClick = { expandedDate = if (expanded) null else dateKey },
-                        modifier = Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
+                        onClick = { expandedMatch = if (expanded) null else matchId },
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("▦", color = Gold, fontSize = 22.sp)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("MATCH • " + latestDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy")), color = Cream, fontWeight = FontWeight.Bold)
-                                Text("${frames.size} completed frame(s)", color = Muted, fontSize = 11.sp)
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
+                        Box {
+                            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                            Row(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("▦", color = Gold, fontSize = 22.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("MATCH  •  ${date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}", color = Cream, fontWeight = FontWeight.Bold)
+                                    Text("${record?.completedFrameCount ?: frames.size} completed frame(s)  •  $matchOutcome", color = Muted, fontSize = 10.sp)
+                                }
                                 Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
-                                Text("FRAME WINS", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                if (expanded && matchId != activeMatchId) {
+                                    TextButton(onClick = { deleteTarget = matchId }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                                        Text("DELETE", color = Color(0xFFFF7777), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                                Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
                             }
-                            Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
                         }
                     }
                 }
                 if (expanded) {
-                    items(frames.sortedBy { it.frameNumber }, key = { "frame-${dateKey}-${it.completedAtMillis}-${it.frameNumber}" }) { frame ->
-                        val shoaibFouls = frame.events.count {
-                            (it.startsWith("Foul:") && it.contains("points to Naeem")) ||
-                                (it.startsWith("Foul on respotted black:") && it.contains("frame to Naeem"))
+                    if (record?.unfinishedFrameNumber != null) {
+                        item(key = "unfinished-$matchId") {
+                            NeonPanel("UNFINISHED FRAME ${record.unfinishedFrameNumber}") {
+                                Text("Shoaib ${record.unfinishedShoaibScore}  -  Naeem ${record.unfinishedNaeemScore}", color = Cream, fontWeight = FontWeight.Bold)
+                                Text("This frame was not counted towards the match result.", color = Muted, fontSize = 10.sp)
+                            }
                         }
-                        val naeemFouls = frame.events.count {
-                            (it.startsWith("Foul:") && it.contains("points to Shoaib")) ||
-                                (it.startsWith("Foul on respotted black:") && it.contains("frame to Shoaib"))
-                        }
+                    }
+                    items(frames, key = { "frame-${matchId}-${it.frameNumber}-${it.frameId}" }) { frame ->
+                        val shoaibFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE }
+                        val naeemFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO }
                         Card(
-                            Modifier.fillMaxWidth().padding(start=12.dp).paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
+                            Modifier.fillMaxWidth().padding(start=12.dp).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                         ) {
-                            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
-                                    Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
-                                }
-                                val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
-                                Text(
-                                    "${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won",
-                                    color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
-                                )
-                                HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Shoaib break", color = Muted, fontSize = 12.sp)
-                                    Text(frame.shoaibHighestBreak.toString(), color = Color(0xFF40E76D), fontWeight = FontWeight.Bold)
-                                    Text("Naeem break", color = Muted, fontSize = 12.sp)
-                                    Text(frame.naeemHighestBreak.toString(), color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Shoaib fouls: $shoaibFouls", color = Cream, fontSize = 12.sp)
-                                    Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
-                                }
-                                HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                frame.events.forEach { event ->
-                                    Text("•  " + event, color = Muted, fontSize = 10.sp)
-                                }
-                                if (frame.scoringEvents.isNotEmpty()) {
-                                    TextButton(onClick = { onBreakDetails(frame) }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("OPEN BREAK DETAILS", color = Gold, fontWeight = FontWeight.Black)
+                            Box {
+                                Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                                Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
+                                        Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
                                     }
+                                    val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
+                                    Text("${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    HorizontalDivider(color = Gold.copy(alpha=.25f))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Shoaib break", color = Muted, fontSize = 12.sp)
+                                        Text(frame.shoaibHighestBreak.toString(), color = Color(0xFF40E76D), fontWeight = FontWeight.Bold)
+                                        Text("Naeem break", color = Muted, fontSize = 12.sp)
+                                        Text(frame.naeemHighestBreak.toString(), color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Shoaib fouls: $shoaibFouls", color = Cream, fontSize = 12.sp)
+                                        Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
+                                    }
+                                    HorizontalDivider(color = Gold.copy(alpha=.25f))
+                                    Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    frame.events.forEach { event -> Text("•  " + event, color = Muted, fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -998,12 +2046,43 @@ private fun HistoryScreen(archive: MatchArchive, onBreakDetails: (FrameRecord) -
             }
         }
     }
+    if (showStartPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showStartPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showStartPicker = false
+                }) { Text("SET START") }
+            },
+            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
+    }
+    if (showEndPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { showEndPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { rangeEnd = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    showEndPicker = false
+                }) { Text("SET END") }
+            },
+            dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("CANCEL") } }
+        ) { DatePicker(state = picker) }
+    }
 }
 
 @Composable
 private fun RecordsScreen(archive: MatchArchive) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("RECORDS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        RecordDisplay("♛", "MATCHES PLAYED", archive.totalMatches.toString(), Gold, "Completed open-ended matches")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RecordDisplayCompact("SHOAIB", "MATCHES WON", archive.shoaibMatchWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "MATCHES WON", archive.naeemMatchWins.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
         RecordDisplay("♛", "FRAMES PLAYED", archive.totalFrames.toString(), Gold, "All completed frames")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RecordDisplayCompact("SHOAIB", "FRAMES WON", archive.shoaibWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
@@ -1020,12 +2099,14 @@ private fun RecordsScreen(archive: MatchArchive) {
 @Composable
 private fun RecordDisplay(icon: String, label: String, value: String, accent: Color, subtitle: String) {
     Card(
-        Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).shadow(14.dp, RoundedCornerShape(22.dp)).border(1.5.dp, accent, RoundedCornerShape(22.dp)),
+        Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(22.dp)).border(1.5.dp, accent, RoundedCornerShape(22.dp)),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF073322))
     ) {
-        Column(Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0x66031D14)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (label == "FRAMES PLAYED") {
+        Box {
+            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (label == "FRAMES PLAYED" || label == "MATCHES PLAYED") {
                 Box(Modifier.fillMaxWidth().height(252.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val gold = Color(0xFFE7C16F)
@@ -1092,6 +2173,7 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
                 Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
                 Text(subtitle, color = Muted, fontSize = 10.sp)
             }
+            }
         }
     }
 }
@@ -1099,36 +2181,56 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
 @Composable
 private fun RecordDisplayCompact(player: String, label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
     Card(
-        modifier.paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).shadow(12.dp, RoundedCornerShape(18.dp)).border(1.dp, accent.copy(alpha=.9f), RoundedCornerShape(18.dp)),
+        modifier.shadow(12.dp, RoundedCornerShape(18.dp)).border(1.dp, accent.copy(alpha=.9f), RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20))
     ) {
-        Column(Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0x66031D14)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(player, color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(label, color = Muted, fontSize = 9.sp)
             Text(value, color = accent, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            }
         }
     }
 }
 
 private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
-    PlayerId.ONE -> R.drawable.shoaib_avatar
-    PlayerId.TWO -> R.drawable.naeem_avatar
+    PlayerId.ONE -> when (state) {
+        AvatarState.ACTIVE -> R.drawable.shoaib_avatar
+        AvatarState.SEATED -> R.drawable.shoaib_player_portrait
+        AvatarState.CRYING -> R.drawable.shoaib_crying
+        AvatarState.GRINNING -> R.drawable.shoaib_grinning
+    }
+    PlayerId.TWO -> when (state) {
+        AvatarState.ACTIVE -> R.drawable.naeem_avatar
+        AvatarState.SEATED -> R.drawable.naeem_player_portrait
+        AvatarState.CRYING -> R.drawable.naeem_crying
+        AvatarState.GRINNING -> R.drawable.naeem_grinning
+    }
 }
 
 
 @Composable
 private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(
+    Box(
         Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
-            .paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
-            .background(Color(0x66031D14), RoundedCornerShape(18.dp))
-            .border(2.dp, Gold.copy(alpha = .72f), RoundedCornerShape(18.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .border(2.dp, Gold.copy(alpha = .78f), RoundedCornerShape(18.dp))
     ) {
-        Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-        content()
+        Image(
+            painter = painterResource(R.drawable.ustaad_content_panel_background),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop
+        )
+        Column(
+            Modifier.fillMaxWidth().background(Color(0x88031D14)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            content()
+        }
     }
 }
 
@@ -1209,7 +2311,15 @@ private fun NeonActionButton(
     selected: Boolean = false,
     outlined: Boolean = false
 ) {
-    val shape = RoundedCornerShape(if (compact) 13.dp else 17.dp)
+    val compactMode = compact || LocalCompactLayout.current
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
+    val shape = RoundedCornerShape(if (compactMode) 13.dp else 17.dp)
     fun shade(factor: Float) = Color(
         red = (accent.red * factor).coerceIn(0f, 1f),
         green = (accent.green * factor).coerceIn(0f, 1f),
@@ -1218,9 +2328,10 @@ private fun NeonActionButton(
     )
     val face = if (!enabled) Color(0xFF171C1A) else shade(if (outlined) .17f else .22f)
     Surface(
-        onClick = onClick,
+        onClick = action,
         enabled = enabled,
         modifier = modifier
+            .heightIn(min = if (compactMode) 48.dp else 54.dp)
             .shadow(if (enabled) 17.dp else 0.dp, shape)
             .border(if (selected) 3.5.dp else 3.dp, accent.copy(alpha = if (enabled) .98f else .22f), shape),
         shape = shape,
@@ -1237,13 +2348,13 @@ private fun NeonActionButton(
                     )
                 )
                 .then(if (enabled) Modifier.border(1.5.dp, Color.White.copy(alpha = .22f), shape) else Modifier)
-                .padding(horizontal = if (compact) 7.dp else 14.dp, vertical = if (compact) 11.dp else 15.dp),
+                .padding(horizontal = if (compactMode) 7.dp else 14.dp, vertical = if (compactMode) 11.dp else 15.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text,
                 color = if (enabled) if (outlined) accent else Cream else Muted.copy(alpha = .55f),
-                fontSize = if (compact) 10.sp else 13.sp,
+                fontSize = if (compactMode) 10.sp else 13.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1
             )

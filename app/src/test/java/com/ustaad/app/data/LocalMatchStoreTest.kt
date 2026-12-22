@@ -179,4 +179,112 @@ class LocalMatchStoreTest {
         PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
     )))
 
+    @Test fun backupRoundTripRestoresArchiveAndActiveMatch() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val active = MatchEngine.addManualPoints(store.loadSession(), 26)
+        val archive = MatchArchive(listOf(FrameRecord(
+            1, 1_765_800_000_000L, 42, 18, PlayerId.ONE,
+            listOf("Frame finished"), 42, 42, 0,
+            matchId = "backup-match", frameId = "backup-match-frame-1"
+        )))
+        store.saveArchive(archive)
+        store.saveSession(active)
+
+        val backup = store.exportBackupJson()
+        prefs.edit().clear().commit()
+
+        val restoredStore = LocalMatchStore(context)
+        assertEquals(BackupRestoreResult.RESTORED, restoredStore.restoreBackupJson(backup))
+        assertEquals(archive, restoredStore.loadArchive())
+        assertEquals(active, restoredStore.loadSession())
+    }
+
+    @Test fun restoreRequiresConfirmationBeforeReplacingNewerLocalRecords() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val backup = store.exportBackupJson()
+        val createdAt = org.json.JSONObject(backup).getLong("createdAt")
+        prefs.edit().putLong("records_last_modified_v1", createdAt + 1000L).commit()
+
+        assertEquals(
+            BackupRestoreResult.NEWER_LOCAL_DATA,
+            store.restoreBackupJson(backup)
+        )
+        assertEquals(
+            BackupRestoreResult.RESTORED,
+            store.restoreBackupJson(backup, allowOverwrite = true)
+        )
+    }
+
+    @Test fun invalidBackupNeverChangesExistingSession() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val original = MatchEngine.addManualPoints(store.loadSession(), 19)
+        store.saveSession(original)
+
+        assertEquals(BackupRestoreResult.INVALID_BACKUP, store.restoreBackupJson("{not-json"))
+        assertEquals(original, store.loadSession())
+    }
+
+    @Test fun archiveRoundTripPreservesCompletedMatchAndUnfinishedFrameSummary() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val archive = MatchArchive(
+            frames = listOf(FrameRecord(
+                1, 1_765_800_000_000L, 48, 23, PlayerId.ONE,
+                listOf("Frame finished"), 48, 48, 0,
+                matchId = "match-record-1", frameId = "match-record-1-frame-1"
+            )),
+            matches = listOf(MatchRecord(
+                matchId = "match-record-1",
+                completedAtMillis = 1_765_800_100_000L,
+                shoaibFramesWon = 1,
+                naeemFramesWon = 0,
+                completedFrameCount = 1,
+                unfinishedFrameNumber = 2,
+                unfinishedShoaibScore = 17,
+                unfinishedNaeemScore = 11
+            ))
+        )
+
+        store.saveArchive(archive)
+
+        assertEquals(archive, store.loadArchive())
+    }
+
+    @Test fun deletingMatchRemovesItsFramesAndResultButKeepsActiveSession() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
+        prefs.edit().clear().commit()
+        val store = LocalMatchStore(context)
+        val frame = FrameRecord(
+            1, 1_765_800_000_000L, 50, 22, PlayerId.ONE,
+            listOf("Frame finished"), 50, 50, 0,
+            matchId = "delete-me", frameId = "delete-me-frame-1"
+        )
+        val match = MatchRecord("delete-me", 1_765_800_100_000L, 1, 0, 1)
+        val keep = FrameRecord(
+            1, 1_765_800_200_000L, 20, 45, PlayerId.TWO,
+            listOf("Frame finished"), 45, 0, 45,
+            matchId = "keep-me", frameId = "keep-me-frame-1"
+        )
+        val active = MatchEngine.addManualPoints(store.loadSession(), 14)
+        store.saveArchive(MatchArchive(listOf(frame, keep), listOf(match)))
+        store.saveSession(active)
+
+        store.deleteMatch("delete-me")
+
+        assertEquals(listOf(keep), store.loadArchive().frames)
+        assertEquals(emptyList<MatchRecord>(), store.loadArchive().matches)
+        assertEquals(active.state.player(PlayerId.ONE).score, store.loadSession().state.player(PlayerId.ONE).score)
+    }
+
 }
