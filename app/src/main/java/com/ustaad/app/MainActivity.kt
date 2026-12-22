@@ -1125,7 +1125,7 @@ private fun ArtworkButton(
     val haptic = LocalHapticFeedback.current
     val action = {
         if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     Surface(
@@ -1622,7 +1622,7 @@ private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -
     val haptic = LocalHapticFeedback.current
     val action = {
         if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     Surface(
@@ -2316,7 +2316,7 @@ private fun NeonActionButton(
     val haptic = LocalHapticFeedback.current
     val action = {
         if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     val shape = RoundedCornerShape(if (compactMode) 13.dp else 17.dp)
