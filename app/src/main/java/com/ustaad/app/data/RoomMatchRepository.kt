@@ -36,7 +36,8 @@ class RoomMatchRepository(context: Context) {
                     persistLocked(legacyStore)
                 }
             } catch (_: Exception) {
-                // SharedPreferences remains the recoverable source if Room cannot open.
+                // Re-seed Room from the compatibility copy when its rows are damaged.
+                runCatching { persistLocked(legacyStore) }
             }
         }
     }
