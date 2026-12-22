@@ -619,17 +619,17 @@ private fun PlayerScorePanel(
 ) {
     val edge = if (isActive) Color(0xFF39F36A) else Color(0xFFB54A4A)
     Card(
-        modifier.shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
+        modifier.paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
+            .shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
             .border(if (isActive) 1.8.dp else 1.dp, edge.copy(alpha = if (isActive) .9f else .35f), RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20)),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         border = androidx.compose.foundation.BorderStroke(1.dp, edge.copy(alpha = if (isActive) 0.9f else 0.3f))
     ) {
         Column(
             Modifier.fillMaxWidth()
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(if (isActive) Color(0xFF17633D) else Color(0xFF10382B), Color(0xFF062319))
-                )).padding(horizontal = 5.dp, vertical = 9.dp),
+                .paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
+                .background(Color(0x66031D14)).padding(horizontal = 5.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
@@ -793,9 +793,9 @@ private fun HistoryScreen(archive: MatchArchive) {
                 item(key = dateKey) {
                     Card(
                         onClick = { expandedDate = if (expanded) null else dateKey },
-                        modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
+                        modifier = Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).border(1.dp, Gold.copy(alpha=.55f), RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF104832))
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                     ) {
                         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("▦", color = Gold, fontSize = 22.sp)
@@ -820,9 +820,9 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 (it.startsWith("Foul on respotted black:") && it.contains("frame to Shoaib"))
                         }
                         Card(
-                            Modifier.fillMaxWidth().padding(start=12.dp).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
+                            Modifier.fillMaxWidth().padding(start=12.dp).paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).border(1.dp, Color(0xFF277A50), RoundedCornerShape(14.dp)),
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF082D20))
+                            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                         ) {
                             Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -879,11 +879,11 @@ private fun RecordsScreen(archive: MatchArchive) {
 @Composable
 private fun RecordDisplay(icon: String, label: String, value: String, accent: Color, subtitle: String) {
     Card(
-        Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(22.dp)).border(1.5.dp, accent, RoundedCornerShape(22.dp)),
+        Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).shadow(14.dp, RoundedCornerShape(22.dp)).border(1.5.dp, accent, RoundedCornerShape(22.dp)),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF073322))
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
-        Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF19563A), Color(0xFF052519)))).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0x66031D14)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (label == "FRAMES PLAYED") {
                 Box(Modifier.fillMaxWidth().height(252.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
@@ -958,7 +958,7 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
 @Composable
 private fun RecordDisplayCompact(player: String, label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
     Card(
-        modifier.shadow(12.dp, RoundedCornerShape(18.dp)).border(1.dp, accent.copy(alpha=.9f), RoundedCornerShape(18.dp)),
+        modifier.paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).shadow(12.dp, RoundedCornerShape(18.dp)).border(1.dp, accent.copy(alpha=.9f), RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF092D20))
     ) {
