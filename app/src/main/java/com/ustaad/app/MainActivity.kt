@@ -1488,14 +1488,14 @@ private fun ScoreboardScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                ArtworkButton(R.drawable.action_confirm, "Confirm foul", {
                     val currentBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
                     onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue, opponentSnookered)
                     showFoulEntry = false
-                }) { Text("CONFIRM FOUL") }
+                }, Modifier.width(112.dp))
             },
             dismissButton = {
-                TextButton(onClick = { showFoulEntry = false }) { Text("CANCEL") }
+                ArtworkButton(R.drawable.action_cancel, "Cancel foul entry", { showFoulEntry = false }, Modifier.width(112.dp))
             }
         )
     }
@@ -1522,16 +1522,16 @@ private fun ScoreboardScreen(
             },
             confirmButton = {
                 if (isLatest) {
-                    TextButton(onClick = {
+                    ArtworkButton(R.drawable.action_undo, "Undo event", {
                         onUndo()
                         selectedEvent = null
-                    }) { Text("UNDO EVENT") }
+                    }, Modifier.width(112.dp))
                 } else {
-                    TextButton(onClick = { selectedEvent = null }) { Text("CLOSE") }
+                    ArtworkButton(R.drawable.action_cancel, "Close event details", { selectedEvent = null }, Modifier.width(112.dp))
                 }
             },
             dismissButton = {
-                if (isLatest) TextButton(onClick = { selectedEvent = null }) { Text("CLOSE") }
+                if (isLatest) ArtworkButton(R.drawable.action_cancel, "Close event details", { selectedEvent = null }, Modifier.width(112.dp))
             }
         )
     }
