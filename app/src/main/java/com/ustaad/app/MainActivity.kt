@@ -102,7 +102,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         roomReady = true
     }
     var pointsText by remember { mutableStateOf("") }
-    var period by remember { mutableStateOf(HeadToHeadFilter.ALL_TIME) }
+    var period by remember { mutableStateOf(HeadToHeadFilter.WEEKLY) }
     var showEndFrame by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
     var showNewMatchConfirm by remember { mutableStateOf(false) }
