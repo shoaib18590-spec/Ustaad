@@ -721,6 +721,7 @@ private fun FrameCompleteScreen(
 private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     val breaks = remember(archive, session.state.snookerRulesEvents) { buildBreakDetails(archive, session) }
     var expanded by remember { mutableIntStateOf(-1) }
+    var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         ScreenBackHeader("BREAK DETAILS", onBack)
         Text("${breaks.size} recorded scoring visits", color = Muted, fontSize = 11.sp)
@@ -755,21 +756,44 @@ private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession, onB
                     )
                     if (expanded == index) {
                         item.events.forEach { event ->
-                            Text(
-                                "${event.sequence}. ${event.type}  •  +${event.points}  •  ${event.balls.joinToString()}",
-                                color = Muted, fontSize = 10.sp
-                            )
+                            TextButton(
+                                onClick = { selectedEvent = event },
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    "${event.sequence}. ${event.type}  •  +${event.points}  •  ${event.balls.joinToString()}",
+                                    color = Cream, fontSize = 10.sp
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+    selectedEvent?.let { event ->
+        AlertDialog(
+            onDismissRequest = { selectedEvent = null },
+            title = { Text("SCORING EVENT  ${event.sequence}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("${event.type}  •  ${event.player}", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("Ball on: ${event.ballOn.name}", color = Cream)
+                    Text("Balls: ${event.balls.joinToString()}", color = Cream)
+                    Text("Points: +${event.points}  •  Penalty: ${event.penalty}", color = Cream)
+                    event.decision?.let { Text(it, color = Muted) }
+                    Text(Instant.ofEpochMilli(event.timestampMillis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss")), color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedEvent = null }) { Text("CLOSE") } }
+        )
+    }
 }
 
 @Composable
 private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     var career by remember { mutableStateOf(true) }
+    var selectedFrameId by remember(career) { mutableStateOf<String?>(null) }
     val current = session.state
     val frames = if (career) archive.frames else archive.frames.filter { it.matchId == current.matchId }
     val includeLive = !current.frameFinished && !current.matchFinished
@@ -826,7 +850,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
             } else {
                 val maxScore = recentFrames.maxOf { maxOf(it.shoaibScore, it.naeemScore) }.coerceAtLeast(1)
                 recentFrames.forEach { frame ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable { selectedFrameId = frame.frameId }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("F${frame.frameNumber}", color = Muted, fontSize = 9.sp, modifier = Modifier.width(24.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha=.08f), RoundedCornerShape(5.dp))) {
@@ -840,6 +864,11 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
                     }
                 }
             }
+            selectedFrameId?.let { id ->
+                frames.firstOrNull { it.frameId == id }?.let { frame ->
+                    Text("FRAME ${frame.frameNumber} SELECTED  •  SHO ${frame.shoaibScore}  |  NAE ${frame.naeemScore}  •  ${if (frame.winner == PlayerId.ONE) "SHOAIB WON" else "NAEEM WON"}", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             Text("Shoaib / Naeem  •  ${frames.size} completed frames", color = Muted, fontSize = 10.sp)
         }
     }
@@ -848,6 +877,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
 @Composable
 private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     var player by remember { mutableStateOf(PlayerId.ONE) }
+    var selectedFrameId by remember(player) { mutableStateOf<String?>(null) }
     val frames = archive.frames
     val live = session.state.takeIf { !it.frameFinished && !it.matchFinished }
     val highest = maxOf(
@@ -888,9 +918,15 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, 
             val scores = frames.sortedBy { it.completedAtMillis }.takeLast(12)
             scores.forEach { frame ->
                 val score = if (player == PlayerId.ONE) frame.shoaibScore else frame.naeemScore
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth().clickable { selectedFrameId = frame.frameId }, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("FRAME ${frame.frameNumber}", color = Muted, fontSize = 11.sp)
                     Text(score.toString(), color = Gold, fontWeight = FontWeight.Bold)
+                }
+            }
+            selectedFrameId?.let { id ->
+                scores.firstOrNull { it.frameId == id }?.let { frame ->
+                    val score = if (player == PlayerId.ONE) frame.shoaibScore else frame.naeemScore
+                    Text("FRAME ${frame.frameNumber}  •  ${score} POINTS  •  ${if (frame.winner == player) "WIN" else "LOSS"}", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             if (scores.isEmpty()) Text("Performance history will appear after completed frames.", color = Muted, fontSize = 10.sp)
