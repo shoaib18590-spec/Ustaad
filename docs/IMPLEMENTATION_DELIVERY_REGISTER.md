@@ -139,3 +139,10 @@ No release-readiness or test-pass claim is made in this update.
 - Replaced the simple Records destination with an interactive statistics view supporting latest-match/career scope, player selection and pot distribution by ball colour.
 - Added persistent Sound and Haptic settings switches; the selected values are stored locally.
 - Implementation remains in progress. No build, test, lint, emulator, physical-device or CI run has been started.
+### Launch and backup implementation
+
+- Added the branded AndroidX launch splash using the supplied USTAAD app artwork, emerald background and gold icon field.
+- Added versioned JSON backup export through Android's document picker.
+- Added backup restore with format/version validation and full archive/session decoding before any write. A valid current archive/session is retained as a recovery copy before import; invalid files leave current data untouched.
+- Connected Backup and Restore controls in Settings with an explicit restore confirmation and invalid-file feedback.
+- Room remains outstanding; the existing SharedPreferences recovery store is still active and has not been destructively migrated.
