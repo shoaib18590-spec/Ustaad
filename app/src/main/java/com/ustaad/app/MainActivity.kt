@@ -1074,7 +1074,7 @@ private fun DashboardImageTile(
                 painter = painterResource(image),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.FillBounds
             )
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -1117,8 +1117,8 @@ private fun ArtworkButton(
         Image(
             painter = painterResource(image),
             contentDescription = label,
-            modifier = Modifier.fillMaxSize().padding(2.dp),
-            contentScale = ContentScale.Fit
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
         )
     }
 }
@@ -1510,8 +1510,8 @@ private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -
         Image(
             painter = painterResource(ballResource(ball)),
             contentDescription = ball.name,
-            modifier = Modifier.fillMaxSize().padding(1.dp),
-            contentScale = ContentScale.Fit
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
     }
 }
