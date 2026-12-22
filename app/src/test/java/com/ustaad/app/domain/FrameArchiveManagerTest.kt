@@ -56,4 +56,73 @@ class FrameArchiveManagerTest {
         assertEquals(listOf(frame), result.frames)
         assertEquals(emptyList<MatchRecord>(), result.matches)
     }
+
+    private fun session() = MatchSession(MatchState(mapOf(
+        PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+        PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+    )))
+
+    @Test fun completedFrameRemainsArchivedWhenNextFrameStarts() {
+        val initial = session()
+        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 31), PlayerId.ONE)
+        val archived = FrameArchiveManager.applyTransition(MatchArchive(), initial.state, completed.state, 1234L)
+        val nextFrame = MatchEngine.newFrame(completed)
+        val afterStartingNext = FrameArchiveManager.applyTransition(archived, completed.state, nextFrame.state, 2345L)
+        assertEquals(1, afterStartingNext.totalFrames)
+        assertEquals(31, afterStartingNext.frames.single().shoaibScore)
+        assertEquals(PlayerId.ONE, afterStartingNext.frames.single().winner)
+    }
+
+    @Test fun undoingFrameCompletionRemovesItsArchiveRecord() {
+        val initial = session()
+        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 22), PlayerId.ONE)
+        val archived = FrameArchiveManager.applyTransition(MatchArchive(), initial.state, completed.state, 1234L)
+        val undone = MatchEngine.undo(completed)
+        val afterUndo = FrameArchiveManager.applyTransition(
+            archived, completed.state, undone.state, 2345L,
+            recordFrameCompletion = false, removeFrameRecordOnUndo = true
+        )
+        assertEquals(0, afterUndo.totalFrames)
+    }
+
+    @Test fun undoingFrameCompletionKeepsSameNumberFramesFromOtherMatches() {
+        val initial = session()
+        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 19), PlayerId.ONE)
+        val otherMatch = FrameRecord(
+            frameNumber = 1,
+            completedAtMillis = 999L,
+            shoaibScore = 10,
+            naeemScore = 5,
+            winner = PlayerId.ONE,
+            events = emptyList(),
+            highestBreak = 10,
+            matchId = "other-match",
+            frameId = "other-match-frame-1"
+        )
+        val archived = FrameArchiveManager.applyTransition(
+            MatchArchive(listOf(otherMatch)), initial.state, completed.state, 1234L
+        )
+        val undone = MatchEngine.undo(completed)
+        val afterUndo = FrameArchiveManager.applyTransition(
+            archived, completed.state, undone.state, 2345L,
+            recordFrameCompletion = false, removeFrameRecordOnUndo = true
+        )
+        assertEquals(1, afterUndo.totalFrames)
+        assertEquals("other-match-frame-1", afterUndo.frames.single().frameId)
+    }
+
+    @Test fun undoingNewFrameDoesNotDuplicateCompletedFrame() {
+        val initial = session()
+        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 19), PlayerId.ONE)
+        val archived = FrameArchiveManager.applyTransition(MatchArchive(), initial.state, completed.state, 1234L)
+        val nextFrame = MatchEngine.newFrame(completed)
+        val afterStart = FrameArchiveManager.applyTransition(archived, completed.state, nextFrame.state, 2345L)
+        val undoNewFrame = MatchEngine.undo(nextFrame)
+        val afterUndoNewFrame = FrameArchiveManager.applyTransition(
+            afterStart, nextFrame.state, undoNewFrame.state, 3456L, recordFrameCompletion = false
+        )
+        assertEquals(1, afterUndoNewFrame.totalFrames)
+        assertEquals(19, afterUndoNewFrame.frames.single().shoaibScore)
+    }
+
 }
