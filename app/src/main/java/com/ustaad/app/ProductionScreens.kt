@@ -199,6 +199,8 @@ fun ProductionSettingsScreen(
     hapticsEnabled: Boolean,
     onSoundChanged: (Boolean) -> Unit,
     onHapticsChanged: (Boolean) -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -206,6 +208,8 @@ fun ProductionSettingsScreen(
         Text("USTAAD  •  SHOAIB & NAEEM", color = ProductionMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         SettingsPreferenceRow("SOUND", "Scoring and interface sounds", soundEnabled, onSoundChanged)
         SettingsPreferenceRow("HAPTIC", "Vibration feedback for controls", hapticsEnabled, onHapticsChanged)
+        ProductionTile("BACK UP MATCH DATA", "Export scores and recovery state", R.drawable.confirm_button, onBackup, Modifier.fillMaxWidth())
+        ProductionTile("RESTORE BACKUP", "Validate and restore a saved backup", R.drawable.retake_button, onRestore, Modifier.fillMaxWidth())
         Column(Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0x66031D14)).border(1.dp, ProductionGold.copy(alpha = .55f), RoundedCornerShape(14.dp)).padding(13.dp)) {
             Text("VISUAL THEME", color = ProductionGold, fontWeight = FontWeight.Black)
             Text("Emerald club background • metallic gold • supplied USTAAD artwork", color = ProductionMuted, fontSize = 10.sp)
