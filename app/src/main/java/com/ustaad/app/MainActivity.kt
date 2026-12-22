@@ -2123,7 +2123,7 @@ private fun BreakTrendPanel(records: List<BreakDetailItem>) {
             if (selectedIndex in recent.indices) {
                 val item = recent[selectedIndex]
                 Text(
-                    "\${if (item.player == PlayerId.ONE) "Shoaib" else "Naeem"}  •  Frame \${item.frameId.substringAfterLast("frame-", "1")}  •  \${item.events.count { it.type == RulesEventType.POT }} scoring events",
+                    "${if (item.player == PlayerId.ONE) "Shoaib" else "Naeem"}  •  Frame ${item.frameId.substringAfterLast("frame-", "1")}  •  ${item.events.count { it.type == RulesEventType.POT }} scoring events",
                     color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold
                 )
                 Text(item.events.filter { it.type == RulesEventType.POT }.flatMap { event ->
@@ -2164,7 +2164,7 @@ private fun BreakDistributionPanel(records: List<BreakDetailItem>) {
             }
         }
         selected?.let { label ->
-            Text("$label points  •  \${counts.firstOrNull { it.first == label }?.second ?: 0} breaks", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("$label points  •  ${counts.firstOrNull { it.first == label }?.second ?: 0} breaks", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         } ?: Text("Tap a range to inspect its break count.", color = Muted, fontSize = 9.sp)
     }
 }
