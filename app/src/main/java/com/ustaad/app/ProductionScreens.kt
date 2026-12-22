@@ -193,8 +193,6 @@ fun ProductionMatchSummaryScreen(session: MatchSession, archive: MatchArchive, o
 fun ProductionSettingsScreen(onBack: () -> Unit, onAbout: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = ProductionGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        ProductionTile("THEME", "Emerald club and metallic gold", R.drawable.settings_button, {}, Modifier.fillMaxWidth())
-        ProductionTile("BACKUP", "Backup and restore match records", R.drawable.confirm_button, {}, Modifier.fillMaxWidth())
         ProductionTile("ABOUT USTAAD", "App information and credits", R.drawable.ustaad_app_icon, onAbout, Modifier.fillMaxWidth())
         Button(onClick = onBack, Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("BACK", fontWeight = FontWeight.Black) }
     }
