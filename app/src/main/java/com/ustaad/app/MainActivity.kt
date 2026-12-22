@@ -591,17 +591,27 @@ private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -
         SnookerBall.PINK -> Color(0xFFED6B9A)
         SnookerBall.BLACK -> Color(0xFF171B1A)
     }
+    val ballImage = when (ball) {
+        SnookerBall.RED -> R.drawable.red_ball
+        SnookerBall.YELLOW -> R.drawable.yellow_ball
+        SnookerBall.GREEN -> R.drawable.green_ball
+        SnookerBall.BROWN -> R.drawable.brown_ball
+        SnookerBall.BLUE -> R.drawable.blue_ball
+        SnookerBall.PINK -> R.drawable.pink_ball
+        SnookerBall.BLACK -> R.drawable.black_ball
+    }
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = face,
+        color = Color.Transparent,
         modifier = Modifier.size(54.dp)
             .border(2.dp, Color(0xFFFFE9A8), CircleShape)
             .shadow(7.dp, CircleShape),
         tonalElevation = 5.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
+            Image(painterResource(ballImage), contentDescription = ball.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             Text(ball.points.toString(), color = if (ball == SnookerBall.YELLOW || ball == SnookerBall.PINK) Color(0xFF20170B) else Color.White,
                 fontSize = 20.sp, fontWeight = FontWeight.Black)
         }
