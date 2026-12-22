@@ -101,7 +101,8 @@ fun UstaadApp(store: LocalMatchStore) {
             next = next.state,
             completedAtMillis = System.currentTimeMillis(),
             recordFrameCompletion = recordFrameCompletion,
-            removeFrameRecordOnUndo = removeFrameRecordOnUndo
+            removeFrameRecordOnUndo = removeFrameRecordOnUndo,
+            removeMatchRecordOnUndo = previous.state.matchFinished && !next.state.matchFinished
         )
         if (updatedArchive != archive) {
             archive = updatedArchive
@@ -1547,9 +1548,9 @@ private fun PlayerScorePanel(
 
 @Composable
 private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod: (RivalryPeriod) -> Unit) {
-    val wins = RivalryStats.calculate(archive.frames, period)
-    val chart = archiveChart(archive.frames, period)
-    val yearly = archiveChart(archive.frames, RivalryPeriod.YEARLY)
+    val wins = RivalryStats.calculateMatches(archive.matches, period)
+    val chart = matchArchiveChart(archive.matches, period)
+    val yearly = matchArchiveChart(archive.matches, RivalryPeriod.YEARLY)
     var selectedBucket by remember(period) { mutableIntStateOf(-1) }
     var selectedMonth by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1582,33 +1583,33 @@ private fun RivalryScreen(archive: MatchArchive, period: RivalryPeriod, onPeriod
             Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
             Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
         }
-        NeonPanel("FRAMES WON • " + period.name) {
+        NeonPanel("MATCHES WON • " + period.name) {
             Text("FROM SAVED MATCH HISTORY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
             if (selectedBucket in chart.third.indices) {
-                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]} frames  |  Naeem ${chart.second[selectedBucket]} frames", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]} matches  |  Naeem ${chart.second[selectedBucket]} matches", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text("Tap any bar to see both players’ frame wins for that period.", color = Muted, fontSize = 10.sp)
+                Text("Tap any bar to see both players’ match wins for that period.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
                 LegendDot(Color(0xFFFF4A50), "Naeem")
                 Spacer(Modifier.weight(1f))
-                Text((wins.shoaib + wins.naeem).toString() + " frames", color = Muted, fontSize = 10.sp)
+                Text((wins.shoaib + wins.naeem).toString() + " matches", color = Muted, fontSize = 10.sp)
             }
         }
         NeonPanel("YEARLY FORM • MONTH BY MONTH") {
             RivalryLineChart(yearly.first, yearly.second) { selectedMonth = it }
             if (selectedMonth in yearly.third.indices) {
-                Text("${yearly.third[selectedMonth]}  •  Shoaib ${yearly.first[selectedMonth]} frames  |  Naeem ${yearly.second[selectedMonth]} frames", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("${yearly.third[selectedMonth]}  •  Shoaib ${yearly.first[selectedMonth]} matches  |  Naeem ${yearly.second[selectedMonth]} matches", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text("Tap a monthly point to compare frame wins.", color = Muted, fontSize = 10.sp)
+                Text("Tap a monthly point to compare match wins.", color = Muted, fontSize = 10.sp)
             }
         }
     }
 }
 
-private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Triple<List<Int>, List<Int>, List<String>> {
+private fun matchArchiveChart(matches: List<MatchRecord>, period: RivalryPeriod): Triple<List<Int>, List<Int>, List<String>> {
     val today = LocalDate.now()
     val zone = ZoneId.systemDefault()
     val labels = when (period) {
@@ -1622,10 +1623,11 @@ private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Trip
     }
     val one = MutableList(labels.size) { 0 }
     val two = MutableList(labels.size) { 0 }
-    frames.forEach { frame ->
-        val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).toLocalDate()
+    matches.forEach { match ->
+        val winner = match.winner ?: return@forEach
+        val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).toLocalDate()
         val index = when (period) {
-            RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(frame.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
+            RivalryPeriod.DAILY -> if (date == today) (Instant.ofEpochMilli(match.completedAtMillis).atZone(zone).hour / 4).coerceIn(0, 5) else -1
             RivalryPeriod.WEEKLY -> {
                 val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
                 if (!date.isBefore(monday) && !date.isAfter(monday.plusDays(6))) java.time.temporal.ChronoUnit.DAYS.between(monday, date).toInt() else -1
@@ -1633,10 +1635,11 @@ private fun archiveChart(frames: List<FrameRecord>, period: RivalryPeriod): Trip
             RivalryPeriod.MONTHLY -> if (date.year == today.year && date.month == today.month) ((date.dayOfMonth - 1) / 7).coerceIn(0, 4) else -1
             RivalryPeriod.YEARLY -> if (date.year == today.year) date.monthValue - 1 else -1
         }
-        if (index >= 0) { if (frame.winner == PlayerId.ONE) one[index]++ else two[index]++ }
+        if (index >= 0) { if (winner == PlayerId.ONE) one[index]++ else two[index]++ }
     }
     return Triple(one, two, labels)
 }
+
 @Composable
 private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
