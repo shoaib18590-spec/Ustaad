@@ -367,7 +367,14 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            val tabArtwork = when(tab) {
+                                AppTab.DASHBOARD -> R.drawable.home_button
+                                AppTab.SCOREBOARD -> R.drawable.live_button
+                                AppTab.RIVALRY -> R.drawable.records_button
+                                AppTab.HISTORY -> R.drawable.match_history
+                                AppTab.RECORDS -> R.drawable.statistics_button
+                            }
+                            Image(painterResource(tabArtwork), contentDescription = tab.label, modifier = Modifier.size(27.dp), contentScale = ContentScale.Fit)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -645,15 +652,6 @@ private fun ScoreboardScreen(
 
 @Composable
 private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
-    val face = when (ball) {
-        SnookerBall.RED -> Color(0xFFE12624)
-        SnookerBall.YELLOW -> Color(0xFFFFD52F)
-        SnookerBall.GREEN -> Color(0xFF20B94E)
-        SnookerBall.BROWN -> Color(0xFF8A4C25)
-        SnookerBall.BLUE -> Color(0xFF1477E8)
-        SnookerBall.PINK -> Color(0xFFED6B9A)
-        SnookerBall.BLACK -> Color(0xFF171B1A)
-    }
     val ballImage = when (ball) {
         SnookerBall.RED -> R.drawable.red_ball
         SnookerBall.YELLOW -> R.drawable.yellow_ball
