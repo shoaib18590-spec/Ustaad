@@ -90,6 +90,27 @@ class SnookerRulesEngineTest {
         assertEquals(3, game.events.single().redCount)
     }
 
+    @Test fun fullClearanceAllowsEachColourIncludingTheFinalBlack() {
+        var game = SnookerRulesSession(
+            state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.ANY_COLOUR)
+        )
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.YELLOW), 1)
+        assertEquals(BallOn.GREEN, game.state.ballOn)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.GREEN), 2)
+        assertEquals(BallOn.BROWN, game.state.ballOn)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BROWN), 3)
+        assertEquals(BallOn.BLUE, game.state.ballOn)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLUE), 4)
+        assertEquals(BallOn.PINK, game.state.ballOn)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.PINK), 5)
+        assertEquals(BallOn.BLACK, game.state.ballOn)
+        assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 6)
+        assertEquals(27, game.state.score(PlayerId.ONE))
+        assertFalse(game.state.frameFinished)
+        assertFalse(SnookerBall.BLACK in game.state.coloursOnTable)
+    }
+
     @Test fun finalBlackDoesNotFinishFrameUntilScorerConfirms() {
         val state = SnookerRulesState(
             redsRemaining = 0, ballOn = BallOn.BLACK,
