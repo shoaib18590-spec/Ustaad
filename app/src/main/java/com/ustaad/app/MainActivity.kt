@@ -1251,7 +1251,6 @@ private fun ScoreboardScreen(
     onEndVisit: () -> Unit,
     onRulesFoul: (Int) -> Unit
 ) {
-    var redsInStroke by remember { mutableIntStateOf(1) }
     var showMenu by remember { mutableStateOf(false) }
     var showFoulEntry by remember { mutableStateOf(false) }
     var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
@@ -1338,11 +1337,6 @@ private fun ScoreboardScreen(
                 }
             }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
-            if (rules.ballOn == BallOn.RED) {
-                NeonActionButton("RED COUNT × $redsInStroke  •  TAP TO CHANGE",
-                    { redsInStroke = if (redsInStroke >= rules.redsRemaining.coerceAtLeast(1)) 1 else redsInStroke + 1 },
-                    Modifier.fillMaxWidth(), Color(0xFFFF555D), compact = true)
-            }
             val ballRows = listOf(
                 listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN),
                 listOf(SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK)
@@ -1350,7 +1344,7 @@ private fun ScoreboardScreen(
             ballRows.forEachIndexed { index, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || ball.isColour), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) redsInStroke else 0) })
+                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || ball.isColour), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) 1 else 0) })
                     }
                     if (index == 1) CueBallButton(enabled = !rules.frameFinished, onClick = onEndVisit)
                 }
@@ -1486,8 +1480,8 @@ private fun CueBallButton(enabled: Boolean, onClick: () -> Unit) {
         Image(
             painter = painterResource(R.drawable.ball_white),
             contentDescription = "Cue ball • End visit",
-            modifier = Modifier.fillMaxSize().padding(1.dp),
-            contentScale = ContentScale.Fit
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
     }
 }
