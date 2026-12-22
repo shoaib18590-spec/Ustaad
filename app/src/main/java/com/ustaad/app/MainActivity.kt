@@ -104,7 +104,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(HeadToHeadFilter.WEEKLY) }
     var showEndFrame by remember { mutableStateOf(false) }
-    var showRespottedBlackDialog by remember { mutableStateOf(false) }
+    var showTieWinnerDialog by remember { mutableStateOf(false) }
     var showNewMatchConfirm by remember { mutableStateOf(false) }
     var showEndMatchConfirm by remember { mutableStateOf(false) }
     var showSplash by remember { mutableStateOf(true) }
@@ -165,13 +165,13 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             activePlayer = rules.activePlayer,
             frameFinished = rules.frameFinished,
             frameWinner = rules.frameWinner,
-            respottedBlack = rules.respottedBlack,
+            respottedBlack = false,
             frameEvents = old.frameEvents + label,
             snookerRulesState = rules,
             snookerRulesEvents = next.events
         )
         update(MatchSession(updated, previous.undo + MatchEvent(label, old)))
-        if (rules.frameFinished) selectedTab = AppTab.FRAME_COMPLETE
+        // The scorer explicitly ends every frame.
     }
 
     fun startRulesScoring() {
@@ -282,11 +282,8 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         pointsText = pointsText,
                         onPointsChange = { pointsText = it },
                         onAdd = { n -> update(MatchEngine.addVisitPoints(session, n)); pointsText = "" },
-                        onFoul = { n ->
-                            if (session.state.respottedBlack) update(MatchEngine.foulOnRespottedBlack(session))
-                            else update(MatchEngine.foul(session, n))
-                        },
-                        onPotBlack = { update(MatchEngine.potRespottedBlack(session)) },
+                        onFoul = { n -> update(MatchEngine.foul(session, n)) },
+                        onPotBlack = {},
                         onSwitch = { update(MatchEngine.switchTurn(session)) },
                         onUndo = {
                             update(
@@ -479,40 +476,39 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
 
     if (showEndFrame) {
         val tied = state.player(PlayerId.ONE).score == state.player(PlayerId.TWO).score
-        AlertDialog(onDismissRequest = { showEndFrame = false },
-            title = { Text(if (tied) "Scores level" else "End frame?") },
-            text = { Text(if (tied) "The frame is tied. Start a respotted black to decide the winner." else "The player with the higher score will be recorded as the winner.") },
+        fun recordFrameWinner(winner: PlayerId) {
+            val rules = session.state.snookerRulesState
+            if (rules != null) {
+                updateRules(SnookerRulesSession(
+                    rules.copy(frameFinished = true, frameWinner = winner, respottedBlack = false),
+                    session.state.snookerRulesEvents,
+                    matchId = session.state.matchId,
+                    frameId = session.state.frameId
+                ))
+            } else {
+                update(MatchEngine.finishFrame(session, winner))
+            }
+            selectedTab = AppTab.FRAME_COMPLETE
+        }
+        AlertDialog(
+            onDismissRequest = { showEndFrame = false },
+            title = { Text(if (tied) "Choose frame winner" else "End frame?") },
+            text = { Text(if (tied) "Scores are level. Choose who you are recording as the winner." else "Confirm the frame has finished. The higher-scoring player will be recorded as winner.") },
             confirmButton = {
-                ArtworkButton(R.drawable.action_confirm, if (tied) "Respotted black" else "Confirm frame", {
-                    showEndFrame = false
-                    if (tied) showRespottedBlackDialog = true
-                    else {
-                        val winner = if (state.player(PlayerId.ONE).score > state.player(PlayerId.TWO).score) PlayerId.ONE else PlayerId.TWO
-                        update(MatchEngine.finishFrame(session, winner))
-                        selectedTab = AppTab.FRAME_COMPLETE
+                if (tied) {
+                    Column {
+                        TextButton(onClick = { showEndFrame = false; recordFrameWinner(PlayerId.ONE) }) { Text("SHOAIB WINS") }
+                        TextButton(onClick = { showEndFrame = false; recordFrameWinner(PlayerId.TWO) }) { Text("NAEEM WINS") }
                     }
-                }, Modifier.width(112.dp))
-            },
-            dismissButton = { ArtworkButton(R.drawable.action_cancel, "Cancel", { showEndFrame = false }, Modifier.width(112.dp)) })
-    }
-
-    if (showRespottedBlackDialog) {
-        AlertDialog(onDismissRequest = { showRespottedBlackDialog = false },
-            title = { Text("Who plays the respotted black first?") },
-            text = { Text("Scores remain level. A successful black wins the frame. A foul loses the frame.") },
-            confirmButton = {
-                Column {
-                    TextButton(onClick = {
-                        update(MatchEngine.startRespottedBlack(session, PlayerId.ONE))
-                        showRespottedBlackDialog = false
-                    }) { Text("Shoaib to play first") }
-                    TextButton(onClick = {
-                        update(MatchEngine.startRespottedBlack(session, PlayerId.TWO))
-                        showRespottedBlackDialog = false
-                    }) { Text("Naeem to play first") }
+                } else {
+                    ArtworkButton(R.drawable.action_confirm, "Confirm frame", {
+                        showEndFrame = false
+                        recordFrameWinner(if (state.player(PlayerId.ONE).score > state.player(PlayerId.TWO).score) PlayerId.ONE else PlayerId.TWO)
+                    }, Modifier.width(112.dp))
                 }
             },
-            dismissButton = { TextButton(onClick = { showRespottedBlackDialog = false }) { Text("Cancel") } })
+            dismissButton = { ArtworkButton(R.drawable.action_cancel, "Cancel", { showEndFrame = false }, Modifier.width(112.dp)) }
+        )
     }
 
 }
@@ -732,19 +728,22 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     val naeemPoints = frames.sumOf { it.naeemScore } + if (includeLive) current.player(PlayerId.TWO).score else 0
     val shoaibHigh = maxOf(frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.ONE).highestBreak else 0)
     val naeemHigh = maxOf(frames.maxOfOrNull { it.naeemHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.TWO).highestBreak else 0)
-    val fouls = events.count { it.type == RulesEventType.FOUL }
+    val shoaibFouls = events.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE }
+    val naeemFouls = events.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO }
     val allBreakRecords = buildBreakDetails(archive, session)
     val breakRecords = if (career) allBreakRecords else allBreakRecords.filter { it.matchId == current.matchId }
     val shoaibBreaks = breakRecords.filter { it.player == PlayerId.ONE }
     val naeemBreaks = breakRecords.filter { it.player == PlayerId.TWO }
     val shoaibAverageBreak = if (shoaibBreaks.isEmpty()) 0 else shoaibBreaks.sumOf { it.score } / shoaibBreaks.size
     val naeemAverageBreak = if (naeemBreaks.isEmpty()) 0 else naeemBreaks.sumOf { it.score } / naeemBreaks.size
-    val potCounts = SnookerBall.values().associateWith { ball ->
-        events.filter { it.type == RulesEventType.POT }.sumOf { event ->
+    fun potsFor(player: PlayerId) = SnookerBall.values().associateWith { ball ->
+        events.filter { it.type == RulesEventType.POT && it.player == player }.sumOf { event ->
             if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
             else event.balls.count { it == ball }
         }
     }
+    val shoaibPots = potsFor(PlayerId.ONE)
+    val naeemPots = potsFor(PlayerId.TWO)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenBackHeader("MATCH STATISTICS", onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -763,10 +762,12 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
             RecordDisplayCompact("SHOAIB", "AVERAGE BREAK", shoaibAverageBreak.toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "AVERAGE BREAK", naeemAverageBreak.toString(), Color(0xFFFF555D), Modifier.weight(1f))
         }
-        RecordDisplayCompact("FOULS", "RECORDED", fouls.toString(), Color(0xFFFF666B), Modifier.fillMaxWidth())
-        NeonPanel("POTS BY COLOUR") {
-            StatisticsBarChart(potCounts)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordDisplayCompact("SHOAIB", "FOULS", shoaibFouls.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "FOULS", naeemFouls.toString(), Color(0xFFFF555D), Modifier.weight(1f))
         }
+        NeonPanel("SHOAIB • POTS BY COLOUR") { StatisticsBarChart(shoaibPots) }
+        NeonPanel("NAEEM • POTS BY COLOUR") { StatisticsBarChart(naeemPots) }
         BreakTrendPanel(breakRecords)
         BreakDistributionPanel(breakRecords)
         NeonPanel("POINTS PER FRAME") {
@@ -1304,11 +1305,7 @@ private fun ScoreboardScreen(
                     Text("CURRENT BREAK", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(rules.currentBreak.toString(), color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black)
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("REDS LEFT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(rules.redsRemaining.toString(), color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                }
-                Column(horizontalAlignment = Alignment.End) {
+                 Column(horizontalAlignment = Alignment.End) {
                     Text("BALL ON", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(rules.ballOn.name.replace('_', ' '), color = Color(0xFF8BFFAD), fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
@@ -1331,7 +1328,7 @@ private fun ScoreboardScreen(
                 ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
             }
             if (rules.frameFinished) {
-                Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                Text("FRAME RECORDED", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
             } else {
                 Text("RECENT EVENTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -1355,12 +1352,9 @@ private fun ScoreboardScreen(
                 }
             }
         }
-        if (rules == null && state.respottedBlack) {
-            NeonActionButton("POT BLACK • WIN FRAME", onPotBlack, Modifier.fillMaxWidth(), Color(0xFF39F477), enabled = !state.frameFinished)
-        }
         if (state.frameFinished && rules == null) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
-        else if (!state.respottedBlack && rules == null) NeonActionButton("END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
-        if (rules != null && !rules.frameFinished && !state.respottedBlack) {
+        else if (!state.frameFinished) NeonActionButton("END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
+        if (rules != null && !rules.frameFinished) {
             Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
