@@ -353,7 +353,15 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         }
                     )
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
-                    AppTab.HISTORY -> HistoryScreen(archive)
+                    AppTab.HISTORY -> HistoryScreen(
+                        archive = archive,
+                        activeMatchId = session.state.matchId.takeIf { !session.state.matchFinished },
+                        onDeleteMatch = { matchId ->
+                            store.deleteMatch(matchId)
+                            archive = store.loadArchive()
+                            roomScope.launch { roomRepository.persist(store) }
+                        }
+                    )
                     AppTab.RECORDS -> RecordsScreen(archive)
                     AppTab.SETTINGS -> SettingsScreen(
                         store = store,
@@ -1719,6 +1727,23 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
         }
     }
 
+    deleteTarget?.let { matchId ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete this match?") },
+            text = { Text("This removes the match result and all its completed-frame details from the local archive. A recovery copy is retained.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteMatch(matchId)
+                    deleteTarget = null
+                    expandedMatch = null
+                }) { Text("DELETE MATCH", color = Color(0xFFFF7777)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text("CANCEL") }
+            }
+        )
+    }
     if (showStartPicker) {
         val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(
@@ -1794,7 +1819,12 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HistoryScreen(archive: MatchArchive) {
+private fun HistoryScreen(
+    archive: MatchArchive,
+    activeMatchId: String?,
+    onDeleteMatch: (String) -> Unit
+) {
+    var deleteTarget by remember { mutableStateOf<String?>(null) }
     var expandedMatch by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf("ALL") }
     var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
@@ -1879,6 +1909,11 @@ private fun HistoryScreen(archive: MatchArchive) {
                                     Text("${record?.completedFrameCount ?: frames.size} completed frame(s)  •  $matchOutcome", color = Muted, fontSize = 10.sp)
                                 }
                                 Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                                if (expanded && matchId != activeMatchId) {
+                                    TextButton(onClick = { deleteTarget = matchId }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                                        Text("DELETE", color = Color(0xFFFF7777), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
                                 Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
                             }
                         }

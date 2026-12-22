@@ -151,6 +151,14 @@ class LocalMatchStore(context: Context) {
             .commit()
     }
 
+    fun deleteMatch(matchId: String) {
+        val current = loadArchive()
+        saveArchive(MatchArchive(
+            frames = current.frames.filterNot { it.matchId == matchId },
+            matches = current.matches.filterNot { it.matchId == matchId }
+        ))
+    }
+
     fun saveArchive(archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
