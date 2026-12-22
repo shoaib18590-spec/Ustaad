@@ -261,6 +261,20 @@ class LocalMatchStore(context: Context) {
         PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
     )))
 
+    fun lastModifiedAt(): Long = prefs.getLong(KEY_LAST_MODIFIED, 0L)
+
+    fun exportArchiveJson(): String = encodeArchive(loadArchive())
+
+    fun exportSessionJson(): String = encodeSession(loadSession())
+
+    /** Imports a Room snapshot only after both the archive and live session validate. */
+    fun importRoomSnapshot(archive: MatchArchive, sessionJson: String): Boolean {
+        val parsedSession = runCatching { decodeSession(sessionJson) }.getOrNull() ?: return false
+        saveArchive(archive)
+        saveSession(parsedSession)
+        return true
+    }
+
     fun loadBooleanSetting(name: String, defaultValue: Boolean): Boolean =
         prefs.getBoolean("setting_$name", defaultValue)
 

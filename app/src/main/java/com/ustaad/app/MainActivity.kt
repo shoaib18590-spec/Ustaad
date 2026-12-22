@@ -59,20 +59,29 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val store = LocalMatchStore(applicationContext)
+        val roomRepository = RoomMatchRepository(applicationContext)
         // Never run the legacy trial reset during app startup: it clears the entire
         // SharedPreferences file, including genuine match and recovery records.
-        setContent { UstaadApp(store) }
+        setContent { UstaadApp(store, roomRepository) }
     }
 }
 
 
 
 @Composable
-fun UstaadApp(store: LocalMatchStore) {
+fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
+    val roomScope = rememberCoroutineScope()
+    var roomReady by remember { mutableStateOf(false) }
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
+    LaunchedEffect(Unit) {
+        roomRepository.reconcile(store)
+        archive = store.loadArchive()
+        session = store.loadSession()
+        roomReady = true
+    }
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(HeadToHeadFilter.ALL_TIME) }
     var showEndFrame by remember { mutableStateOf(false) }
@@ -109,6 +118,7 @@ fun UstaadApp(store: LocalMatchStore) {
             archive = updatedArchive
             store.saveArchive(archive)
         }
+        roomScope.launch { roomRepository.persist(store) }
     }
 
     fun updateRules(next: SnookerRulesSession) {
@@ -185,7 +195,7 @@ fun UstaadApp(store: LocalMatchStore) {
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
-        if (showSplash) {
+        if (showSplash || !roomReady) {
             SplashScreen()
         } else {
         Box(Modifier.fillMaxSize()) {
@@ -335,6 +345,7 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.SETTINGS -> SettingsScreen(store) {
                         archive = store.loadArchive()
                         session = store.loadSession()
+                        roomScope.launch { roomRepository.persist(store) }
                         selectedTab = AppTab.DASHBOARD
                     }
                     AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
