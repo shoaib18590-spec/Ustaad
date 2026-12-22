@@ -1061,9 +1061,7 @@ private fun DashboardScreen(
             DashboardImageTile(R.drawable.action_statistics, "Statistics", "Match and career figures", onStatistics, Modifier.weight(1f))
             DashboardImageTile(R.drawable.action_records, "Records", "Personal bests", onRecords, Modifier.weight(1f))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.weight(1f))
-        }
+        DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonActionButton("HEAD TO HEAD", onHeadToHead, Modifier.weight(1f), accent = Color(0xFF43D8FF))
             NeonActionButton("PLAYER ANALYTICS", onPlayerAnalytics, Modifier.weight(1f), accent = Gold)
