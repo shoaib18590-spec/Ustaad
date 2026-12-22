@@ -828,7 +828,7 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, 
             NeonActionButton("NAEEM", { player = PlayerId.TWO }, Modifier.weight(1f), accent = Color(0xFFFF6268), selected = player == PlayerId.TWO, compact = true)
         }
         Image(
-            painterResource(if (player == PlayerId.ONE) R.drawable.shoaib_avatar else R.drawable.naeem_avatar),
+            painterResource(playerPortraitResource(player)),
             contentDescription = null,
             modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally).clip(CircleShape),
             contentScale = ContentScale.Crop
@@ -1288,9 +1288,9 @@ private fun ScoreboardScreen(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayerScorePanel(leftPlayer, avatarResource(leftId, AvatarResolver.resolve(state, leftId)),
+            PlayerScorePanel(leftPlayer, playerPortraitResource(leftId),
                 state.activePlayer == leftId, true, state.respottedBlack, Modifier.weight(1f))
-            PlayerScorePanel(rightPlayer, avatarResource(rightId, AvatarResolver.resolve(state, rightId)),
+            PlayerScorePanel(rightPlayer, playerPortraitResource(rightId),
                 state.activePlayer == rightId, false, state.respottedBlack, Modifier.weight(1f))
         }
 
@@ -1694,7 +1694,7 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(if (leader) "👑" else " ", fontSize = 30.sp)
         Image(
-            painterResource(avatarResource(player, if (leader) AvatarState.GRINNING else AvatarState.SEATED)),
+            painterResource(playerPortraitResource(player)),
             contentDescription = null,
             modifier = Modifier.size(128.dp).clip(CircleShape)
         )
@@ -2082,19 +2082,9 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
     }
 }
 
-private fun avatarResource(player: PlayerId, state: AvatarState): Int = when (player) {
-    PlayerId.ONE -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.shoaib_avatar
-        AvatarState.SEATED -> R.drawable.shoaib_player_portrait
-        AvatarState.CRYING -> R.drawable.shoaib_crying
-        AvatarState.GRINNING -> R.drawable.shoaib_grinning
-    }
-    PlayerId.TWO -> when (state) {
-        AvatarState.ACTIVE -> R.drawable.naeem_avatar
-        AvatarState.SEATED -> R.drawable.naeem_player_portrait
-        AvatarState.CRYING -> R.drawable.naeem_crying
-        AvatarState.GRINNING -> R.drawable.naeem_grinning
-    }
+private fun playerPortraitResource(player: PlayerId): Int = when (player) {
+    PlayerId.ONE -> R.drawable.shoaib_player_portrait
+    PlayerId.TWO -> R.drawable.naeem_player_portrait
 }
 
 
