@@ -37,7 +37,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 | Break Details | Implemented, data verification pending | Event-linked scoring visits and expandable event sequence |
 | Player Analytics | Implemented, data verification pending | Player selector, break and pot distribution, frame performance |
 | Settings | Partially implemented | Emerald/gold appearance, Android click sounds, haptic feedback, compact-layout preference and About |
-| Backup & Restore | Implemented, integrity verification pending | Versioned JSON copy/paste, validation and explicit overwrite confirmation |
+| Backup & Restore | Implemented, integrity verification pending | Versioned JSON file and clipboard export, file/paste restore, validation and explicit overwrite confirmation |
 | Confirmations & Shortcuts | Implemented, verification pending | Live menu for pause/dashboard, statistics, save/exit and end match; end-frame, replace-match and foul confirmations |
 | Room persistence | Implemented, migration verification pending | Separate completed-frame, completed-match and active-match tables; SharedPreferences recovery/reconciliation |
 | Automated tests | Added, not run | Rules, miss, match archive/undo/deletion, backup, head-to-head and Room recovery coverage |
@@ -124,7 +124,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 
 - Added completed-match persistence to the archive JSON while retaining backward compatibility with older frame-array archives.
 - Added Room tables for completed frames, completed matches and the active match. Room reconciliation imports the newer valid copy from the existing SharedPreferences store and keeps SharedPreferences as a recovery copy.
-- Added versioned JSON backup export and paste-to-restore. Both archive and active session are validated before writes. Newer or untimestamped local data requires explicit confirmation; existing records are preserved as recovery copies.
+- Added versioned JSON backup-file export, clipboard export and file/paste restore. Both archive and active session are validated before writes. Newer or untimestamped local data requires explicit confirmation; existing records are preserved as recovery copies.
 - Added test coverage for ordinary miss, completed-match archive/undo, backup round-trip and overwrite protection, head-to-head filters, and Room/SharedPreferences recovery.
 
 ### Verification gate
@@ -134,3 +134,9 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - The current changes are assembled in a pending commit chain. The working branch is not moved and CI is not triggered until the final implementation pass is ready.
 - Do not describe the app as release-ready until the final CI, install, scoring, persistence, backup/restore and physical-device acceptance gates pass.
 
+
+
+### Branch reconciliation
+
+- The in-progress implementation was reconciled with the current working branch using a two-parent merge commit. The existing branch history and its production screen files, splash theme and original image assets were preserved.
+- The final working-branch update is reserved for the verification stage. No tests, lint, builds or emulator/device runs have been started.

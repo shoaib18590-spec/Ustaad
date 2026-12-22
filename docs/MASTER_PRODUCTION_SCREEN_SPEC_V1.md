@@ -92,7 +92,7 @@ Shoaib/Naeem selector and four interactive graph panels: break trend, break dist
 Five visual tiles: Theme, Sound, Haptic, Layout and About. Persist settings. Default theme remains emerald/gold. Sound, haptic and compact-layout preferences are optional settings. Backup & Restore opens its dedicated workflow; it must validate integrity and never silently overwrite newer valid records.
 
 ### 13 Backup & Restore
-Provide versioned JSON backup export and paste-to-restore. Validate the archive and active session before changing local data. If the backup is older than local records, or local records have no trustworthy timestamp, require explicit confirmation. Keep current valid records as recovery copies before restoring. Synchronise successful restores to Room.
+Provide versioned JSON backup-file export, clipboard export and file/paste restore. Validate the archive and active session before changing local data. If the backup is older than local records, or local records have no trustworthy timestamp, require explicit confirmation. Keep current valid records as recovery copies before restoring. Synchronise successful restores to Room.
 
 ### 14 Confirmations and Shortcuts
 Reusable overlays for pause/resume, end match, destructive actions and exceptional corrections. Ordinary pot undo is immediate; confirmation is reserved for destructive or ambiguous operations. Cancel leaves state unchanged.
