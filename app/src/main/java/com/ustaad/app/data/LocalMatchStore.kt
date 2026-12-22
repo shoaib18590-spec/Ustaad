@@ -7,6 +7,13 @@ import org.json.JSONObject
 
 enum class BackupRestoreResult { RESTORED, INVALID_BACKUP, NEWER_LOCAL_DATA }
 
+data class LocalStoreSnapshot(
+    val archive: MatchArchive,
+    val session: MatchSession,
+    val sessionJson: String,
+    val lastModifiedAtMillis: Long
+)
+
 /** Offline persistence for completed frames and the recoverable live match. */
 class LocalMatchStore(context: Context) {
     private val prefs = context.getSharedPreferences("ustaad_local_match", Context.MODE_PRIVATE)
@@ -23,6 +30,7 @@ class LocalMatchStore(context: Context) {
             .commit()
     }
 
+    @Synchronized
     fun loadArchive(): MatchArchive {
         val primary = prefs.getString(KEY_ARCHIVE, null)
         val parsedPrimary = primary?.let { runCatching { decodeArchive(it) } }
@@ -136,6 +144,7 @@ class LocalMatchStore(context: Context) {
     }
 
     /** Atomically persists the active session and derived archive in one preference commit. */
+    @Synchronized
     fun saveSnapshot(session: MatchSession, archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
@@ -151,6 +160,7 @@ class LocalMatchStore(context: Context) {
             .commit()
     }
 
+    @Synchronized
     fun deleteMatch(matchId: String) {
         val current = loadArchive()
         saveArchive(MatchArchive(
@@ -159,6 +169,7 @@ class LocalMatchStore(context: Context) {
         ))
     }
 
+    @Synchronized
     fun saveArchive(archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
@@ -170,6 +181,7 @@ class LocalMatchStore(context: Context) {
             .apply()
     }
 
+    @Synchronized
     fun loadSession(): MatchSession {
         val primary = prefs.getString(KEY_SESSION, null)
         val parsedPrimary = primary?.let { runCatching { decodeSession(it) } }
@@ -210,6 +222,7 @@ class LocalMatchStore(context: Context) {
         }.toString()
     }
 
+    @Synchronized
     fun saveSession(session: MatchSession) {
         val editor = prefs.edit()
         prefs.getString(KEY_SESSION, null)?.let { editor.putString(KEY_SESSION_BACKUP, it) }
@@ -285,6 +298,19 @@ class LocalMatchStore(context: Context) {
         PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
     )))
 
+    @Synchronized
+    fun exportRoomSnapshot(): LocalStoreSnapshot {
+        val archive = loadArchive()
+        val session = loadSession()
+        return LocalStoreSnapshot(
+            archive = archive,
+            session = session,
+            sessionJson = encodeSession(session),
+            lastModifiedAtMillis = lastModifiedAt()
+        )
+    }
+
+    @Synchronized
     fun lastModifiedAt(): Long = prefs.getLong(KEY_LAST_MODIFIED, 0L)
 
     fun exportArchiveJson(): String = encodeArchive(loadArchive())
@@ -292,6 +318,7 @@ class LocalMatchStore(context: Context) {
     fun exportSessionJson(): String = encodeSession(loadSession())
 
     /** Imports a Room snapshot only after both the archive and live session validate. */
+    @Synchronized
     fun importRoomSnapshot(archive: MatchArchive, sessionJson: String): Boolean {
         val parsedSession = runCatching { decodeSession(sessionJson) }.getOrNull() ?: return false
         saveSnapshot(parsedSession, archive)
@@ -306,6 +333,7 @@ class LocalMatchStore(context: Context) {
     }
 
     /** Produces a versioned, self-contained backup without changing the live records. */
+    @Synchronized
     fun exportBackupJson(): String {
         val archive = loadArchive()
         val session = loadSession()
@@ -327,6 +355,7 @@ class LocalMatchStore(context: Context) {
      * Validates both records before writing anything. If local records exist and are
      * newer (or have no trustworthy modification timestamp), the caller must confirm.
      */
+    @Synchronized
     fun restoreBackupJson(raw: String, allowOverwrite: Boolean = false): BackupRestoreResult {
         val backup = runCatching { JSONObject(raw) }.getOrNull() ?: return BackupRestoreResult.INVALID_BACKUP
         if (backup.optString("format") != BACKUP_FORMAT || backup.optInt("version") != BACKUP_VERSION) {

@@ -49,15 +49,16 @@ class RoomMatchRepository(context: Context) {
     }
 
     private suspend fun persistLocked(legacyStore: LocalMatchStore) {
-        val archive = legacyStore.loadArchive()
-        val session = legacyStore.loadSession()
-        val updatedAt = maxOf(System.currentTimeMillis(), legacyStore.lastModifiedAt())
+        val snapshot = legacyStore.exportRoomSnapshot()
+        val archive = snapshot.archive
+        val session = snapshot.session
+        val updatedAt = maxOf(System.currentTimeMillis(), snapshot.lastModifiedAtMillis)
         val active = ActiveMatchEntity(
             matchId = session.state.matchId,
             frameId = session.state.frameId,
             frameNumber = session.state.frameNumber,
             matchFinished = session.state.matchFinished,
-            sessionJson = legacyStore.exportSessionJson(),
+            sessionJson = snapshot.sessionJson,
             updatedAtMillis = updatedAt
         )
         dao.replaceAll(
