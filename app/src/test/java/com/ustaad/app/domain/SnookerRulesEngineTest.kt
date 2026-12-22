@@ -129,20 +129,6 @@ class SnookerRulesEngineTest {
         assertEquals(7, next.events.single().penalty)
     }
 
-    @Test fun missCanOfferFreeBallAndOpponentCanNominateIt() {
-        var game = SnookerRulesEngine.miss(
-            SnookerRulesSession(), foulAndMiss = true, opponentSnookered = true, timestampMillis = 1
-        )
-        assertTrue(game.state.freeBallAvailable)
-        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.BLACK)
-        assertEquals(SnookerBall.BLACK, game.state.freeBallNomination)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLACK), 2)
-        assertEquals(5, game.state.score(PlayerId.TWO))
-        assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
-        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
-        assertEquals(PlayerId.TWO, game.state.activePlayer)
-    }
-
     @Test fun colourOnFoulRequiresRefereeToDeclareItsValue() {
         val game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR))
         val unresolved = SnookerRulesEngine.foul(game, FoulType.DOUBLE_HIT, ballConcerned = SnookerBall.BLUE)
@@ -155,68 +141,16 @@ class SnookerRulesEngineTest {
         assertEquals(7, resolved.state.score(PlayerId.TWO))
     }
 
-    @Test fun foulOnNominatedColourUsesItsValueAndPreservesTheBallOn() {
+    @Test fun foulOnLegacyDeclaredColourUsesItsValueAndClearsTheNomination() {
         val initial = SnookerRulesSession(
             state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.BLUE)
         )
         val after = SnookerRulesEngine.foul(
             initial, FoulType.WRONG_BALL_FIRST,
-            ballConcerned = SnookerBall.RED, opponentSnookered = true, timestampMillis = 6
+            ballConcerned = SnookerBall.RED, timestampMillis = 6
         )
         assertEquals(5, after.state.score(PlayerId.TWO))
-        assertEquals(SnookerBall.BLUE, after.state.declaredColourOn)
-        assertTrue(after.state.freeBallAvailable)
-    }
-
-    @Test fun freeBallAndTwoActualRedsScoreOnlyTheActualRedsWhenFreeBallStaysUp() {
-        var game = SnookerRulesSession(
-            state = SnookerRulesState(freeBallAvailable = true)
-        )
-        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.BLACK)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 7, redCount = 2)
-        assertEquals(2, game.state.score(PlayerId.ONE))
-        assertEquals(13, game.state.redsRemaining)
-        assertEquals(2, game.events.last().redCount)
-        assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
-    }
-
-
-    @Test fun colourOnFoulValueSupportsFreeBallWithoutNormalColourNomination() {
-        var game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR))
-        game = SnookerRulesEngine.foul(
-            game, FoulType.MISS, declaredBallOnValue = 6,
-            opponentSnookered = true, timestampMillis = 1
-        )
-        assertEquals(SnookerBall.PINK, game.state.declaredColourOn)
-        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2, redCount = 0)
-        assertEquals(6, game.state.score(PlayerId.TWO))
-        assertEquals(BallOn.RED, game.state.ballOn)
-    }
-
-    @Test fun freeBallOnColourTurnScoresBallOnValueAndLeavesActualColourOnTable() {
-        var game = SnookerRulesSession(
-            state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK)
-        )
-        game = SnookerRulesEngine.foul(
-            game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1
-        )
-        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2, redCount = 0)
-        assertEquals(12, game.state.score(PlayerId.TWO))
-        assertEquals(15, game.state.redsRemaining)
-        assertEquals(BallOn.RED, game.state.ballOn)
-    }
-
-    @Test fun freeBallAndActualColourPottedTogetherKeepActualColourOffTable() {
-        var game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK))
-        game = SnookerRulesEngine.foul(game, FoulType.MISS, declaredBallOnValue = 6, opponentSnookered = true, timestampMillis = 1)
-        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
-        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED, SnookerBall.PINK), 2, redCount = 0)
-        assertEquals(12, game.state.score(PlayerId.TWO))
-        assertEquals(15, game.state.redsRemaining)
-        assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
-        assertEquals(BallOn.RED, game.state.ballOn)
+        assertNull(after.state.declaredColourOn)
     }
 
     @Test fun endVisitEndsBreakAndChangesPlayer() {
