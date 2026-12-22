@@ -179,26 +179,6 @@ object SnookerRulesEngine {
             decision = "${nextPlayer.name} to play")
     }
 
-    /** Records an unsuccessful attempt without penalty. Foul + Miss is recorded through foul(). */
-    fun miss(
-        session: SnookerRulesSession,
-        timestampMillis: Long = System.currentTimeMillis()
-    ): SnookerRulesSession {
-        val state = session.state
-        if (state.frameFinished) return session
-        val nextPlayer = state.activePlayer.other()
-        val next = state.copy(
-            activePlayer = nextPlayer,
-            currentBreak = 0,
-            declaredColourOn = null
-        )
-        return record(
-            session, next, RulesEventType.MISS, timestampMillis,
-            foul = FoulType.MISS,
-            decision = "Unsuccessful attempt recorded; no penalty points"
-        )
-    }
-
     /**
      * Records the user's selected foul penalty. The live USTAAD workflow intentionally
      * uses only four choices (4, 5, 6 or 7), without foul-type or ball-involved entry.
