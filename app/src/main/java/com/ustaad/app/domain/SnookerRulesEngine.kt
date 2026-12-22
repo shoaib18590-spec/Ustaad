@@ -113,7 +113,6 @@ object SnookerRulesEngine {
             if (s.freeBallNomination == SnookerBall.RED && redCount != 0) return session
             if (s.freeBallNomination != SnookerBall.RED && redCount == 0) return session
         } else if (redCount != 0) return session
-        if (s.ballOn == BallOn.ANY_COLOUR && s.freeBallNomination == null && s.declaredColourOn == null) return session
         if (s.respottedBlack) {
             if (pottedBalls != setOf(SnookerBall.BLACK)) return session
             val scorer = s.activePlayer
@@ -317,7 +316,7 @@ object SnookerRulesEngine {
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable && ball == s.declaredColourOn
+        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
         else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
