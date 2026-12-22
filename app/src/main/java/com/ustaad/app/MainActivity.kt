@@ -30,6 +30,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import android.view.SoundEffectConstants
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -80,6 +84,8 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var compactLayout by remember { mutableStateOf(store.loadBooleanSetting("compactLayout", false)) }
+    var soundEnabled by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
+    var hapticsEnabled by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
     var session by remember { mutableStateOf(store.loadSession()) }
     LaunchedEffect(Unit) {
         runCatching { roomRepository.reconcile(store) }
@@ -197,7 +203,11 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
-        CompositionLocalProvider(LocalCompactLayout provides compactLayout) {
+        CompositionLocalProvider(
+            LocalCompactLayout provides compactLayout,
+            LocalSoundEnabled provides soundEnabled,
+            LocalHapticsEnabled provides hapticsEnabled
+        ) {
         if (showSplash || !roomReady) {
             SplashScreen()
         } else {
@@ -348,6 +358,16 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                     AppTab.SETTINGS -> SettingsScreen(
                         store = store,
                         compactLayout = compactLayout,
+                        soundEnabled = soundEnabled,
+                        onSoundChange = {
+                            soundEnabled = it
+                            store.saveBooleanSetting("sound", it)
+                        },
+                        hapticsEnabled = hapticsEnabled,
+                        onHapticsChange = {
+                            hapticsEnabled = it
+                            store.saveBooleanSetting("haptics", it)
+                        },
                         onCompactLayoutChange = {
                             compactLayout = it
                             store.saveBooleanSetting("compactLayout", it)
@@ -356,6 +376,8 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             archive = store.loadArchive()
                             session = store.loadSession()
                             compactLayout = store.loadBooleanSetting("compactLayout", false)
+                            soundEnabled = store.loadBooleanSetting("sound", false)
+                            hapticsEnabled = store.loadBooleanSetting("haptics", true)
                             roomScope.launch { roomRepository.persist(store) }
                             selectedTab = AppTab.DASHBOARD
                         }
@@ -1039,8 +1061,15 @@ private fun DashboardImageTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
     Surface(
-        onClick = onClick,
+        onClick = action,
         modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp)
             .border(1.5.dp, Gold.copy(alpha = .85f), RoundedCornerShape(16.dp))
             .shadow(8.dp, RoundedCornerShape(16.dp)),
@@ -1071,8 +1100,15 @@ private fun ArtworkButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
     Surface(
-        onClick = onClick,
+        onClick = action,
         enabled = enabled,
         modifier = modifier.height(if (LocalCompactLayout.current) 54.dp else 62.dp)
             .border(1.5.dp, Gold.copy(alpha = if (enabled) .9f else .25f), RoundedCornerShape(12.dp))
@@ -1093,11 +1129,13 @@ private fun ArtworkButton(
 private fun SettingsScreen(
     store: LocalMatchStore,
     compactLayout: Boolean,
+    soundEnabled: Boolean,
+    onSoundChange: (Boolean) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsChange: (Boolean) -> Unit,
     onCompactLayoutChange: (Boolean) -> Unit,
     onRestore: () -> Unit
 ) {
-    var sound by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
-    var haptics by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
     var backupText by remember { mutableStateOf("") }
     var backupMessage by remember { mutableStateOf("") }
     var showOverwriteConfirm by remember { mutableStateOf(false) }
@@ -1127,17 +1165,11 @@ private fun SettingsScreen(
         NeonPanel("PREFERENCES") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Sound preference", color = Cream)
-                Switch(sound, {
-                    sound = it
-                    store.saveBooleanSetting("sound", it)
-                })
+                Switch(soundEnabled, onSoundChange)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Haptic preference", color = Cream)
-                Switch(haptics, {
-                    haptics = it
-                    store.saveBooleanSetting("haptics", it)
-                })
+                Switch(hapticsEnabled, onHapticsChange)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Compact controls", color = Cream)
@@ -2103,6 +2135,13 @@ private fun NeonActionButton(
     outlined: Boolean = false
 ) {
     val compactMode = compact || LocalCompactLayout.current
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
     val shape = RoundedCornerShape(if (compactMode) 13.dp else 17.dp)
     fun shade(factor: Float) = Color(
         red = (accent.red * factor).coerceIn(0f, 1f),
@@ -2112,7 +2151,7 @@ private fun NeonActionButton(
     )
     val face = if (!enabled) Color(0xFF171C1A) else shade(if (outlined) .17f else .22f)
     Surface(
-        onClick = onClick,
+        onClick = action,
         enabled = enabled,
         modifier = modifier
             .heightIn(min = if (compactMode) 48.dp else 54.dp)
