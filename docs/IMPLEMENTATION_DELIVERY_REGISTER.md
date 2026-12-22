@@ -99,3 +99,34 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Do not change unrelated settings or workflow configuration.
 - Keep changes on the dedicated working branch.
 - Do not merge to main or claim release readiness before acceptance gates pass.
+
+## 2026-12-22 master implementation continuation
+
+### Work completed before the final verification phase
+
+- Ported all 49 user-supplied artwork files from the main branch into app/src/main/res/drawable-nodpi on the dedicated production working branch. The original main branch was not merged into the working branch; existing implementation history was preserved.
+- Added stable Android drawable names for the supplied club background, content-panel background, launcher artwork, player avatars and portraits, all seven coloured balls, cue ball, and supplied button/navigation artwork.
+- Applied the supplied club image as the app-wide backdrop and the supplied content-panel image to the shared panel component, player scorecards, history cards, record cards, and Match Centre tiles.
+- Activated the supplied app icon as the adaptive launcher foreground.
+- Replaced the live scoreboard's old blended avatar references with the supplied Shoaib and Naeem avatar assets.
+- Added a Match Centre dashboard with fixed player portraits, new-match/resume navigation, statistics, head-to-head, history and settings entry points.
+- Added fixed-player New Match Setup with only Shoaib/Naeem breaker selection. Starting a new match generates a new match ID, resets match-level scores and frame wins, and begins at frame 1. No best-of or frame-limit option is introduced.
+- Added explicit user-controlled End Match handling. Ending a match preserves an unfinished frame as unfinished; it does not falsely archive that frame as completed.
+- Added Frame Complete and Match Summary presentation routes, including hiding Next Frame after the user has ended the match.
+- Added event-derived match/career statistics with player selection and an interactive pot-distribution chart.
+- Grouped history by match ID rather than calendar day and added a chronological Break Details route for frames with typed scoring events.
+- Added persistent sound and haptic preference storage and connected controls in Settings.
+- Replaced live scoring ball circles with the supplied ball artwork and added cue-ball, wrong-ball, double-hit, push-shot, jump-shot and touching-ball foul controls. Foul penalty calculation now receives the current declared ball-on value where available.
+- Existing Head-to-Head/Rivalry charts remain the head-to-head route.
+
+### Still outstanding before verification
+
+- Finish the remaining screen-level acceptance details, including a dedicated launch/splash experience and complete player-analytics presentation.
+- Complete the full settings/backup experience and a safe export/import workflow.
+- Complete the non-destructive Room migration plan and implementation while preserving existing SharedPreferences primary/backup recovery data.
+- Audit every visible control and navigation path against the approved 14-screen specification.
+- Review scoring-engine edge cases and event-ledger consistency before testing.
+- Run no build, Gradle tests, lint, emulator tests or CI verification during this implementation stage. All testing remains deliberately deferred until the implementation audit is complete.
+- Physical Samsung-device acceptance and release/golden-checkpoint creation remain final gates.
+
+No release-readiness or test-pass claim is made in this update.
