@@ -26,7 +26,7 @@ Status: Approved product baseline; implementation work in progress.
 
 Use one consistent USTAAD wordmark, crown/laurel artwork, header, gold separator, rounded panel treatment and typography system. Reuse components rather than drawing independent variants per screen. Maintain at least 48dp touch targets. Keep the normal live scoring screen usable without scrolling on supported phone sizes.
 
-## Approved screen inventory
+## Approved screen inventory (13 experiences)
 
 1. Splash
 2. Dashboard / Match Centre
@@ -39,9 +39,8 @@ Use one consistent USTAAD wordmark, crown/laurel artwork, header, gold separator
 9. Match History
 10. Break Details
 11. Player Analytics
-12. Settings
-13. Backup & Restore
-14. Confirmations and Shortcuts
+12. Backup & Restore
+13. Confirmations and Shortcuts
 
 **New Match Setup is not a separate screen.** The Dashboard contains an inline break-off selector for Shoaib or Naeem. Tapping New Match creates the match immediately and opens Live Match Scoring. If another match is active, the app asks before ending it and preserves its result/history. Matches remain open-ended with no best-of selector or frame limit.
 
@@ -53,12 +52,12 @@ Do not add replay or match-report screens.
 Full-screen emerald background; approved gold crown/laurel and USTAAD identity; snooker-ball artwork; compact loading indicator. Initialise local data, load preferences and recover an unfinished match before navigating. Provide a recoverable error state if loading fails.
 
 ### 02 Dashboard / Match Centre
-Consistent brand header; Shoaib and Naeem portrait/VS panel; direct New Match and Resume Match image buttons; inline break-off selector; shortcuts to Statistics, Records, Head-to-Head, Match History, Player Analytics, Break Details and Settings. Show Resume Match whenever an unfinished match exists. All figures must come from stored records.
+Consistent brand header; Shoaib and Naeem portrait/VS panel; direct New Match and Resume Match image buttons; inline break-off selector; shortcuts to Statistics, Records, Head-to-Head, Match History, Player Analytics, Break Details and Backup & Restore. Show Resume Match whenever an unfinished match exists. All figures must come from stored records.
 
 ### 03 Live Match Scoring
 This is the primary operating screen. Use a compact header with back, USTAAD brand and overflow menu; frame-win totals and current frame number; two player scorecards with large scores and unmistakable active-player highlight; current-break panel; reds-remaining and ball-on indicators; seven individual glossy ball controls; compact recent-event sequence; and large controls for Undo, Foul, Miss, End Visit and End Match.
 
-Ball controls: Red=1, Yellow=2, Green=3, Brown=4, Blue=5, Pink=6, Black=7. Each tap must be validated against the rules engine, create exactly one event, update score/break/table state/sequence and persist atomically. Do not ask for confirmation for ordinary pots. Illegal taps must not mutate state and must show a brief visual cue. Tapping a recent event opens its event detail. The overflow menu contains Pause, Match Statistics, Save and Exit, End Match.
+Ball controls: Red=1, Yellow=2, Green=3, Brown=4, Blue=5, Pink=6, Black=7. Each tap must be validated against the rules engine, create exactly one event, update score/break/table state/sequence and persist atomically. After potting a red, the scorer directly taps the colour actually potted; do not show or require a colour-on nomination step. Do not ask for confirmation for ordinary pots. Illegal taps must not mutate state and must show a brief visual cue. Tapping a recent event opens its event detail. The overflow menu contains Pause, Match Statistics, Save and Exit, End Match.
 
 The normal layout must fit without scrolling. Priority order: scorecards, frame indicator, current break, ball-on state, seven balls, recent sequence, bottom controls. Decorative elements shrink before controls.
 
@@ -88,13 +87,10 @@ Player, break score, frame/match context, chronological coloured-ball sequence, 
 ### 11 Player Analytics
 Shoaib/Naeem selector and four interactive graph panels: break trend, break distribution, pots by colour and performance trend. Expanded graph view should remain visual-first. Never fabricate missing data.
 
-### 12 Settings
-Five visual tiles: Theme, Sound, Haptic, Layout and About. Persist settings. Default theme remains emerald/gold. Sound, haptic and compact-layout preferences are optional settings. Backup & Restore opens its dedicated workflow; it must validate integrity and never silently overwrite newer valid records.
-
-### 13 Backup & Restore
+### 12 Backup & Restore
 Provide versioned JSON backup-file export, clipboard export and file/paste restore. Validate the archive and active session before changing local data. If the backup is older than local records, or local records have no trustworthy timestamp, require explicit confirmation. Keep current valid records as recovery copies before restoring. Synchronise successful restores to Room.
 
-### 14 Confirmations and Shortcuts
+### 13 Confirmations and Shortcuts
 Reusable overlays for pause/resume, end match, destructive actions and exceptional corrections. Ordinary pot undo is immediate; confirmation is reserved for destructive or ambiguous operations. Cancel leaves state unchanged.
 
 ## Live scoring interaction contract
