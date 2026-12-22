@@ -180,6 +180,20 @@ class SnookerRulesEngineTest {
         assertTrue(SnookerBall.BLACK in game.state.coloursOnTable)
     }
 
+
+    @Test fun colourOnFoulValueSupportsFreeBallWithoutNormalColourNomination() {
+        var game = SnookerRulesSession(state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR))
+        game = SnookerRulesEngine.foul(
+            game, FoulType.MISS, declaredBallOnValue = 6,
+            opponentSnookered = true, timestampMillis = 1
+        )
+        assertEquals(SnookerBall.PINK, game.state.declaredColourOn)
+        game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2, redCount = 0)
+        assertEquals(6, game.state.score(PlayerId.TWO))
+        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+    }
+
     @Test fun freeBallOnColourTurnScoresBallOnValueAndLeavesActualColourOnTable() {
         var game = SnookerRulesSession(
             state = SnookerRulesState(ballOn = BallOn.ANY_COLOUR, declaredColourOn = SnookerBall.PINK)
