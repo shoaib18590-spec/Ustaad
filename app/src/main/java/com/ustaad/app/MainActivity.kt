@@ -1140,6 +1140,7 @@ private fun ScoreboardScreen(
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
     var showFoulEntry by remember { mutableStateOf(false) }
+    var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
     var selectedFoulType by remember { mutableStateOf(FoulType.WRONG_BALL_FIRST) }
     var selectedBallConcerned by remember { mutableStateOf<SnookerBall?>(null) }
     var foulBallOnValue by remember { mutableIntStateOf(4) }
@@ -1256,10 +1257,23 @@ private fun ScoreboardScreen(
                 Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
             } else {
-                Text("Recent events", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                rules.let { current ->
-                    session.state.frameEvents.takeLast(3).reversed().forEach { event ->
-                        Text("• $event", color = Cream, fontSize = 10.sp, maxLines = 1)
+                Text("RECENT EVENTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                val recentEvents = session.state.snookerRulesEvents.takeLast(4).reversed()
+                if (recentEvents.isEmpty()) {
+                    Text("No scoring events yet.", color = Muted, fontSize = 10.sp)
+                } else {
+                    recentEvents.forEach { event ->
+                        TextButton(
+                            onClick = { selectedEvent = event },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                "${event.sequence}. ${event.player} • ${event.type} • +${event.points}",
+                                color = Cream,
+                                fontSize = 10.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -1365,6 +1379,42 @@ private fun ScoreboardScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showFoulEntry = false }) { Text("CANCEL") }
+            }
+        )
+    }
+    selectedEvent?.let { event ->
+        val isLatest = event.eventId == session.state.snookerRulesEvents.lastOrNull()?.eventId
+        AlertDialog(
+            onDismissRequest = { selectedEvent = null },
+            title = { Text("EVENT #${event.sequence}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("PLAYER  •  ${if (event.player == PlayerId.ONE) "SHOAIB" else "NAEEM"}", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("ACTION  •  ${event.type}", color = Cream)
+                    Text("BALLS  •  ${event.balls.joinToString().ifBlank { "None" }}", color = Cream)
+                    Text("BALL ON  •  ${event.ballOn.name}", color = Cream)
+                    Text("POINTS  •  +${event.points}   PENALTY  •  ${event.penalty}", color = Cream)
+                    event.foul?.let { Text("FOUL  •  ${it.name}", color = Color(0xFFFF7777)) }
+                    event.decision?.let { Text("DECISION  •  $it", color = Muted) }
+                    Text(
+                        Instant.ofEpochMilli(event.timestampMillis).atZone(ZoneId.systemDefault())
+                            .format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss")),
+                        color = Muted, fontSize = 10.sp
+                    )
+                }
+            },
+            confirmButton = {
+                if (isLatest) {
+                    TextButton(onClick = {
+                        onUndo()
+                        selectedEvent = null
+                    }) { Text("UNDO EVENT") }
+                } else {
+                    TextButton(onClick = { selectedEvent = null }) { Text("CLOSE") }
+                }
+            },
+            dismissButton = {
+                if (isLatest) TextButton(onClick = { selectedEvent = null }) { Text("CLOSE") }
             }
         )
     }
