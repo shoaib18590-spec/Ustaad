@@ -15,7 +15,7 @@
 1. Branded splash and startup recovery.
 2. Dashboard / Match Centre with fixed player portraits, inline break-off selector, New Match, Resume Match and shortcuts.
 3. Live scoring with seven ball controls, multi-red strokes, ball-on and reds-remaining state, recent events, Undo, End Visit, Miss and foul workflows.
-4. Referee-assisted foul entry with foul type, ball involved, ball-on value, penalty calculation and next-player/free-ball decisions.
+4. Referee-assisted foul entry with foul type, ball involved, ball-on value, penalty calculation and next-player/ decisions.
 5. Frame completion with winner, score, Next Frame and End Match.
 6. Match summary with completed-frame results and unfinished-frame disclosure.
 7. Match statistics with career/current-match figures, break averages, fouls, misses, pots by colour, break trend/distribution and points per frame.
