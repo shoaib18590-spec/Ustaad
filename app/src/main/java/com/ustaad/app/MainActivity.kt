@@ -1622,16 +1622,20 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
             Text("VS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
             RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
-        val ratioTotal = (wins.shoaib + wins.naeem).coerceAtLeast(1)
-        val shPercent = wins.shoaib * 100 / ratioTotal
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text("MATCH WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-            Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
-        }
-        Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
-            Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
-            Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
+        if (wins.shoaib + wins.naeem == 0) {
+            Text("NO DECIDED MATCHES IN THIS FILTER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        } else {
+            val ratioTotal = wins.shoaib + wins.naeem
+            val shPercent = wins.shoaib * 100 / ratioTotal
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("MATCH WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
+            }
+            Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
+                Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
+                Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
+            }
         }
         NeonPanel("MATCHES WON • ${filter.name.replace('_', ' ')}") {
             Text("FROM COMPLETED MATCH RECORDS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -1755,6 +1759,11 @@ private fun HistoryScreen(archive: MatchArchive) {
                 val expanded = expandedMatch == matchId
                 val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
                 val na = record?.naeemFramesWon ?: frames.count { it.winner == PlayerId.TWO }
+                val matchOutcome = when (record?.winner) {
+                    PlayerId.ONE -> "SHOAIB WON"
+                    PlayerId.TWO -> "NAEEM WON"
+                    null -> if (record == null) "LEGACY HISTORY" else "LEVEL MATCH"
+                }
                 item(key = matchId) {
                     Card(
                         onClick = { expandedMatch = if (expanded) null else matchId },
@@ -1770,7 +1779,7 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 Column(Modifier.weight(1f)) {
                                     Text("MATCH  •  ${date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}", color = Cream, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "${record?.completedFrameCount ?: frames.size} completed frame(s)  •  ${if (record == null) "Legacy history" else "Completed"}",
+                                        "${record?.completedFrameCount ?: frames.size} completed frame(s)  •  $matchOutcome",
                                         color = Muted, fontSize = 10.sp
                                     )
                                 }
