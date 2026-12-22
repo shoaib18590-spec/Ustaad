@@ -1781,10 +1781,10 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
     val wins = RivalryStats.calculateMatches(archive.matches, filter, rangeStart, rangeEnd)
     val chart = matchArchiveChart(archive.matches, filter, rangeStart, rangeEnd)
     val displayedMatches = displayedMatchRecords(archive.matches, filter, rangeStart, rangeEnd)
-    val yearChart = matchArchiveChart(
-        archive.matches, HeadToHeadFilter.DATE_RANGE,
-        LocalDate.now().withDayOfYear(1), LocalDate.now()
-    )
+    val yearStart = LocalDate.now().withDayOfYear(1)
+    val yearEnd = LocalDate.now()
+    val yearChart = matchArchiveChart(archive.matches, HeadToHeadFilter.DATE_RANGE, yearStart, yearEnd)
+    val yearMatches = displayedMatchRecords(archive.matches, HeadToHeadFilter.DATE_RANGE, yearStart, yearEnd)
     var selectedBucket by remember(filter) { mutableIntStateOf(-1) }
     var selectedMonth by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1853,11 +1853,16 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
             }
         }
         NeonPanel("CURRENT YEAR • MATCH WINS BY MATCH") {
-            RivalryLineChart(yearChart.first, yearChart.second) { selectedMonth = it }
-            if (selectedMonth in yearChart.third.indices) {
-                Text("${yearChart.third[selectedMonth]}  •  Shoaib ${yearChart.first[selectedMonth]}  |  Naeem ${yearChart.second[selectedMonth]}", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            RivalryBarChart(yearChart.first, yearChart.second, yearChart.third) { selectedMonth = it }
+            if (selectedMonth in yearMatches.indices) {
+                val match = yearMatches[selectedMonth]
+                Text(
+                    "Shoaib ${if (match.winner == PlayerId.ONE) "won" else "did not win"}  •  Naeem ${if (match.winner == PlayerId.TWO) "won" else "did not win"}",
+                    color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+                NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(match.matchId) }, Modifier.fillMaxWidth(), compact = true)
             } else {
-                Text("Tap a match marker to compare the result.", color = Muted, fontSize = 10.sp)
+                Text("Tap a match bar to inspect the result.", color = Muted, fontSize = 10.sp)
             }
         }
     }
