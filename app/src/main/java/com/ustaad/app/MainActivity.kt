@@ -1693,56 +1693,15 @@ private fun HistoryScreen(
 ) {
     var deleteTarget by remember { mutableStateOf<String?>(null) }
     var expandedMatch by remember(initialMatchId) { mutableStateOf(initialMatchId) }
-    var filter by remember { mutableStateOf("ALL") }
-    var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
-    var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
-    var showStartPicker by remember { mutableStateOf(false) }
-    var showEndPicker by remember { mutableStateOf(false) }
     val allMatchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
         .sortedByDescending { matchId ->
             archive.matches.firstOrNull { it.matchId == matchId }?.completedAtMillis
                 ?: archive.frames.filter { it.matchId == matchId }.maxOfOrNull { it.completedAtMillis }
                 ?: 0L
         }
-    val matchIds = allMatchIds.filter { matchId ->
-        val record = archive.matches.firstOrNull { it.matchId == matchId }
-        val frames = archive.frames.filter { it.matchId == matchId }
-        val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
-        val na = record?.naeemFramesWon ?: frames.count { it.winner == PlayerId.TWO }
-        val winner = record?.winner ?: when {
-            sh > na -> PlayerId.ONE
-            na > sh -> PlayerId.TWO
-            else -> null
-        }
-        val timestamp = record?.completedAtMillis ?: frames.maxOfOrNull { it.completedAtMillis } ?: 0L
-        val date = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
-        when (filter) {
-            "SHO WINS" -> winner == PlayerId.ONE
-            "NAE WINS" -> winner == PlayerId.TWO
-            "DATE RANGE" -> !date.isBefore(rangeStart) && !date.isAfter(rangeEnd)
-            else -> true
-        }
-    }
+    val matchIds = allMatchIds
     Column(Modifier.fillMaxSize()) {
         Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("ALL", "SHO WINS", "NAE WINS", "DATE RANGE").forEach { option ->
-                NeonActionButton(
-                    option,
-                    { filter = option },
-                    Modifier.weight(1f),
-                    accent = if (filter == option) Color(0xFF37F477) else Color(0xFF287A54),
-                    selected = filter == option,
-                    compact = true
-                )
-            }
-        }
-        if (filter == "DATE RANGE") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("FROM ${rangeStart.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showStartPicker = true }, Modifier.weight(1f), compact = true)
-                NeonActionButton("TO ${rangeEnd.format(DateTimeFormatter.ofPattern("dd MMM"))}", { showEndPicker = true }, Modifier.weight(1f), compact = true)
-            }
-        }
         if (matchIds.isEmpty()) {
             Text("No matches found for this filter.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1830,32 +1789,7 @@ private fun HistoryScreen(
             }
         )
     }
-    if (showStartPicker) {
-        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { showStartPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    picker.selectedDateMillis?.let { rangeStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    showStartPicker = false
-                }) { Text("SET START") }
-            },
-            dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("CANCEL") } }
-        ) { DatePicker(state = picker) }
-    }
-    if (showEndPicker) {
-        val picker = rememberDatePickerState(initialSelectedDateMillis = rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { showEndPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    picker.selectedDateMillis?.let { rangeEnd = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    showEndPicker = false
-                }) { Text("SET END") }
-            },
-            dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("CANCEL") } }
-        ) { DatePicker(state = picker) }
-    }
+
 }
 
 @Composable
