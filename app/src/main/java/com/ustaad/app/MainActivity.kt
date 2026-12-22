@@ -852,10 +852,15 @@ private fun MatchSummaryScreen(
     val shoaib = state.player(PlayerId.ONE)
     val naeem = state.player(PlayerId.TWO)
     val completedFrames = archive.frames.filter { it.matchId == state.matchId }
-    val winner = when {
+    val matchRecord = archive.matches.firstOrNull { it.matchId == state.matchId }
+    val winner = when (matchRecord?.winner) {
+        PlayerId.ONE -> "SHOAIB"
+        PlayerId.TWO -> "NAEEM"
+        null -> when {
         shoaib.framesWon > naeem.framesWon -> "SHOAIB"
         naeem.framesWon > shoaib.framesWon -> "NAEEM"
         else -> "MATCH LEVEL"
+        }
     }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -883,9 +888,12 @@ private fun MatchSummaryScreen(
                     Text(naeem.framesWon.toString(), color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black)
                 }
             }
-            Text("${completedFrames.size} completed frames recorded", color = Muted, fontSize = 11.sp)
-            if (!state.frameFinished) {
-                Text("The final frame was unfinished and has not been counted.", color = Muted, fontSize = 10.sp)
+            Text("${matchRecord?.completedFrameCount ?: completedFrames.size} completed frames recorded", color = Muted, fontSize = 11.sp)
+            if (matchRecord?.unfinishedFrameNumber != null) {
+                Text(
+                    "Unfinished frame ${matchRecord.unfinishedFrameNumber}: ${matchRecord.unfinishedShoaibScore} - ${matchRecord.unfinishedNaeemScore}. Not counted.",
+                    color = Muted, fontSize = 10.sp
+                )
             }
         }
         NeonPanel("FRAME RESULTS") {
@@ -980,7 +988,7 @@ private fun DashboardScreen(
             DashboardImageTile(R.drawable.action_records, "Records", "Personal bests", onRecords, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalFrames} completed frames", onHistory, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.weight(1f))
             DashboardImageTile(R.drawable.action_settings, "Settings", "App preferences", onSettings, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1656,19 +1664,27 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 @Composable
 private fun HistoryScreen(archive: MatchArchive) {
     var expandedMatch by remember { mutableStateOf<String?>(null) }
-    val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy { it.matchId }
+    val matchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
+        .sortedByDescending { matchId ->
+            archive.matches.firstOrNull { it.matchId == matchId }?.completedAtMillis
+                ?: archive.frames.filter { it.matchId == matchId }.maxOfOrNull { it.completedAtMillis }
+                ?: 0L
+        }
     Column(Modifier.fillMaxSize()) {
         Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        if (grouped.isEmpty()) {
-            Text("Completed frames will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+        if (matchIds.isEmpty()) {
+            Text("Completed matches will appear here.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            grouped.forEach { (matchId, frames) ->
-                val orderedFrames = frames.sortedBy { it.frameNumber }
-                val latest = frames.maxByOrNull { it.completedAtMillis }!!
-                val date = Instant.ofEpochMilli(latest.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            matchIds.forEach { matchId ->
+                val frames = archive.frames.filter { it.matchId == matchId }.sortedBy { it.frameNumber }
+                val record = archive.matches.firstOrNull { it.matchId == matchId }
+                val latestMillis = record?.completedAtMillis
+                    ?: frames.maxOfOrNull { it.completedAtMillis }
+                    ?: 0L
+                val date = Instant.ofEpochMilli(latestMillis).atZone(ZoneId.systemDefault()).toLocalDate()
                 val expanded = expandedMatch == matchId
-                val sh = frames.count { it.winner == PlayerId.ONE }
-                val na = frames.count { it.winner == PlayerId.TWO }
+                val sh = record?.shoaibFramesWon ?: frames.count { it.winner == PlayerId.ONE }
+                val na = record?.naeemFramesWon ?: frames.count { it.winner == PlayerId.TWO }
                 item(key = matchId) {
                     Card(
                         onClick = { expandedMatch = if (expanded) null else matchId },
@@ -1679,20 +1695,34 @@ private fun HistoryScreen(archive: MatchArchive) {
                         Box {
                             Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                             Row(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("▦", color = Gold, fontSize = 22.sp)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("MATCH  •  ${date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}", color = Cream, fontWeight = FontWeight.Bold)
-                                Text("${frames.size} completed frame(s)  •  Ref ${matchId.takeLast(6)}", color = Muted, fontSize = 10.sp)
-                            }
-                            Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
-                            Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
+                                Text("▦", color = Gold, fontSize = 22.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("MATCH  •  ${date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}", color = Cream, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "${record?.completedFrameCount ?: frames.size} completed frame(s)  •  ${if (record == null) "Legacy history" else "Completed"}",
+                                        color = Muted, fontSize = 10.sp
+                                    )
+                                }
+                                Text("$sh  -  $na", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                                Text(if(expanded) "⌃" else "⌄", color = Gold, fontSize = 22.sp)
                             }
                         }
                     }
                 }
                 if (expanded) {
-                    items(orderedFrames, key = { "frame-${matchId}-${it.frameNumber}-${it.frameId}" }) { frame ->
+                    if (record?.unfinishedFrameNumber != null) {
+                        item(key = "unfinished-$matchId") {
+                            NeonPanel("UNFINISHED FRAME ${record.unfinishedFrameNumber}") {
+                                Text(
+                                    "Shoaib ${record.unfinishedShoaibScore}  -  Naeem ${record.unfinishedNaeemScore}",
+                                    color = Cream, fontWeight = FontWeight.Bold
+                                )
+                                Text("This frame was not counted towards the match result.", color = Muted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    items(frames, key = { "frame-${matchId}-${it.frameNumber}-${it.frameId}" }) { frame ->
                         val shoaibFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE }
                         val naeemFouls = frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO }
                         Card(
@@ -1703,31 +1733,31 @@ private fun HistoryScreen(archive: MatchArchive) {
                             Box {
                                 Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                                 Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
-                                    Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
-                                }
-                                val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
-                                Text(
-                                    "${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won",
-                                    color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
-                                )
-                                HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Shoaib break", color = Muted, fontSize = 12.sp)
-                                    Text(frame.shoaibHighestBreak.toString(), color = Color(0xFF40E76D), fontWeight = FontWeight.Bold)
-                                    Text("Naeem break", color = Muted, fontSize = 12.sp)
-                                    Text(frame.naeemHighestBreak.toString(), color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Shoaib fouls: $shoaibFouls", color = Cream, fontSize = 12.sp)
-                                    Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
-                                }
-                                HorizontalDivider(color = Gold.copy(alpha=.25f))
-                                Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                frame.events.forEach { event ->
-                                    Text("•  " + event, color = Muted, fontSize = 10.sp)
-                                }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("FRAME ${frame.frameNumber}", color = Gold, fontWeight = FontWeight.Bold)
+                                        Text("${frame.shoaibScore}  -  ${frame.naeemScore}", color = Cream, fontWeight = FontWeight.Bold)
+                                    }
+                                    val completedAt = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault())
+                                    Text(
+                                        "${completedAt.format(DateTimeFormatter.ofPattern("HH:mm"))}  •  ${if (frame.winner == PlayerId.ONE) "Shoaib" else "Naeem"} won",
+                                        color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                                    )
+                                    HorizontalDivider(color = Gold.copy(alpha=.25f))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Shoaib break", color = Muted, fontSize = 12.sp)
+                                        Text(frame.shoaibHighestBreak.toString(), color = Color(0xFF40E76D), fontWeight = FontWeight.Bold)
+                                        Text("Naeem break", color = Muted, fontSize = 12.sp)
+                                        Text(frame.naeemHighestBreak.toString(), color = Color(0xFFFF666B), fontWeight = FontWeight.Bold)
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Shoaib fouls: $shoaibFouls", color = Cream, fontSize = 12.sp)
+                                        Text("Naeem fouls: $naeemFouls", color = Cream, fontSize = 12.sp)
+                                    }
+                                    HorizontalDivider(color = Gold.copy(alpha=.25f))
+                                    Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    frame.events.forEach { event ->
+                                        Text("•  " + event, color = Muted, fontSize = 10.sp)
+                                    }
                                 }
                             }
                         }
