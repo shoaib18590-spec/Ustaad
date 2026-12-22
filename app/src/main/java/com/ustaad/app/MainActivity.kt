@@ -1568,6 +1568,7 @@ private fun PlayerScorePanel(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit) {
     var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
