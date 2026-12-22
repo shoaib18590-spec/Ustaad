@@ -479,14 +479,14 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             title = { Text("End this match?") },
             text = { Text("The current frame will remain recorded as unfinished. Only completed frames count towards the match result.") },
             confirmButton = {
-                TextButton(onClick = {
+                ArtworkButton(R.drawable.action_confirm, "Confirm end match", {
                     showEndMatchConfirm = false
                     update(MatchEngine.endMatch(session))
                     selectedTab = AppTab.MATCH_SUMMARY
-                }) { Text("END MATCH") }
+                }, Modifier.width(112.dp))
             },
             dismissButton = {
-                TextButton(onClick = { showEndMatchConfirm = false }) { Text("CONTINUE MATCH") }
+                ArtworkButton(R.drawable.action_cancel, "Continue match", { showEndMatchConfirm = false }, Modifier.width(112.dp))
             }
         )
     }
@@ -497,14 +497,14 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             title = { Text("Start a new match?") },
             text = { Text("Your current match is still in progress. End it and start a fresh match between Shoaib and Naeem?") },
             confirmButton = {
-                TextButton(onClick = {
+                ArtworkButton(R.drawable.action_confirm, "Start new match", {
                     showNewMatchConfirm = false
                     update(MatchEngine.endMatch(session))
                     beginNewMatch()
-                }) { Text("START NEW MATCH") }
+                }, Modifier.width(112.dp))
             },
             dismissButton = {
-                TextButton(onClick = { showNewMatchConfirm = false }) { Text("KEEP CURRENT MATCH") }
+                ArtworkButton(R.drawable.action_cancel, "Keep current match", { showNewMatchConfirm = false }, Modifier.width(112.dp))
             }
         )
     }
@@ -515,7 +515,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             title = { Text(if (tied) "Scores level" else "End frame?") },
             text = { Text(if (tied) "The frame is tied. Start a respotted black to decide the winner." else "The player with the higher score will be recorded as the winner.") },
             confirmButton = {
-                TextButton(onClick = {
+                ArtworkButton(R.drawable.action_confirm, if (tied) "Respotted black" else "Confirm frame", {
                     showEndFrame = false
                     if (tied) showRespottedBlackDialog = true
                     else {
@@ -523,9 +523,9 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         update(MatchEngine.finishFrame(session, winner))
                         selectedTab = AppTab.FRAME_COMPLETE
                     }
-                }) { Text(if (tied) "RESPOT BLACK" else "CONFIRM") }
+                }, Modifier.width(112.dp))
             },
-            dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
+            dismissButton = { ArtworkButton(R.drawable.action_cancel, "Cancel", { showEndFrame = false }, Modifier.width(112.dp)) })
     }
 
     if (showRespottedBlackDialog) {
@@ -1225,10 +1225,10 @@ private fun SettingsScreen(
             title = { Text("Replace newer local records?") },
             text = { Text("This backup is older than the data currently on this device, or the current data has no reliable timestamp. Your current valid records will be kept as recovery copies, but restoring will replace the active records. Continue?") },
             confirmButton = {
-                TextButton(onClick = { restore(true) }) { Text("RESTORE AND REPLACE") }
+                ArtworkButton(R.drawable.action_confirm, "Restore and replace", { restore(true) }, Modifier.width(112.dp))
             },
             dismissButton = {
-                TextButton(onClick = { showOverwriteConfirm = false }) { Text("CANCEL") }
+                ArtworkButton(R.drawable.action_cancel, "Cancel restore", { showOverwriteConfirm = false }, Modifier.width(112.dp))
             }
         )
     }
@@ -1733,14 +1733,14 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
             title = { Text("Delete this match?") },
             text = { Text("This removes the match result and all its completed-frame details from the local archive. A recovery copy is retained.") },
             confirmButton = {
-                TextButton(onClick = {
+                ArtworkButton(R.drawable.action_confirm, "Delete match", {
                     onDeleteMatch(matchId)
                     deleteTarget = null
                     expandedMatch = null
-                }) { Text("DELETE MATCH", color = Color(0xFFFF7777)) }
+                }, Modifier.width(112.dp))
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("CANCEL") }
+                ArtworkButton(R.drawable.action_cancel, "Cancel deletion", { deleteTarget = null }, Modifier.width(112.dp))
             }
         )
     }
