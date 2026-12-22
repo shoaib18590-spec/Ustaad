@@ -140,3 +140,37 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 
 - The in-progress implementation was reconciled with the current working branch using a two-parent merge commit. The existing branch history and its production screen files, splash theme and original image assets were preserved.
 - The final working-branch update is reserved for the verification stage. No tests, lint, builds or emulator/device runs have been started.
+
+
+## 2026-12-22 final implementation close-out
+
+### Completed implementation refinements
+
+- Added explicit dashboard return navigation to Records, Match Statistics, Player Analytics and Break Details, which are reached through dashboard shortcuts rather than the compact bottom navigation.
+- Expanded Match Statistics to include inspectable break trend and break distribution panels alongside pots by colour and points per frame.
+- Expanded Player Analytics to include four inspectable views: break trend, break distribution, pots by colour and frame performance.
+- Added selection and detail inspection for frame-performance graph rows and break-detail source events.
+- Changed Head-to-Head graphs to display individual completed matches for all-time, last-five, last-ten and date-range selections. Selecting a match now opens its expanded entry in Match History.
+- Corrected the current-year Head-to-Head graph to use the same match-by-match representation rather than month labels over match-index data.
+- Confirmed the launcher manifest resolves through the adaptive icon foreground to the supplied `ustaad_app_icon` artwork.
+- Confirmed the app-wide background resolves to the supplied club photograph and the shared panel, player-score, history and record surfaces use the supplied content-panel artwork.
+- Removed the temporary duplicate screen-components file created during branch reconciliation; the integrated `MainActivity.kt` navigation remains the single source of truth.
+- Refreshed `README.md` and `docs/PROJECT_STATUS.md` to reflect the approved product decisions and actual implementation scope.
+
+### Static implementation audit
+
+- Reviewed the approved 14-experience inventory against the current navigation and screen functions.
+- Reviewed the main screen callbacks for empty click handlers and TODO/FIXME placeholders; none were found in the audited screen source.
+- Reviewed drawable references against the branch resource tree; all referenced drawable names resolve to tracked resources.
+- Confirmed the two-player model remains fixed to Shoaib and Naeem, with inline break-off selection and no best-of selector, replay screen or separate match-report screen.
+- Confirmed the supplied Live button artwork is not used as the club background.
+- Confirmed the destructive legacy trial reset is not called on startup.
+- These are source inspections only. They are not a substitute for compilation or runtime verification.
+
+### Final implementation status
+
+**Implementation pass complete.** The working branch is ready for the separately requested final verification stage.
+
+No Gradle tests, Android lint, debug/release APK or AAB builds, emulator runs, instrumentation tests or physical Samsung-device tests have been started during this implementation pass. All of those remain deliberately reserved for the final stage, in the order requested by the user.
+
+Do not claim release readiness or verification success until those final gates have actually completed.
