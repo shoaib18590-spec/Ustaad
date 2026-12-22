@@ -58,8 +58,8 @@
 
 ## Verification status
 
-**Implementation pass: complete pending verification.**
+The final user-requested verification programme (Gradle tests, lint, release/debug packaging, emulator and Samsung-device acceptance) remains deferred.
 
-As explicitly requested, no final Gradle tests, lint, APK/AAB build, emulator run or Samsung-device test has been started during this implementation pass. Those are reserved for the final stage.
+**Workflow-trigger incident:** the working-branch workflow originally included the feature branch in its automatic push trigger. Commits made during implementation therefore started unintended GitHub Actions runs before this was discovered. The trigger has now been restricted to `main` pushes, pull requests into `main`, and manual dispatch; a push to the working branch no longer starts verification. The unintended runs are not accepted as final verification because implementation was still changing. At the time the trigger was disabled, run #333 was still in progress and no cancellation action was available through the connected GitHub tools.
 
-The application must not be described as verified or release-ready until the final automated verification, installation, scoring, persistence, backup/restore and physical-device acceptance gates pass.
+The final implementation must still pass a fresh, deliberately started verification programme and physical Samsung-device acceptance. Do not describe the app as verified or release-ready until those gates pass.
