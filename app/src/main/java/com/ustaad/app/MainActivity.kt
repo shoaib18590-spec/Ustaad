@@ -1063,9 +1063,7 @@ private fun DashboardImageTile(
     }
     Surface(
         onClick = action,
-        modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp)
-            .border(1.5.dp, Gold.copy(alpha = .85f), RoundedCornerShape(16.dp))
-            .shadow(8.dp, RoundedCornerShape(16.dp)),
+        modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp),
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent
     ) {
