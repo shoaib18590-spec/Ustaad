@@ -217,6 +217,52 @@ class LocalMatchStore(context: Context) {
     )))
 
 
+
+    /** Exports a versioned snapshot without deleting or changing the live store. */
+    fun exportBackupJson(): String {
+        val archive = prefs.getString(KEY_ARCHIVE, null) ?: "[]"
+        val session = prefs.getString(KEY_SESSION, null)
+        val archiveBackup = prefs.getString(KEY_ARCHIVE_BACKUP, null)
+        val sessionBackup = prefs.getString(KEY_SESSION_BACKUP, null)
+        return JSONObject().apply {
+            put("format", "USTAAD_BACKUP")
+            put("version", 1)
+            put("createdAtMillis", System.currentTimeMillis())
+            put("archive", archive)
+            put("session", session ?: JSONObject.NULL)
+            put("archiveBackup", archiveBackup ?: JSONObject.NULL)
+            put("sessionBackup", sessionBackup ?: JSONObject.NULL)
+        }.toString(2)
+    }
+
+    /**
+     * Validates the complete incoming archive/session before changing any preference.
+     * Current valid snapshots are retained as recovery copies before import.
+     */
+    fun restoreBackupJson(raw: String): Boolean = runCatching {
+        val root = JSONObject(raw)
+        require(root.optString("format") == "USTAAD_BACKUP")
+        require(root.optInt("version") == 1)
+        val archiveRaw = root.getString("archive")
+        decodeArchive(archiveRaw)
+        val sessionValue = root.opt("session")
+        val sessionRaw = if (sessionValue == null || sessionValue == JSONObject.NULL) null else sessionValue as String
+        if (sessionRaw != null) decodeSession(sessionRaw)
+
+        val currentArchive = prefs.getString(KEY_ARCHIVE, null)
+        val currentSession = prefs.getString(KEY_SESSION, null)
+        val editor = prefs.edit()
+        if (currentArchive != null && runCatching { decodeArchive(currentArchive) }.isSuccess) {
+            editor.putString(KEY_ARCHIVE_BACKUP, currentArchive)
+        }
+        if (currentSession != null && runCatching { decodeSession(currentSession) }.isSuccess) {
+            editor.putString(KEY_SESSION_BACKUP, currentSession)
+        }
+        editor.putString(KEY_ARCHIVE, archiveRaw)
+        if (sessionRaw == null) editor.remove(KEY_SESSION) else editor.putString(KEY_SESSION, sessionRaw)
+        editor.commit()
+    }.getOrDefault(false)
+
     fun loadSoundEnabled(): Boolean = prefs.getBoolean(KEY_SOUND_ENABLED, true)
     fun saveSoundEnabled(enabled: Boolean) { prefs.edit().putBoolean(KEY_SOUND_ENABLED, enabled).apply() }
     fun loadHapticsEnabled(): Boolean = prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
