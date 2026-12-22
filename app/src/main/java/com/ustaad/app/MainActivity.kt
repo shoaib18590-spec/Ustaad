@@ -71,6 +71,7 @@ fun UstaadApp(store: LocalMatchStore) {
     var showNewMatchSetup by remember { mutableStateOf(false) }
     var showMatchSummary by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var selectedFrameForBreak by remember { mutableStateOf<FrameRecord?>(null) }
     var firstBreaker by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
@@ -317,7 +318,11 @@ fun UstaadApp(store: LocalMatchStore) {
                     )
                     }
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
-                    AppTab.HISTORY -> HistoryScreen(archive)
+                    AppTab.HISTORY -> if (selectedFrameForBreak != null) {
+                        ProductionBreakDetailsScreen(frame = selectedFrameForBreak!!, onBack = { selectedFrameForBreak = null })
+                    } else {
+                        HistoryScreen(archive, onBreakDetails = { selectedFrameForBreak = it })
+                    }
                     AppTab.RECORDS -> ProductionStatisticsScreen(archive, onBack = { selectedTab = AppTab.DASHBOARD })
                 }
             }
@@ -835,7 +840,7 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 }
 
 @Composable
-private fun HistoryScreen(archive: MatchArchive) {
+private fun HistoryScreen(archive: MatchArchive, onBreakDetails: (FrameRecord) -> Unit) {
     var expandedDate by remember { mutableStateOf<String?>(null) }
     val grouped = archive.frames.sortedByDescending { it.completedAtMillis }.groupBy { frame ->
         if (frame.matchId == "legacy-match") {
@@ -916,6 +921,11 @@ private fun HistoryScreen(archive: MatchArchive) {
                                 Text("FRAME BREAKDOWN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 frame.events.forEach { event ->
                                     Text("•  " + event, color = Muted, fontSize = 10.sp)
+                                }
+                                if (frame.scoringEvents.isNotEmpty()) {
+                                    TextButton(onClick = { onBreakDetails(frame) }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("OPEN BREAK DETAILS", color = Gold, fontWeight = FontWeight.Black)
+                                    }
                                 }
                             }
                         }
