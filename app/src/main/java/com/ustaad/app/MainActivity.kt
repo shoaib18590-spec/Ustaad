@@ -355,6 +355,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         onRestore = {
                             archive = store.loadArchive()
                             session = store.loadSession()
+                            compactLayout = store.loadBooleanSetting("compactLayout", false)
                             roomScope.launch { roomRepository.persist(store) }
                             selectedTab = AppTab.DASHBOARD
                         }
