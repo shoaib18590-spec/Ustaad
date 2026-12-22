@@ -158,7 +158,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                 RulesEventType.FOUL, RulesEventType.MISS -> "${it.foul ?: "FOUL"}: ${it.penalty} penalty points"
                 RulesEventType.END_VISIT -> "End visit: ${rules.activePlayer}"
                 RulesEventType.COLOUR_NOMINATED -> "Colour on: ${it.balls.firstOrNull()}"
-                RulesEventType.FREE_BALL_NOMINATED -> "Free ball: ${it.balls.firstOrNull()}"
+                RulesEventType.FREE_BALL_NOMINATED -> "Legacy event"
             }
         } ?: "Rules scoring updated"
         val updated = old.copy(
@@ -329,36 +329,26 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                                 ))
                             }
                         },
-                        onRulesFoul = { foulType, ballConcerned, declaredBallOnValue, opponentSnookered ->
+                        onRulesFoul = { foulType, ballConcerned, declaredBallOnValue ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
                                 updateRules(SnookerRulesEngine.foul(
                                     engineSession, foulType,
                                     ballConcerned = ballConcerned,
-                                    declaredBallOnValue = declaredBallOnValue,
-                                    opponentSnookered = opponentSnookered
+                                    declaredBallOnValue = declaredBallOnValue
                                 ))
                             }
                         },
-                        onRulesMiss = { opponentSnookered ->
+                        onRulesMiss = {
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 updateRules(SnookerRulesEngine.miss(
                                     SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
-                                    foulAndMiss = opponentSnookered,
-                                    opponentSnookered = opponentSnookered
+
                                 ))
                             }
                         },
-                        onNominateFreeBall = { ball ->
-                            val current = session.state
-                            current.snookerRulesState?.let { rules ->
-                                updateRules(SnookerRulesEngine.nominateFreeBall(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId), ball
-                                ))
-                            }
-                        }
                     )
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it }) { matchId -> historyMatchToExpand = matchId; selectedTab = AppTab.HISTORY }
                     AppTab.HISTORY -> HistoryScreen(
@@ -1294,9 +1284,8 @@ private fun ScoreboardScreen(
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (FoulType, SnookerBall?, Int?, Boolean) -> Unit,
-    onRulesMiss: (Boolean) -> Unit,
-    onNominateFreeBall: (SnookerBall) -> Unit
+    onRulesFoul: (FoulType, SnookerBall?, Int?) -> Unit,
+    onRulesMiss: () -> Unit
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
     var showMenu by remember { mutableStateOf(false) }
@@ -1305,7 +1294,6 @@ private fun ScoreboardScreen(
     var selectedFoulType by remember { mutableStateOf(FoulType.WRONG_BALL_FIRST) }
     var selectedBallConcerned by remember { mutableStateOf<SnookerBall?>(null) }
     var foulBallOnValue by remember { mutableIntStateOf(4) }
-    var opponentSnookered by remember { mutableStateOf(false) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -1388,17 +1376,8 @@ private fun ScoreboardScreen(
                     Text(rules.ballOn.name.replace('_', ' '), color = Color(0xFF8BFFAD), fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
             }
-            if (rules.freeBallAvailable) {
-                Text("FREE BALL AVAILABLE • NOMINATE", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    SnookerBall.values().forEach { ball ->
-                        NeonActionButton(ball.name.take(1), { onNominateFreeBall(ball) },
-                            Modifier.weight(1f), Color(0xFF39F477), compact = true)
-                    }
-                }
-            }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
-            if (rules.ballOn == BallOn.RED && rules.freeBallNomination != SnookerBall.RED) {
+            if (rules.ballOn == BallOn.RED) {
                 NeonActionButton("RED COUNT × $redsInStroke  •  TAP TO CHANGE",
                     { redsInStroke = if (redsInStroke >= rules.redsRemaining.coerceAtLeast(1)) 1 else redsInStroke + 1 },
                     Modifier.fillMaxWidth(), Color(0xFFFF555D), compact = true)
@@ -1410,13 +1389,13 @@ private fun ScoreboardScreen(
             ballRows.forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || rules.freeBallNomination != null || ball.isColour), onClick = { onPotBall(ball, if (ball == SnookerBall.RED && rules.freeBallNomination != SnookerBall.RED) redsInStroke else 0) })
+                        SnookerBallButton(ball, enabled = !rules.frameFinished && (rules.ballOn != BallOn.ANY_COLOUR || ball.isColour), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) redsInStroke else 0) })
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.weight(1f), enabled = !rules.frameFinished)
-                ArtworkButton(R.drawable.action_miss, "Miss", { onRulesMiss(false) }, Modifier.weight(1f), enabled = !rules.frameFinished)
+                ArtworkButton(R.drawable.action_miss, "Miss", { onRulesMiss() }, Modifier.weight(1f), enabled = !rules.frameFinished)
                 NeonActionButton("FOUL + MISS", { selectedFoulType = FoulType.FOUL_AND_MISS; showFoulEntry = true }, Modifier.weight(1.25f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1533,10 +1512,6 @@ private fun ScoreboardScreen(
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Opponent snookered", color = Cream, fontSize = 12.sp)
-                        Switch(opponentSnookered, { opponentSnookered = it })
-                    }
                     val previewBallOnValue = if (rules?.ballOn == BallOn.ANY_COLOUR) {
                         rules.declaredColourOn?.points ?: foulBallOnValue
                     } else rules?.ballOn?.points ?: 4
@@ -1559,7 +1534,7 @@ private fun ScoreboardScreen(
             confirmButton = {
                 ArtworkButton(R.drawable.action_confirm, "Confirm foul", {
                     val currentBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
-                    onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue, opponentSnookered)
+                    onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue)
                     showFoulEntry = false
                 }, Modifier.width(112.dp))
             },
