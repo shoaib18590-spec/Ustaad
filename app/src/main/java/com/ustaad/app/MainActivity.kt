@@ -273,13 +273,15 @@ fun UstaadApp(store: LocalMatchStore) {
                                 ))
                             }
                         },
-                        onRulesFoul = { ballConcerned, opponentSnookered ->
+                        onRulesFoul = { ballConcerned, opponentSnookered, foulType ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
+                                val ballOnValue = rules.declaredColourOn?.points ?: rules.freeBallNomination?.points ?: rules.ballOn.points
                                 updateRules(SnookerRulesEngine.foul(
-                                    engineSession, FoulType.WRONG_BALL_FIRST,
+                                    engineSession, foulType,
                                     ballConcerned = ballConcerned,
+                                    declaredBallOnValue = ballOnValue,
                                     opponentSnookered = opponentSnookered
                                 ))
                             }
@@ -432,7 +434,7 @@ private fun ScoreboardScreen(
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (SnookerBall?, Boolean) -> Unit,
+    onRulesFoul: (SnookerBall?, Boolean, FoulType) -> Unit,
     onRulesMiss: (Boolean) -> Unit,
     onNominateFreeBall: (SnookerBall) -> Unit,
     onNominateColour: (SnookerBall) -> Unit
@@ -537,18 +539,42 @@ private fun ScoreboardScreen(
                     }
                 }
             }
+            Text("FOUL TYPE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    onClick = { onRulesFoul(null, false, FoulType.CUE_BALL_POTTED) },
+                    modifier = Modifier.size(48.dp).border(1.dp, Gold, CircleShape),
+                    shape = CircleShape,
+                    color = Color.Transparent
+                ) {
+                    Image(painterResource(R.drawable.white_ball), contentDescription = "Cue ball potted", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                }
+                listOf(
+                    FoulType.DOUBLE_HIT to "DOUBLE HIT",
+                    FoulType.PUSH_SHOT to "PUSH SHOT",
+                    FoulType.JUMP_SHOT to "JUMP SHOT"
+                ).forEach { (type, label) ->
+                    NeonActionButton(label, { onRulesFoul(null, false, type) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NeonActionButton("TOUCHING BALL MOVED", { onRulesFoul(null, false, FoulType.TOUCHING_BALL_MOVED) },
+                    Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+                NeonActionButton("WRONG BALL POTTED", { onRulesFoul(null, false, FoulType.WRONG_BALL_POTTED) },
+                    Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
+            }
             Text("FOUL • BALL CONCERNED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             listOf(SnookerBall.RED, SnookerBall.YELLOW, SnookerBall.GREEN, SnookerBall.BROWN,
                 SnookerBall.BLUE, SnookerBall.PINK, SnookerBall.BLACK).chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     row.forEach { ball ->
-                        NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false) },
+                        NeonActionButton("${ball.name.take(3)} ${ball.points}", { onRulesFoul(ball, false, FoulType.WRONG_BALL_FIRST) },
                             Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true) }, Modifier.weight(1.4f),
+                NeonActionButton("FOUL + FREE BALL", { onRulesFoul(null, true, FoulType.WRONG_BALL_FIRST) }, Modifier.weight(1.4f),
                     Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("MISS", { onRulesMiss(false) }, Modifier.weight(1f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
                 NeonActionButton("MISS + FREE BALL", { onRulesMiss(true) }, Modifier.weight(1.35f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
