@@ -167,8 +167,10 @@ fun ProductionFrameCompleteScreen(session: MatchSession, onNextFrame: () -> Unit
             Text(":", color = ProductionMuted, fontSize = 34.sp)
             Text(state.player(PlayerId.TWO).score.toString(), color = ProductionGold, fontSize = 38.sp, fontWeight = FontWeight.Black)
         }
-        Button(onClick = onNextFrame, Modifier.fillMaxWidth().height(58.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("NEXT FRAME", fontWeight = FontWeight.Black) }
-        OutlinedButton(onClick = onSummary, Modifier.fillMaxWidth().height(54.dp)) { Text("MATCH SUMMARY", color = ProductionGold) }
+        if (!state.matchFinished) {
+            Button(onClick = onNextFrame, Modifier.fillMaxWidth().height(58.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("NEXT FRAME", fontWeight = FontWeight.Black) }
+        }
+        OutlinedButton(onClick = onSummary, Modifier.fillMaxWidth().height(54.dp)) { Text(if (state.matchFinished) "FINAL MATCH SUMMARY" else "MATCH SUMMARY", color = ProductionGold) }
     }
 }
 
@@ -176,9 +178,9 @@ fun ProductionFrameCompleteScreen(session: MatchSession, onNextFrame: () -> Unit
 fun ProductionMatchSummaryScreen(session: MatchSession, archive: MatchArchive, onStatistics: () -> Unit, onDashboard: () -> Unit) {
     val state = session.state
     val winner = when {
-        state.player(PlayerId.ONE).framesWon > state.player(PlayerId.TWO).framesWon -> "SHOAIB LEADS"
-        state.player(PlayerId.TWO).framesWon > state.player(PlayerId.ONE).framesWon -> "NAEEM LEADS"
-        else -> "LEVEL MATCH"
+        state.player(PlayerId.ONE).framesWon > state.player(PlayerId.TWO).framesWon -> if (state.matchFinished) "SHOAIB WINS" else "SHOAIB LEADS"
+        state.player(PlayerId.TWO).framesWon > state.player(PlayerId.ONE).framesWon -> if (state.matchFinished) "NAEEM WINS" else "NAEEM LEADS"
+        else -> if (state.matchFinished) "MATCH LEVEL" else "LEVEL MATCH"
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("MATCH SUMMARY", color = ProductionGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
