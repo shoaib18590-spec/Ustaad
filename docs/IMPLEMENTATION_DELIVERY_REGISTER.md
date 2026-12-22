@@ -7,7 +7,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 ## Repository audit baseline
 
 - Existing app: Kotlin + Jetpack Compose, package com.ustaad.app, minSdk 28, compileSdk 35, Kotlin 2.0.21, AGP 8.7.3.
-- Existing source contains a Compose app shell with four tabs (Scoreboard, Rivalry, History, Records), not the approved 14-screen navigation model.
+- Existing source contains a Compose app shell with four tabs (Scoreboard, Rivalry, History, Records), not the approved 13-screen navigation model.
 - Existing live scoreboard uses manual numeric point entry and 4–7 foul buttons. It does not yet provide seven ball-specific scoring controls or explicit reds/ball-on/table-state logic.
 - Existing domain MatchEngine supports manual points, visit completion, turn switching, fouls, undo and a re-spotted-black flow. It is not yet a full ball-by-ball snooker rules engine.
 - Existing persistence is SharedPreferences JSON in LocalMatchStore, with primary/backup recovery. It is not Room.
@@ -36,8 +36,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 | Match History | Implemented, data verification pending | Completed match groups, all/win/date filters, frame breakdown and confirmed deletion |
 | Break Details | Implemented, data verification pending | Event-linked scoring visits and expandable event sequence |
 | Player Analytics | Implemented, data verification pending | Player selector, break and pot distribution, frame performance |
-| Settings | Partially implemented | Emerald/gold appearance, Android click sounds, haptic feedback, compact-layout preference and About |
-| Backup & Restore | Implemented, integrity verification pending | Versioned JSON file and clipboard export, file/paste restore, validation and explicit overwrite confirmation |
+| Backup & Restore | Implemented as a dedicated screen, integrity verification pending | Dashboard shortcut; versioned JSON file and clipboard export, file/paste restore, validation and explicit overwrite confirmation |
 | Confirmations & Shortcuts | Implemented, verification pending | Live menu for pause/dashboard, statistics, save/exit and end match; end-frame, replace-match and foul confirmations |
 | Room persistence | Implemented, migration verification pending | Separate completed-frame, completed-match and active-match tables; SharedPreferences recovery/reconciliation |
 | Automated tests | Added, not run | Rules, miss, match archive/undo/deletion, backup, head-to-head and Room recovery coverage |
@@ -64,7 +63,7 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Existing scoring remains manual numeric point entry with 4–7 foul buttons. The current domain engine supports manual point additions, turn switching, basic foul decisions, undo and a re-spotted-black path; it is not yet a full ball-by-ball rules engine.
 - Existing persistence is SharedPreferences JSON with primary/backup recovery. Room is not present in the inspected app dependencies.
 - Existing Shoaib/Naeem portraits, USTAAD logo and baize texture assets are present. They are to be preserved.
-- The approved 14-screen inventory is not yet implemented. Current screens must not be counted as visually accepted against the storyboard without screenshot comparison.
+- The approved 13-screen inventory is not yet implemented. Current screens must not be counted as visually accepted against the storyboard without screenshot comparison.
 
 ### Stage 2: scoring rules engine foundation
 
@@ -82,14 +81,14 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 
 - Added a seven-ball control surface to the actual Compose scoreboard: Red, Yellow, Green, Brown, Blue, Pink and Black. Each ball button calls the domain rules engine rather than awarding manual points directly.
 - Added live display of current break, reds remaining, ball-on state, active player scores, recent event labels, End Visit, Miss, foul/ball-concerned choices and an explicit foul-plus-free-ball decision.
-- A legal pot keeps the striker at the table. End Visit changes the active player. Invalid engine actions are ignored without writing a new match transition. The scorer can record multiple reds on one stroke, with the red count retained in the event ledger. Colour-on nomination is required before a colour pot, colour-on identity is retained through fouls for correct penalty calculation, and colours are re-spotted only while reds remain.
+- A legal pot keeps the striker at the table. End Visit changes the active player. Invalid engine actions are ignored without writing a new match transition. The scorer can record multiple reds on one stroke, with the red count retained in the event ledger. After a red, the scorer directly selects the colour actually potted; no colour-on nomination is required. A colour value is retained only where a foul/free-ball decision needs it, and colours are re-spotted only while reds remain.
 - Connected rules state and typed rules events to the existing recoverable session JSON. The state, event ledger, match ID, frame ID and event identifiers survive the existing primary/backup SharedPreferences recovery path. Completed-frame archive records now retain the typed scoring events and stable match/frame IDs as well. Existing legacy sessions without ball-state data are not guessed or silently converted; the ball-by-ball mode is offered for a fresh zero-score frame.
 - Added stable match/frame IDs to match state and each typed scoring event. Frame start generates a new frame ID. Undo restores the full prior match state, including the rules state and typed event ledger, through the existing match undo snapshots.
 - Added persistence round-trip coverage for the rules state/event ledger, event identity, multi-red counts and completed-frame typed event archive in `LocalMatchStoreTest.kt` (7 tests in that file).
 - Expanded `SnookerRulesEngineTest.kt` to 20 tests, including final-red colour choice, colour respotting, free-ball scoring, foul ball-on preservation, multiple reds in one stroke and event identity.
 - Rules cross-check: free-ball scoring follows the ball-on value: a free ball nominated as a Red scores one point; a free ball nominated during a colour turn takes the nominated colour's value; during clearance it takes the value of the colour on. A potted free ball is re-spotted. The WPBSA rulebook also specifies that if both the free ball and actual ball-on are potted, only the ball-on scores (except when Reds are on): https://wpbsa.com/wp-content/uploads/WPBSA-Snooker-and-Billiards-Rules-25.11.2019.pdf. World Snooker's updated free-ball explanation (2 December 2026): https://www.worldsnooker.com/rules/the-free-ball/.
 - Verification status: source and test files were fetched back from GitHub and inspected. The Android workflow now runs on pushes to this working branch and on pull requests into `main`, in addition to `main` pushes and manual dispatch. **Gradle tests, Android lint and APK build are pending the newly triggered run.**
-- Visual acceptance: not verified on emulator or physical Samsung device. The existing screen still has legacy/manual fallback for old in-progress frames. The 14-screen inventory is not complete.
+- Visual acceptance: not verified on emulator or physical Samsung device. The existing screen still has legacy/manual fallback for old in-progress frames. The 13-screen inventory is not complete.
 - Persistence limitation: this stage extends the existing SharedPreferences JSON store safely. It does **not** yet complete the requested Room migration. Room work remains blocked on implementing and testing a non-destructive importer while retaining the legacy primary/backup snapshots; no SharedPreferences data has been deleted.
 
 ## Guardrails
@@ -189,8 +188,9 @@ Do not claim release readiness or verification success until those final gates h
 
 ## 2026-12-22 trial UX and history implementation
 
-- Removed the Settings destination, Settings dashboard tile, settings navigation entry and Settings screen from the app. The app uses the approved default presentation and interaction preferences without a settings area.
+- Removed the Settings destination, Settings dashboard tile, settings navigation entry and Settings screen from the app. Backup & Restore remains available as its own dedicated Dashboard destination, without restoring a Settings area. The app uses the approved default presentation and interaction preferences.
 - Removed the post-red colour nomination callback and UI. After a red, all available colours are directly selectable; the selected colour is recorded as the ball potted. The rules engine accepts any available colour while `ANY_COLOUR` is on, respots it while reds remain, and moves to ordered clearance when the final red has been cleared.
+- Preserved Backup & Restore as a separate Dashboard screen after removing Settings. The cue-ball artwork is used for End Visit, and the supplied foul 4–7 artwork displays the calculated penalty.
 - Added regression tests for direct colour selection after a red and direct colour selection after the final red. These tests have been added but have not yet been run.
 - Added a one-time synthetic 12-month trial history: 90 generated matches, approximately 180–450 completed frames, timestamped across the previous 365 days, with typed pot/foul events and break/score data. Seeding only occurs when there are no completed records and no active match. Generated rows are tagged `TRIAL DATA` so they can be distinguished from genuine results and removed for the clean production build.
 - No Gradle tests, lint, APK/AAB builds, emulator tests or physical-device checks have been run. These remain reserved for the single final verification stage after all implementation work is complete.
