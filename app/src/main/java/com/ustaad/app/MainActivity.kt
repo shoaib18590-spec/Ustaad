@@ -1668,24 +1668,14 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
 
 private fun displayedMatchRecords(
     matches: List<MatchRecord>,
-    filter: HeadToHeadFilter,
-    rangeStart: LocalDate,
-    rangeEnd: LocalDate
-): List<MatchRecord> {
-    val selected = RivalryStats.selectMatches(matches, filter, rangeStart, rangeEnd)
-    return when (filter) {
-        HeadToHeadFilter.ALL_TIME, HeadToHeadFilter.LAST_TEN, HeadToHeadFilter.DATE_RANGE -> selected.takeLast(10)
-        HeadToHeadFilter.LAST_FIVE -> selected.takeLast(5)
-    }
-}
+    filter: HeadToHeadFilter
+): List<MatchRecord> = RivalryStats.selectMatches(matches, filter).takeLast(10)
 
 private fun matchArchiveChart(
     matches: List<MatchRecord>,
-    filter: HeadToHeadFilter,
-    rangeStart: LocalDate = LocalDate.now().minusMonths(1),
-    rangeEnd: LocalDate = LocalDate.now()
+    filter: HeadToHeadFilter
 ): Triple<List<Int>, List<Int>, List<String>> {
-    val displayed = displayedMatchRecords(matches, filter, rangeStart, rangeEnd)
+    val displayed = displayedMatchRecords(matches, filter)
     val one = mutableListOf<Int>()
     val two = mutableListOf<Int>()
     val labels = mutableListOf<String>()
