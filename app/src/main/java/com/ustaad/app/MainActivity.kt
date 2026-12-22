@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -328,7 +330,11 @@ fun UstaadApp(store: LocalMatchStore) {
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
                     AppTab.RECORDS -> RecordsScreen(archive)
-                    AppTab.SETTINGS -> SettingsScreen(store)
+                    AppTab.SETTINGS -> SettingsScreen(store) {
+                        archive = store.loadArchive()
+                        session = store.loadSession()
+                        selectedTab = AppTab.DASHBOARD
+                    }
                     AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
                         session = session,
                         archive = archive,
@@ -1016,9 +1022,26 @@ private fun ArtworkButton(
 }
 
 @Composable
-private fun SettingsScreen(store: LocalMatchStore) {
+private fun SettingsScreen(store: LocalMatchStore, onRestore: () -> Unit) {
     var sound by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
     var haptics by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
+    var backupText by remember { mutableStateOf("") }
+    var backupMessage by remember { mutableStateOf("") }
+    var showOverwriteConfirm by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+
+    fun restore(allowOverwrite: Boolean = false) {
+        when (store.restoreBackupJson(backupText, allowOverwrite)) {
+            BackupRestoreResult.RESTORED -> {
+                backupMessage = "Backup restored successfully."
+                showOverwriteConfirm = false
+                onRestore()
+            }
+            BackupRestoreResult.INVALID_BACKUP -> backupMessage = "Backup is invalid or incomplete. No records were changed."
+            BackupRestoreResult.NEWER_LOCAL_DATA -> showOverwriteConfirm = true
+        }
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         NeonPanel("APPEARANCE") {
@@ -1044,13 +1067,53 @@ private fun SettingsScreen(store: LocalMatchStore) {
                 })
             }
         }
-        NeonPanel("BACKUP & ABOUT") {
-            Text("Match records are stored locally on this device.", color = Cream)
-            Text("Backup and restore controls will be enabled after the safe archive workflow is completed.", color = Muted, fontSize = 10.sp)
-            HorizontalDivider(color = Gold.copy(alpha = .25f))
-            Text("USTAAD  •  Live snooker scoring for Shoaib and Naeem.", color = Cream)
-            Text("Offline-first scoring. No account required.", color = Muted, fontSize = 10.sp)
+        NeonPanel("BACKUP & RESTORE") {
+            Text("Create a versioned backup and keep the JSON somewhere safe. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 10.sp)
+            NeonActionButton(
+                "COPY BACKUP JSON",
+                {
+                    backupText = store.exportBackupJson()
+                    clipboard.setText(AnnotatedString(backupText))
+                    backupMessage = "Backup copied. Paste it into a safe document for storage."
+                },
+                Modifier.fillMaxWidth(),
+                Gold
+            )
+            OutlinedTextField(
+                value = backupText,
+                onValueChange = { backupText = it },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
+                label = { Text("Paste backup JSON here") },
+                minLines = 3,
+                maxLines = 6
+            )
+            NeonActionButton(
+                "RESTORE BACKUP",
+                { restore(false) },
+                Modifier.fillMaxWidth(),
+                Color(0xFF43D8FF),
+                enabled = backupText.isNotBlank()
+            )
+            if (backupMessage.isNotBlank()) Text(backupMessage, color = Gold, fontSize = 10.sp)
         }
+        NeonPanel("ABOUT USTAAD") {
+            Text("USTAAD  •  Live snooker scoring for Shoaib and Naeem.", color = Cream)
+            Text("Offline-first scoring. Match records stay on this device.", color = Muted, fontSize = 10.sp)
+        }
+    }
+
+    if (showOverwriteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showOverwriteConfirm = false },
+            title = { Text("Replace newer local records?") },
+            text = { Text("This backup is older than the data currently on this device, or the current data has no reliable timestamp. Your current valid records will be kept as recovery copies, but restoring will replace the active records. Continue?") },
+            confirmButton = {
+                TextButton(onClick = { restore(true) }) { Text("RESTORE AND REPLACE") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverwriteConfirm = false }) { Text("CANCEL") }
+            }
+        )
     }
 }
 
