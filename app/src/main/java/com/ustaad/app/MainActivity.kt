@@ -104,7 +104,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(HeadToHeadFilter.WEEKLY) }
     var showEndFrame by remember { mutableStateOf(false) }
-    var showTieWinnerDialog by remember { mutableStateOf(false) }
     var showNewMatchConfirm by remember { mutableStateOf(false) }
     var showEndMatchConfirm by remember { mutableStateOf(false) }
     var showSplash by remember { mutableStateOf(true) }
@@ -283,7 +282,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         onPointsChange = { pointsText = it },
                         onAdd = { n -> update(MatchEngine.addVisitPoints(session, n)); pointsText = "" },
                         onFoul = { n -> update(MatchEngine.foul(session, n)) },
-                        onPotBlack = {},
                         onSwitch = { update(MatchEngine.switchTurn(session)) },
                         onUndo = {
                             update(
@@ -1215,7 +1213,6 @@ private fun ScoreboardScreen(
     onPointsChange: (String) -> Unit,
     onAdd: (Int) -> Unit,
     onFoul: (Int) -> Unit,
-    onPotBlack: () -> Unit,
     onSwitch: () -> Unit,
     onUndo: () -> Unit,
     onEnd: () -> Unit,
@@ -1271,9 +1268,9 @@ private fun ScoreboardScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerScorePanel(leftPlayer, playerPortraitResource(leftId),
-                state.activePlayer == leftId, true, state.respottedBlack, Modifier.weight(1f))
+                state.activePlayer == leftId, true, Modifier.weight(1f))
             PlayerScorePanel(rightPlayer, playerPortraitResource(rightId),
-                state.activePlayer == rightId, false, state.respottedBlack, Modifier.weight(1f))
+                state.activePlayer == rightId, false, Modifier.weight(1f))
         }
 
         if (rules == null) {
@@ -1503,7 +1500,6 @@ private fun PlayerScorePanel(
     avatar: Int,
     isActive: Boolean,
     isBreaker: Boolean,
-    respottedBlack: Boolean,
     modifier: Modifier = Modifier
 ) {
     val edge = if (isActive) Color(0xFF39F36A) else Color(0xFFB54A4A)
@@ -1529,7 +1525,6 @@ private fun PlayerScorePanel(
             ) {
             Text(
                 when {
-                    isActive && respottedBlack -> "AT BLACK"
                     isActive -> "AT TABLE"
                     isBreaker -> "BREAK"
                     else -> "WAITING"
