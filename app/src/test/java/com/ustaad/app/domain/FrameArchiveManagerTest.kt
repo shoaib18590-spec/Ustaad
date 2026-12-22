@@ -41,7 +41,11 @@ class FrameArchiveManagerTest {
             matchId = "match-42", frameId = "match-42-frame-1"
         )
         val record = MatchRecord("match-42", 99, 1, 0, 1)
-        val previous = MatchState(matchFinished = true, matchId = "match-42")
+        val players = mapOf(
+            PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
+            PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
+        )
+        val previous = MatchState(players = players, matchFinished = true, matchId = "match-42")
         val next = previous.copy(matchFinished = false)
         val result = FrameArchiveManager.applyTransition(
             MatchArchive(listOf(frame), listOf(record)),
