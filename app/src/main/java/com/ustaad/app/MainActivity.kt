@@ -90,6 +90,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var roomReady by remember { mutableStateOf(false) }
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+    var historyMatchToExpand by remember { mutableStateOf<String?>(null) }
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var compactLayout by remember { mutableStateOf(store.loadBooleanSetting("compactLayout", false)) }
     var soundEnabled by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
@@ -368,10 +369,11 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             }
                         }
                     )
-                    AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
+                    AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it }) { matchId -> historyMatchToExpand = matchId; selectedTab = AppTab.HISTORY }
                     AppTab.HISTORY -> HistoryScreen(
                         archive = archive,
                         activeMatchId = session.state.matchId.takeIf { hasActiveMatch() },
+                        initialMatchId = historyMatchToExpand,
                         onDeleteMatch = { matchId ->
                             store.deleteMatch(matchId)
                             archive = store.loadArchive()
@@ -1735,13 +1737,14 @@ private fun PlayerScorePanel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit) {
+private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit, onOpenMatch: (String) -> Unit) {
     var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
     var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
     val wins = RivalryStats.calculateMatches(archive.matches, filter, rangeStart, rangeEnd)
     val chart = matchArchiveChart(archive.matches, filter, rangeStart, rangeEnd)
+    val displayedMatches = displayedMatchRecords(archive.matches, filter, rangeStart, rangeEnd)
     val yearChart = matchArchiveChart(
         archive.matches, HeadToHeadFilter.DATE_RANGE,
         LocalDate.now().withDayOfYear(1), LocalDate.now()
@@ -1796,10 +1799,15 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
         NeonPanel("MATCHES WON • ${filter.name.replace('_', ' ')}") {
             Text("FROM COMPLETED MATCH RECORDS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
-            if (selectedBucket in chart.third.indices) {
-                Text("${chart.third[selectedBucket]}  •  Shoaib ${chart.first[selectedBucket]}  |  Naeem ${chart.second[selectedBucket]}", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            if (selectedBucket in displayedMatches.indices) {
+                val match = displayedMatches[selectedBucket]
+                Text(
+                    "Shoaib ${if (match.winner == PlayerId.ONE) "won" else "did not win"}  •  Naeem ${if (match.winner == PlayerId.TWO) "won" else "did not win"}  •  ${match.completedFrameCount} frames",
+                    color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+                NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(match.matchId) }, Modifier.fillMaxWidth(), compact = true)
             } else {
-                Text("Tap a bar to inspect the selected match period.", color = Muted, fontSize = 10.sp)
+                Text("Tap a bar to inspect a completed match.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
@@ -1846,26 +1854,26 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
     }
 }
 
+private fun displayedMatchRecords(
+    matches: List<MatchRecord>,
+    filter: HeadToHeadFilter,
+    rangeStart: LocalDate,
+    rangeEnd: LocalDate
+): List<MatchRecord> {
+    val selected = RivalryStats.selectMatches(matches, filter, rangeStart, rangeEnd)
+    return when (filter) {
+        HeadToHeadFilter.ALL_TIME, HeadToHeadFilter.LAST_TEN, HeadToHeadFilter.DATE_RANGE -> selected.takeLast(10)
+        HeadToHeadFilter.LAST_FIVE -> selected.takeLast(5)
+    }
+}
+
 private fun matchArchiveChart(
     matches: List<MatchRecord>,
     filter: HeadToHeadFilter,
     rangeStart: LocalDate = LocalDate.now().minusMonths(1),
     rangeEnd: LocalDate = LocalDate.now()
 ): Triple<List<Int>, List<Int>, List<String>> {
-    val selected = RivalryStats.selectMatches(matches, filter, rangeStart, rangeEnd)
-    val displayed = when (filter) {
-        HeadToHeadFilter.ALL_TIME -> selected
-        HeadToHeadFilter.LAST_FIVE -> selected.takeLast(5)
-        HeadToHeadFilter.LAST_TEN -> selected.takeLast(10)
-        HeadToHeadFilter.DATE_RANGE -> selected.takeLast(10)
-    }
-    if (filter == HeadToHeadFilter.ALL_TIME) {
-        return Triple(
-            listOf(selected.count { it.winner == PlayerId.ONE }),
-            listOf(selected.count { it.winner == PlayerId.TWO }),
-            listOf("ALL TIME")
-        )
-    }
+    val displayed = displayedMatchRecords(matches, filter, rangeStart, rangeEnd)
     val one = mutableListOf<Int>()
     val two = mutableListOf<Int>()
     val labels = mutableListOf<String>()
@@ -1896,10 +1904,11 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
 private fun HistoryScreen(
     archive: MatchArchive,
     activeMatchId: String?,
+    initialMatchId: String?,
     onDeleteMatch: (String) -> Unit
 ) {
     var deleteTarget by remember { mutableStateOf<String?>(null) }
-    var expandedMatch by remember { mutableStateOf<String?>(null) }
+    var expandedMatch by remember(initialMatchId) { mutableStateOf(initialMatchId) }
     var filter by remember { mutableStateOf("ALL") }
     var rangeStart by remember { mutableStateOf(LocalDate.now().minusMonths(1)) }
     var rangeEnd by remember { mutableStateOf(LocalDate.now()) }
