@@ -1292,7 +1292,7 @@ private fun ScoreboardScreen(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
-                ArtworkButton(R.drawable.action_next_player, "End visit", onEndVisit, Modifier.weight(1.35f), enabled = !rules.frameFinished)
+                ArtworkButton(R.drawable.ball_white, "Cue ball • End visit", onEndVisit, Modifier.weight(1.35f), enabled = !rules.frameFinished)
             }
             if (rules.frameFinished) {
                 Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
@@ -1408,7 +1408,21 @@ private fun ScoreboardScreen(
                         Text("Opponent snookered", color = Cream, fontSize = 12.sp)
                         Switch(opponentSnookered, { opponentSnookered = it })
                     }
-                    Text("The penalty is calculated by the rules engine from the ball-on and ball involved.", color = Muted, fontSize = 10.sp)
+                    val previewBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else rules?.ballOn?.points ?: 4
+                    val previewPenalty = maxOf(4, previewBallOnValue, selectedBallConcerned?.points ?: 0)
+                    val foulArtwork = when (previewPenalty.coerceIn(4, 7)) {
+                        4 -> R.drawable.foul_4
+                        5 -> R.drawable.foul_5
+                        6 -> R.drawable.foul_6
+                        else -> R.drawable.foul_7
+                    }
+                    Image(
+                        painter = painterResource(foulArtwork),
+                        contentDescription = "Foul penalty: $previewPenalty points",
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    Text("Penalty calculated automatically from the ball-on and ball involved.", color = Muted, fontSize = 10.sp)
                 }
             },
             confirmButton = {
