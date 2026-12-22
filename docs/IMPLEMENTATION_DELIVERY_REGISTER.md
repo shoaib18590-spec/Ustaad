@@ -185,3 +185,13 @@ Do not claim release readiness or verification success until those final gates h
 - The working-branch push trigger has now been removed. The workflow runs on `main` pushes, pull requests into `main`, or manual dispatch. A check of the workflow-change commit confirmed that it did not start another push run.
 - The connected GitHub actions available in this session do not expose a cancel-run operation, so the already-started automatic runs could not be cancelled here.
 - The final verification stage remains pending and must be started deliberately after the user agrees that implementation is complete.
+
+
+## 2026-12-22 trial UX and history implementation
+
+- Removed the Settings destination, Settings dashboard tile, settings navigation entry and Settings screen from the app. The app uses the approved default presentation and interaction preferences without a settings area.
+- Removed the post-red colour nomination callback and UI. After a red, all available colours are directly selectable; the selected colour is recorded as the ball potted. The rules engine accepts any available colour while `ANY_COLOUR` is on, respots it while reds remain, and moves to ordered clearance when the final red has been cleared.
+- Added regression tests for direct colour selection after a red and direct colour selection after the final red. These tests have been added but have not yet been run.
+- Added a one-time synthetic 12-month trial history: 90 generated matches, approximately 180–450 completed frames, timestamped across the previous 365 days, with typed pot/foul events and break/score data. Seeding only occurs when there are no completed records and no active match. Generated rows are tagged `TRIAL DATA` so they can be distinguished from genuine results and removed for the clean production build.
+- No Gradle tests, lint, APK/AAB builds, emulator tests or physical-device checks have been run. These remain reserved for the single final verification stage after all implementation work is complete.
+
