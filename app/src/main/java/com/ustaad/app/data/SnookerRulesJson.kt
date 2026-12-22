@@ -15,8 +15,6 @@ internal object SnookerRulesJson {
         put("coloursOnTable", JSONArray(state.coloursOnTable.map { it.name }))
         put("ballOn", state.ballOn.name)
         put("declaredColourOn", state.declaredColourOn?.name ?: JSONObject.NULL)
-        put("freeBallAvailable", state.freeBallAvailable)
-        put("freeBallNomination", state.freeBallNomination?.name ?: JSONObject.NULL)
         put("respottedBlack", state.respottedBlack)
         put("currentBreak", state.currentBreak)
         put("highestBreak", JSONObject().apply {
@@ -32,7 +30,6 @@ internal object SnookerRulesJson {
         val colours = json.getJSONArray("coloursOnTable")
         val winner = json.optString("frameWinner").takeUnless { it.isBlank() || it == "null" }
         val declared = json.optString("declaredColourOn").takeUnless { it.isBlank() || it == "null" }
-        val freeBall = json.optString("freeBallNomination").takeUnless { it.isBlank() || it == "null" }
         return SnookerRulesState(
             scores = PlayerId.values().associateWith { scores.optInt(it.name, 0) },
             activePlayer = PlayerId.valueOf(json.getString("activePlayer")),
@@ -40,8 +37,6 @@ internal object SnookerRulesJson {
             coloursOnTable = (0 until colours.length()).map { SnookerBall.valueOf(colours.getString(it)) }.toSet(),
             ballOn = BallOn.valueOf(json.getString("ballOn")),
             declaredColourOn = declared?.let(SnookerBall::valueOf),
-            freeBallAvailable = json.optBoolean("freeBallAvailable", false),
-            freeBallNomination = freeBall?.let(SnookerBall::valueOf),
             respottedBlack = json.optBoolean("respottedBlack", false),
             currentBreak = json.optInt("currentBreak", 0),
             highestBreak = PlayerId.values().associateWith { highest.optInt(it.name, 0) },
