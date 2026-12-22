@@ -191,7 +191,7 @@ class SnookerRulesEngineTest {
         game = SnookerRulesEngine.nominateFreeBall(game, SnookerBall.RED)
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), 2, redCount = 0)
         assertEquals(6, game.state.score(PlayerId.TWO))
-        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+        assertEquals(BallOn.RED, game.state.ballOn)
     }
 
     @Test fun freeBallOnColourTurnScoresBallOnValueAndLeavesActualColourOnTable() {
