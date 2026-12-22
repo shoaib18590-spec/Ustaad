@@ -378,7 +378,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             roomScope.launch { roomRepository.persist(store) }
                         }
                     )
-                    AppTab.RECORDS -> RecordsScreen(archive)
+                    AppTab.RECORDS -> RecordsScreen(archive) { selectedTab = AppTab.DASHBOARD }
                     AppTab.SETTINGS -> SettingsScreen(
                         store = store,
                         compactLayout = compactLayout,
@@ -412,9 +412,9 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         onDashboard = { selectedTab = AppTab.DASHBOARD },
                         onNewMatch = { beginNewMatch() }
                     )
-                    AppTab.STATISTICS -> StatisticsScreen(archive, session)
-                    AppTab.PLAYER_ANALYTICS -> PlayerAnalyticsScreen(archive, session)
-                    AppTab.BREAK_DETAILS -> BreakDetailsScreen(archive, session)
+                    AppTab.STATISTICS -> StatisticsScreen(archive, session) { selectedTab = AppTab.DASHBOARD }
+                    AppTab.PLAYER_ANALYTICS -> PlayerAnalyticsScreen(archive, session) { selectedTab = AppTab.DASHBOARD }
+                    AppTab.BREAK_DETAILS -> BreakDetailsScreen(archive, session) { selectedTab = AppTab.DASHBOARD }
                     AppTab.FRAME_COMPLETE -> FrameCompleteScreen(
                         session = session,
                         onNextFrame = {
@@ -716,11 +716,11 @@ private fun FrameCompleteScreen(
 }
 
 @Composable
-private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession) {
+private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     val breaks = remember(archive, session.state.snookerRulesEvents) { buildBreakDetails(archive, session) }
     var expanded by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        Text("BREAK DETAILS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        ScreenBackHeader("BREAK DETAILS", onBack)
         Text("${breaks.size} recorded scoring visits", color = Muted, fontSize = 11.sp)
         if (breaks.isEmpty()) {
             NeonPanel("NO BREAKS RECORDED") {
@@ -766,7 +766,7 @@ private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession) {
 }
 
 @Composable
-private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
+private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     var career by remember { mutableStateOf(true) }
     val current = session.state
     val frames = if (career) archive.frames else archive.frames.filter { it.matchId == current.matchId }
@@ -790,7 +790,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("MATCH STATISTICS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        ScreenBackHeader("MATCH STATISTICS", onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             NeonActionButton("CAREER", { career = true }, Modifier.weight(1f), selected = career, compact = true)
             NeonActionButton("CURRENT MATCH", { career = false }, Modifier.weight(1f), accent = Color(0xFF43D8FF), selected = !career, compact = true)
@@ -841,7 +841,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
 }
 
 @Composable
-private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession) {
+private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     var player by remember { mutableStateOf(PlayerId.ONE) }
     val frames = archive.frames
     val live = session.state.takeIf { !it.frameFinished && !it.matchFinished }
@@ -860,7 +860,7 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession) 
             }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("PLAYER ANALYTICS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        ScreenBackHeader("PLAYER ANALYTICS", onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonActionButton("SHOAIB", { player = PlayerId.ONE }, Modifier.weight(1f), selected = player == PlayerId.ONE, compact = true)
             NeonActionButton("NAEEM", { player = PlayerId.TWO }, Modifier.weight(1f), accent = Color(0xFFFF6268), selected = player == PlayerId.TWO, compact = true)
@@ -2081,9 +2081,21 @@ private fun HistoryScreen(
 }
 
 @Composable
-private fun RecordsScreen(archive: MatchArchive) {
+private fun ScreenBackHeader(title: String, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        ArtworkButton(R.drawable.action_home, "Back to dashboard", onBack, Modifier.width(68.dp))
+    }
+}
+
+@Composable
+private fun RecordsScreen(archive: MatchArchive, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Text("RECORDS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        ScreenBackHeader("RECORDS", onBack)
         RecordDisplay("♛", "MATCHES PLAYED", archive.totalMatches.toString(), Gold, "Completed open-ended matches")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RecordDisplayCompact("SHOAIB", "MATCHES WON", archive.shoaibMatchWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
