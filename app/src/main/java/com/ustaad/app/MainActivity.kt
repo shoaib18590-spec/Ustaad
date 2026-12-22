@@ -1,6 +1,8 @@
 package com.ustaad.app
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -30,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -41,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ustaad.app.data.BackupRestoreResult
 import com.ustaad.app.data.LocalMatchStore
 import com.ustaad.app.data.RoomMatchRepository
 import com.ustaad.app.domain.*
@@ -62,7 +67,7 @@ private val LocalSoundEnabled = staticCompositionLocalOf { false }
 private val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
 private enum class AppTab(val label: String) {
-    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks"), FRAME_COMPLETE("Frame Complete")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), BACKUP_RESTORE("Backup"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks"), FRAME_COMPLETE("Frame Complete")
 }
 
 class MainActivity : ComponentActivity() {
@@ -270,7 +275,8 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         onPlayerAnalytics = { selectedTab = AppTab.PLAYER_ANALYTICS },
                         onBreakDetails = { selectedTab = AppTab.BREAK_DETAILS },
                         onHeadToHead = { selectedTab = AppTab.RIVALRY },
-                        onHistory = { selectedTab = AppTab.HISTORY }
+                        onHistory = { selectedTab = AppTab.HISTORY },
+                        onBackupRestore = { selectedTab = AppTab.BACKUP_RESTORE }
                     )
                     AppTab.SCOREBOARD -> ScoreboardScreen(
                         session = session,
@@ -366,6 +372,16 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         }
                     )
                     AppTab.RECORDS -> RecordsScreen(archive) { selectedTab = AppTab.DASHBOARD }
+                    AppTab.BACKUP_RESTORE -> BackupRestoreScreen(
+                        store = store,
+                        onBack = { selectedTab = AppTab.DASHBOARD },
+                        onRestore = {
+                            archive = store.loadArchive()
+                            session = store.loadSession()
+                            roomScope.launch { roomRepository.persist(store) }
+                            selectedTab = AppTab.DASHBOARD
+                        }
+                    )
                     AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
                         session = session,
                         archive = archive,
@@ -394,7 +410,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS && it != AppTab.BREAK_DETAILS && it != AppTab.FRAME_COMPLETE }.forEach { tab ->
+                AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.BACKUP_RESTORE && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS && it != AppTab.BREAK_DETAILS && it != AppTab.FRAME_COMPLETE }.forEach { tab ->
                     val active = selectedTab == tab
                     val glow = when(tab) {
                         AppTab.DASHBOARD -> Gold
@@ -402,6 +418,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         AppTab.RIVALRY -> Color(0xFF43D8FF)
                         AppTab.HISTORY -> Gold
                         AppTab.RECORDS -> Color(0xFFD6A5FF)
+                        AppTab.BACKUP_RESTORE -> Gold
                         AppTab.MATCH_SUMMARY -> Gold
                         AppTab.STATISTICS -> Gold
                         AppTab.PLAYER_ANALYTICS -> Gold
@@ -422,6 +439,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
+                            AppTab.BACKUP_RESTORE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                             AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                             AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
@@ -435,7 +453,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤"; AppTab.FRAME_COMPLETE -> "🏆" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.BACKUP_RESTORE -> "↻"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤"; AppTab.FRAME_COMPLETE -> "🏆" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
@@ -1002,7 +1020,8 @@ private fun DashboardScreen(
     onPlayerAnalytics: () -> Unit,
     onBreakDetails: () -> Unit,
     onHeadToHead: () -> Unit,
-    onHistory: () -> Unit
+    onHistory: () -> Unit,
+    onBackupRestore: () -> Unit
 ) {
     val state = session.state
     val active = !state.matchFinished && (
@@ -1061,7 +1080,10 @@ private fun DashboardScreen(
             DashboardImageTile(R.drawable.action_statistics, "Statistics", "Match and career figures", onStatistics, Modifier.weight(1f))
             DashboardImageTile(R.drawable.action_records, "Records", "Personal bests", onRecords, Modifier.weight(1f))
         }
-        DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_confirm, "Backup & Restore", "Export or restore match data", onBackupRestore, Modifier.weight(1f))
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeonActionButton("HEAD TO HEAD", onHeadToHead, Modifier.weight(1f), accent = Color(0xFF43D8FF))
             NeonActionButton("PLAYER ANALYTICS", onPlayerAnalytics, Modifier.weight(1f), accent = Gold)
@@ -1142,6 +1164,113 @@ private fun ArtworkButton(
             contentDescription = label,
             modifier = Modifier.fillMaxSize().padding(2.dp),
             contentScale = ContentScale.Fit
+        )
+    }
+}
+
+
+@Composable
+private fun BackupRestoreScreen(
+    store: LocalMatchStore,
+    onBack: () -> Unit,
+    onRestore: () -> Unit
+) {
+    var backupText by remember { mutableStateOf("") }
+    var backupMessage by remember { mutableStateOf("") }
+    var showOverwriteConfirm by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
+    fun applyRestore(raw: String, allowOverwrite: Boolean = false) {
+        backupText = raw
+        when (store.restoreBackupJson(raw, allowOverwrite)) {
+            BackupRestoreResult.RESTORED -> {
+                backupMessage = "Backup restored successfully."
+                showOverwriteConfirm = false
+                onRestore()
+            }
+            BackupRestoreResult.INVALID_BACKUP -> backupMessage = "Backup is invalid or incomplete. No records were changed."
+            BackupRestoreResult.NEWER_LOCAL_DATA -> showOverwriteConfirm = true
+        }
+    }
+
+    fun restore(allowOverwrite: Boolean = false) = applyRestore(backupText, allowOverwrite)
+
+    val backupFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                val output = context.contentResolver.openOutputStream(uri) ?: error("Unable to open backup file")
+                output.bufferedWriter().use { it.write(store.exportBackupJson()) }
+            }
+            backupMessage = if (result.isSuccess) "Backup file saved successfully." else "Unable to save backup file."
+        }
+    }
+    val restoreFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val raw = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (raw.isNullOrBlank()) backupMessage = "Unable to read a valid backup file."
+            else applyRestore(raw, false)
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("BACKUP & RESTORE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            ArtworkButton(R.drawable.action_back, "Back", onBack, Modifier.width(76.dp))
+        }
+        NeonPanel("PROTECT MATCH RECORDS") {
+            Text("Export a backup file or copy the JSON. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 11.sp)
+            NeonActionButton("SAVE BACKUP FILE", { backupFileLauncher.launch("USTAAD-backup.json") }, Modifier.fillMaxWidth(), Gold)
+            NeonActionButton("RESTORE FROM FILE", { restoreFileLauncher.launch(arrayOf("application/json")) }, Modifier.fillMaxWidth(), Color(0xFF43D8FF))
+            NeonActionButton(
+                "COPY BACKUP JSON",
+                {
+                    backupText = store.exportBackupJson()
+                    clipboard.setText(AnnotatedString(backupText))
+                    backupMessage = "Backup copied. Paste it into a safe document for storage."
+                },
+                Modifier.fillMaxWidth(),
+                Gold
+            )
+            OutlinedTextField(
+                value = backupText,
+                onValueChange = { backupText = it },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
+                label = { Text("Paste backup JSON here") },
+                minLines = 3,
+                maxLines = 6
+            )
+            NeonActionButton(
+                "RESTORE BACKUP",
+                { restore(false) },
+                Modifier.fillMaxWidth(),
+                Color(0xFF43D8FF),
+                enabled = backupText.isNotBlank()
+            )
+            if (backupMessage.isNotBlank()) Text(backupMessage, color = Gold, fontSize = 10.sp)
+        }
+    }
+
+    if (showOverwriteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showOverwriteConfirm = false },
+            title = { Text("Replace newer local records?") },
+            text = { Text("This backup is older than the data currently on this device, or the current data has no reliable timestamp. Your current valid records will be kept as recovery copies, but restoring will replace the active records. Continue?") },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Restore and replace", { restore(true) }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Cancel restore", { showOverwriteConfirm = false }, Modifier.width(112.dp))
+            }
         )
     }
 }
