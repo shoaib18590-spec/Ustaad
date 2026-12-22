@@ -979,54 +979,70 @@ private fun DashboardScreen(
         state.frameNumber > 1 || state.player(PlayerId.ONE).score > 0 ||
         state.player(PlayerId.TWO).score > 0 || state.frameEvents.isNotEmpty()
     )
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(11.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ustaad_logo_original),
-            contentDescription = "USTAAD",
-            modifier = Modifier.fillMaxWidth(.72f).height(84.dp),
-            contentScale = ContentScale.Fit
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(94.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                Text("SHOAIB", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxHeight < 620.dp
+        val logoHeight = if (compact) 42.dp else 54.dp
+        val portraitSize = if (compact) 52.dp else 64.dp
+        val selectorHeight = if (compact) 48.dp else 58.dp
+        val tileHeight = ((maxHeight - logoHeight - portraitSize - selectorHeight - 76.dp) / 5)
+            .coerceIn(48.dp, 76.dp)
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ustaad_logo_original),
+                contentDescription = "USTAAD",
+                modifier = Modifier.fillMaxWidth(.62f).height(logoHeight),
+                contentScale = ContentScale.Fit
+            )
+            Row(
+                Modifier.fillMaxWidth().height(portraitSize + 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(portraitSize).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("SHOAIB", color = Gold, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
+                }
+                Text("VS", color = Gold, fontSize = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Black)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(portraitSize).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Text("NAEEM", color = Gold, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
+                }
             }
-            Text("VS", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(94.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                Text("NAEEM", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("WHO BREAKS OFF?", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                Row(Modifier.fillMaxWidth().height(selectorHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    DashboardImageTile(R.drawable.shoaib_breaks_button, "Shoaib Breaks", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.ONE)
+                    DashboardImageTile(R.drawable.naeem_breaks_button, "Naeem Breaks", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.TWO)
+                }
+            }
+            val actions = listOf(
+                Triple(R.drawable.action_new_match, "New Match", onNewMatch),
+                Triple(R.drawable.action_resume_match, "Resume Match", onResume),
+                Triple(R.drawable.action_statistics, "Statistics", onStatistics),
+                Triple(R.drawable.action_records, "Records", onRecords),
+                Triple(R.drawable.screen_all_matches, "Match History", onHistory),
+                Triple(R.drawable.action_confirm, "Backup & Restore", onBackupRestore),
+                Triple(R.drawable.head_to_head_button, "Head to Head", onHeadToHead),
+                Triple(R.drawable.player_analytics_button, "Player Analytics", onPlayerAnalytics),
+                Triple(R.drawable.screen_frame_details, "Break Details", onBreakDetails)
+            )
+            actions.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().height(tileHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    pair.forEach { (image, label, callback) ->
+                        DashboardImageTile(
+                            image, label, "", callback,
+                            Modifier.weight(1f).fillMaxHeight(),
+                            enabled = label != "Resume Match" || active
+                        )
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
-        Text("WHO BREAKS OFF?", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DashboardImageTile(R.drawable.shoaib_breaks_button, "Shoaib Breaks", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f), selected = startingPlayer == PlayerId.ONE)
-            DashboardImageTile(R.drawable.naeem_breaks_button, "Naeem Breaks", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f), selected = startingPlayer == PlayerId.TWO)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.action_new_match, "New Match", "Start a fresh open-ended match", onNewMatch, Modifier.weight(1f))
-            if (active) DashboardImageTile(
-                R.drawable.action_resume_match, "Resume Match",
-                "Frame ${state.frameNumber}  •  ${state.player(PlayerId.ONE).score} - ${state.player(PlayerId.TWO).score}",
-                onResume, Modifier.weight(1f)
-            ) else Spacer(Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.action_statistics, "Statistics", "", onStatistics, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.action_records, "Records", "", onRecords, Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "", onHistory, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.action_confirm, "Backup & Restore", "", onBackupRestore, Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DashboardImageTile(R.drawable.head_to_head_button, "Head to Head", "", onHeadToHead, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.player_analytics_button, "Player Analytics", "", onPlayerAnalytics, Modifier.weight(1f))
-        }
-        DashboardImageTile(R.drawable.screen_frame_details, "Break Details", "", onBreakDetails, Modifier.fillMaxWidth())
     }
 }
 
@@ -1037,7 +1053,8 @@ private fun DashboardImageTile(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    enabled: Boolean = true
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
@@ -1050,6 +1067,7 @@ private fun DashboardImageTile(
     }
     Surface(
         onClick = action,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp),
         shape = RoundedCornerShape(0.dp),
         color = Color.Transparent
