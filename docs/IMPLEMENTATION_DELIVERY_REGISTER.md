@@ -130,3 +130,12 @@ Specification: docs/MASTER_PRODUCTION_SCREEN_SPEC_V1.md
 - Physical Samsung-device acceptance and release/golden-checkpoint creation remain final gates.
 
 No release-readiness or test-pass claim is made in this update.
+### Additional implementation pass
+
+- Integrated the supplied Live.jpg artwork as the Live navigation control, alongside supplied Home, Records, History and Statistics artwork in the bottom navigation.
+- Added the supplied cue-ball artwork to the live foul workflow and expanded foul-type choices for cue-ball potted, wrong-ball first/potted, double hit, push shot, jump shot and touching-ball movement.
+- Added an explicit End Match action from live scoring and frame-complete states. The confirmation explains that an unfinished frame remains saved but is not counted as completed.
+- Added a separate chronological Break Details view from saved match history.
+- Replaced the simple Records destination with an interactive statistics view supporting latest-match/career scope, player selection and pot distribution by ball colour.
+- Added persistent Sound and Haptic settings switches; the selected values are stored locally.
+- Implementation remains in progress. No build, test, lint, emulator, physical-device or CI run has been started.
