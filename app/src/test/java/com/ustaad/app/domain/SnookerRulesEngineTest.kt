@@ -220,7 +220,7 @@ class SnookerRulesEngineTest {
                     currentBreak = 8
                 )
             )
-            val after = SnookerRulesEngine.foulPenalty(initial, penalty, timestampMillis = 55 + penalty)
+            val after = SnookerRulesEngine.foulPenalty(initial, penalty, timestampMillis = 55L + penalty.toLong())
             assertEquals(12, after.state.score(PlayerId.ONE))
             assertEquals(3 + penalty, after.state.score(PlayerId.TWO))
             assertEquals(PlayerId.TWO, after.state.activePlayer)
