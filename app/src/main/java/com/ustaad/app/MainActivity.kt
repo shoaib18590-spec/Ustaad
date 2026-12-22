@@ -1408,7 +1408,9 @@ private fun ScoreboardScreen(
                         Text("Opponent snookered", color = Cream, fontSize = 12.sp)
                         Switch(opponentSnookered, { opponentSnookered = it })
                     }
-                    val previewBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else rules?.ballOn?.points ?: 4
+                    val previewBallOnValue = if (rules?.ballOn == BallOn.ANY_COLOUR) {
+                        rules.declaredColourOn?.points ?: foulBallOnValue
+                    } else rules?.ballOn?.points ?: 4
                     val previewPenalty = maxOf(4, previewBallOnValue, selectedBallConcerned?.points ?: 0)
                     val foulArtwork = when (previewPenalty.coerceIn(4, 7)) {
                         4 -> R.drawable.foul_4
