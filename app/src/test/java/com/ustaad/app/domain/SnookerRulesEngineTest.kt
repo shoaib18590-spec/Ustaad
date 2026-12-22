@@ -18,6 +18,30 @@ class SnookerRulesEngineTest {
         assertEquals(14, game.state.redsRemaining)
     }
 
+
+    @Test fun anyAvailableColourCanBePottedDirectlyAfterRedWithoutNomination() {
+        var game = SnookerRulesSession()
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), timestampMillis = 1)
+        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.BLUE), timestampMillis = 2)
+        assertEquals(6, game.state.score(PlayerId.ONE))
+        assertEquals(14, game.state.redsRemaining)
+        assertTrue(SnookerBall.BLUE in game.state.coloursOnTable)
+        assertEquals(BallOn.RED, game.state.ballOn)
+    }
+
+    @Test fun directColourSelectionAfterFinalRedStartsClearance() {
+        var game = SnookerRulesSession(
+            state = SnookerRulesState(redsRemaining = 1, ballOn = BallOn.RED)
+        )
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), timestampMillis = 1)
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.PINK), timestampMillis = 2)
+        assertEquals(7, game.state.score(PlayerId.ONE))
+        assertEquals(BallOn.YELLOW, game.state.ballOn)
+        assertFalse(SnookerBall.PINK in game.state.coloursOnTable)
+    }
+
     @Test fun coloursAfterLastRedLeadIntoOrderedClearance() {
         val start = SnookerRulesSession(state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.ANY_COLOUR))
         val nominated = SnookerRulesEngine.nominateColour(start, SnookerBall.PINK)
