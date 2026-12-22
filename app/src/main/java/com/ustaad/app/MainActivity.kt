@@ -72,6 +72,8 @@ fun UstaadApp(store: LocalMatchStore) {
     var showMatchSummary by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var selectedFrameForBreak by remember { mutableStateOf<FrameRecord?>(null) }
+    var soundEnabled by remember { mutableStateOf(store.loadSoundEnabled()) }
+    var hapticsEnabled by remember { mutableStateOf(store.loadHapticsEnabled()) }
     var firstBreaker by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
@@ -200,7 +202,13 @@ fun UstaadApp(store: LocalMatchStore) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 when (selectedTab) {
                     AppTab.DASHBOARD -> if (showSettings) {
-                        ProductionSettingsScreen(onBack = { showSettings = false })
+                        ProductionSettingsScreen(
+                            soundEnabled = soundEnabled,
+                            hapticsEnabled = hapticsEnabled,
+                            onSoundChanged = { soundEnabled = it; store.saveSoundEnabled(it) },
+                            onHapticsChanged = { hapticsEnabled = it; store.saveHapticsEnabled(it) },
+                            onBack = { showSettings = false }
+                        )
                     } else {
                         ProductionDashboardScreen(
                             archive = archive,
