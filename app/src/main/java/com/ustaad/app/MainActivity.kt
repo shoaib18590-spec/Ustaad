@@ -568,28 +568,24 @@ private fun buildBreakDetails(archive: MatchArchive, session: MatchSession): Lis
 
 @Composable
 private fun SplashScreen() {
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier.fillMaxSize().background(Baize),
+        contentAlignment = Alignment.Center
+    ) {
         Image(
-            painterResource(R.drawable.ustaad_club_background),
-            contentDescription = null,
+            painterResource(R.drawable.ustaad_splash_screen),
+            contentDescription = "USTAAD splash screen",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
-        Column(
-            Modifier.fillMaxSize().background(Color(0x77021A12)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painterResource(R.drawable.ustaad_logo_original),
-                contentDescription = "USTAAD",
-                modifier = Modifier.fillMaxWidth(.78f).height(180.dp),
-                contentScale = ContentScale.Fit
-            )
-            Text("THE GAME. THE LEGACY.", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(22.dp))
-            CircularProgressIndicator(color = Gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
-        }
+        CircularProgressIndicator(
+            color = Gold,
+            strokeWidth = 2.dp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 34.dp)
+                .size(24.dp)
+        )
     }
 }
 
