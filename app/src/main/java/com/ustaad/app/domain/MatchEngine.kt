@@ -107,14 +107,11 @@ object MatchEngine {
         return MatchSession(last.before, session.undo.dropLast(1))
     }
 
+    /** Records the scorer's explicit frame-end decision, including a manually resolved tie. */
     fun finishFrame(session: MatchSession, winner: PlayerId): MatchSession {
         val s = session.state
-        if (s.frameFinished || s.matchFinished || s.respottedBlack) return session
-        val difference = s.player(PlayerId.ONE).score - s.player(PlayerId.TWO).score
-        if (difference == 0 ||
-            (difference > 0 && winner != PlayerId.ONE) ||
-            (difference < 0 && winner != PlayerId.TWO)) return session
-        return awardFrame(session, winner, "Frame finished")
+        if (s.frameFinished || s.matchFinished) return session
+        return awardFrame(session, winner, "Frame manually finished")
     }
 
     /** Starts a fresh open-ended match for the two fixed players. */
