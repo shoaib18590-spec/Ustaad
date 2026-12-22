@@ -234,16 +234,6 @@ private fun SettingsPreferenceRow(label: String, description: String, checked: B
 @Composable
 fun ProductionBreakDetailsScreen(frame: FrameRecord, onBack: () -> Unit) {
     val events = frame.scoringEvents.sortedBy { it.sequence }
-    val breaks = mutableListOf<Pair<PlayerId, MutableList<RulesEvent>>>()
-    events.forEach { event ->
-        if (event.type == RulesEventType.POT) {
-            val current = breaks.lastOrNull()
-            if (current == null || current.first != event.player) breaks.add(event.player to mutableListOf(event))
-            else current.second.add(event)
-        } else if (event.type == RulesEventType.END_VISIT || event.type == RulesEventType.FOUL || event.type == RulesEventType.MISS) {
-            if (breaks.isNotEmpty()) breaks.add(event.player.other() to mutableListOf())
-        }
-    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("BREAK DETAILS", color = ProductionGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
