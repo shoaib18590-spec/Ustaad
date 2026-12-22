@@ -1772,6 +1772,11 @@ private fun HistoryScreen(archive: MatchArchive) {
 private fun RecordsScreen(archive: MatchArchive) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text("RECORDS", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        RecordDisplay("♛", "MATCHES PLAYED", archive.totalMatches.toString(), Gold, "Completed open-ended matches")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RecordDisplayCompact("SHOAIB", "MATCHES WON", archive.shoaibMatchWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+            RecordDisplayCompact("NAEEM", "MATCHES WON", archive.naeemMatchWins.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+        }
         RecordDisplay("♛", "FRAMES PLAYED", archive.totalFrames.toString(), Gold, "All completed frames")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             RecordDisplayCompact("SHOAIB", "FRAMES WON", archive.shoaibWins.toString(), Color(0xFF35E45D), Modifier.weight(1f))
@@ -1795,7 +1800,7 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
         Box {
             Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (label == "FRAMES PLAYED") {
+            if (label == "FRAMES PLAYED" || label == "MATCHES PLAYED") {
                 Box(Modifier.fillMaxWidth().height(252.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val gold = Color(0xFFE7C16F)

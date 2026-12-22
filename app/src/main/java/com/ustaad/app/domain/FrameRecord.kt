@@ -38,6 +38,8 @@ data class MatchArchive(
 ) {
     val totalFrames: Int get() = frames.size
     val totalMatches: Int get() = matches.size
+    val shoaibMatchWins: Int get() = matches.count { it.winner == PlayerId.ONE }
+    val naeemMatchWins: Int get() = matches.count { it.winner == PlayerId.TWO }
     val shoaibWins: Int get() = frames.count { it.winner == PlayerId.ONE }
     val naeemWins: Int get() = frames.count { it.winner == PlayerId.TWO }
     val shoaibPoints: Int get() = frames.sumOf { it.shoaibScore }
