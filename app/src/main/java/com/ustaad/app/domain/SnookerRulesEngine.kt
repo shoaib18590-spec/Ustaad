@@ -49,8 +49,6 @@ data class SnookerRulesState(
     ),
     val ballOn: BallOn = BallOn.RED,
     val declaredColourOn: SnookerBall? = null,
-    val freeBallAvailable: Boolean = false,
-    val freeBallNomination: SnookerBall? = null,
     val respottedBlack: Boolean = false,
     val currentBreak: Int = 0,
     val highestBreak: Map<PlayerId, Int> = mapOf(PlayerId.ONE to 0, PlayerId.TWO to 0),
@@ -86,16 +84,6 @@ object SnookerRulesEngine {
             balls = listOf(colour), decision = "Colour on declared: $colour")
     }
 
-    fun nominateFreeBall(session: SnookerRulesSession, ball: SnookerBall): SnookerRulesSession {
-        val s = session.state
-        val ballExists = if (ball == SnookerBall.RED) s.redsRemaining > 0 else ball in s.coloursOnTable
-        if (s.frameFinished || !s.freeBallAvailable || s.freeBallNomination != null ||
-            !ballExists || isActualBallOn(s, ball)) return session
-        return record(session, s.copy(freeBallNomination = ball, freeBallAvailable = false),
-            RulesEventType.FREE_BALL_NOMINATED, balls = listOf(ball),
-            decision = "Free ball nominated: $ball")
-    }
-
     /**
      * Records one stroke. Multiple balls may be potted on the same stroke.
      * After a legal pot the striker remains at the table.
@@ -110,8 +98,7 @@ object SnookerRulesEngine {
         if (s.frameFinished || pottedBalls.isEmpty()) return session
         if (redCount < 0 || redCount > s.redsRemaining) return session
         if (SnookerBall.RED in pottedBalls) {
-            if (s.freeBallNomination == SnookerBall.RED && redCount != 0) return session
-            if (s.freeBallNomination != SnookerBall.RED && redCount == 0) return session
+            if (redCount == 0) return session
         } else if (redCount != 0) return session
         if (s.respottedBlack) {
             if (pottedBalls != setOf(SnookerBall.BLACK)) return session
@@ -128,49 +115,34 @@ object SnookerRulesEngine {
             return record(session, next, RulesEventType.POT, timestampMillis,
                 pottedBalls.toList(), points = 7, decision = "Respotted black wins frame")
         }
-        val freeBall = s.freeBallNomination
-        if (freeBall != null) {
-            if (freeBall !in pottedBalls && !containsBallOn(s, pottedBalls)) return session
-            if (pottedBalls.any { it != freeBall && !isActualBallOn(s, it) }) return session
-        } else if (pottedBalls.any { !isLegalBallOn(s, it) }) {
-            return session
-        }
+        if (pottedBalls.any { !isLegalBallOn(s, it) }) return session
 
-        val actualBallsPotted = pottedBalls.filter { it != freeBall && isActualBallOn(s, it) }
+        val actualBallsPotted = pottedBalls.filter { isActualBallOn(s, it) }
         if (s.ballOn != BallOn.RED && actualBallsPotted.size > 1) return session
         val redsPotted = if (SnookerBall.RED in pottedBalls && freeBall != SnookerBall.RED) redCount else 0
         if (redsPotted > s.redsRemaining) return session
         val actualBallOnPotted = actualBallsPotted.isNotEmpty()
-        val points = if (freeBall != null) {
-            freeBallPoints(s, freeBall, pottedBalls, redCount)
-        } else {
-            if (s.ballOn == BallOn.RED) redCount
+        val points = if (s.ballOn == BallOn.RED) redCount
             else pottedBalls.sumOf { it.points }
-        }
         if (points <= 0) return session
 
         var reds = s.redsRemaining - redsPotted
         val colours = s.coloursOnTable.toMutableSet()
-        val freeBallWasPotted = freeBall != null && freeBall in pottedBalls
         pottedBalls.forEach { ball ->
             if (ball == SnookerBall.RED) return@forEach
-            val isFreeBall = ball == freeBall
-            val respot = isFreeBall || freeBall == null && s.ballOn == BallOn.ANY_COLOUR && s.redsRemaining > 0
+            val respot = s.ballOn == BallOn.ANY_COLOUR && s.redsRemaining > 0
             if (!respot) colours.remove(ball)
         }
 
         val nextBallOn = when (s.ballOn) {
             BallOn.RED -> BallOn.ANY_COLOUR
-            BallOn.ANY_COLOUR -> if (freeBallWasPotted || actualBallOnPotted) {
+            BallOn.ANY_COLOUR -> if (actualBallOnPotted) {
                 if (reds > 0) BallOn.RED else BallOn.YELLOW
             } else BallOn.RED
             else -> {
                 val current = SnookerBall.valueOf(s.ballOn.name)
-                if (freeBallWasPotted && !actualBallOnPotted) s.ballOn
-                else {
-                    val next = clearance.getOrNull(clearance.indexOf(current) + 1)
-                    if (next == null) null else BallOn.valueOf(next.name)
-                }
+                val next = clearance.getOrNull(clearance.indexOf(current) + 1)
+                if (next == null) null else BallOn.valueOf(next.name)
             }
         }
         val scorer = s.activePlayer
@@ -185,16 +157,13 @@ object SnookerRulesEngine {
             coloursOnTable = colours,
             ballOn = nextBallOn ?: BallOn.BLACK,
             declaredColourOn = null,
-            freeBallAvailable = false,
-            freeBallNomination = null,
             currentBreak = nextBreak,
             highestBreak = updatedHighest,
             frameFinished = cleared,
             frameWinner = if (cleared) scorer else null
         )
         return record(session, next, RulesEventType.POT, timestampMillis, pottedBalls.toList(),
-            points = points, decision = if (freeBallWasPotted) "Free ball potted and respotted" else null,
-            redCount = redCount)
+            points = points, redCount = redCount)
     }
 
     fun endVisit(
@@ -205,7 +174,7 @@ object SnookerRulesEngine {
         if (s.frameFinished) return session
         val nextPlayer = s.activePlayer.other()
         val next = s.copy(activePlayer = nextPlayer, currentBreak = 0,
-            declaredColourOn = null, freeBallAvailable = false, freeBallNomination = null)
+            declaredColourOn = null)
         return record(session, next, RulesEventType.END_VISIT, timestampMillis,
             decision = "${nextPlayer.name} to play")
     }
@@ -213,30 +182,15 @@ object SnookerRulesEngine {
     /** Records an unsuccessful attempt without penalty unless foul-and-miss is explicitly selected. */
     fun miss(
         session: SnookerRulesSession,
-        foulAndMiss: Boolean = false,
-        ballConcerned: SnookerBall? = null,
-        declaredBallOnValue: Int? = null,
-        opponentSnookered: Boolean = false,
-        offenderPlaysAgain: Boolean = false,
-        restoreOriginalPosition: Boolean = false,
         timestampMillis: Long = System.currentTimeMillis()
     ): SnookerRulesSession {
-        if (foulAndMiss) {
-            return foul(
-                session, FoulType.FOUL_AND_MISS,
-                ballConcerned, declaredBallOnValue, opponentSnookered, offenderPlaysAgain,
-                restoreOriginalPosition, timestampMillis = timestampMillis
-            )
-        }
         val state = session.state
         if (state.frameFinished) return session
         val nextPlayer = state.activePlayer.other()
         val next = state.copy(
             activePlayer = nextPlayer,
             currentBreak = 0,
-            declaredColourOn = null,
-            freeBallAvailable = false,
-            freeBallNomination = null
+            declaredColourOn = null
         )
         return record(
             session, next, RulesEventType.MISS, timestampMillis,
@@ -250,7 +204,6 @@ object SnookerRulesEngine {
         type: FoulType,
         ballConcerned: SnookerBall? = null,
         declaredBallOnValue: Int? = null,
-        opponentSnookered: Boolean = false,
         offenderPlaysAgain: Boolean = false,
         restoreOriginalPosition: Boolean = false,
         blackPottedOnFoul: Boolean = false,
@@ -261,13 +214,12 @@ object SnookerRulesEngine {
         if (s.respottedBlack) {
             val winner = s.activePlayer.other()
             val next = s.copy(frameFinished = true, frameWinner = winner, respottedBlack = false,
-                freeBallAvailable = false, freeBallNomination = null, currentBreak = 0)
+                currentBreak = 0)
             return record(session, next, RulesEventType.FOUL, timestampMillis,
                 penalty = 0, foul = type, decision = "Foul on respotted black; frame to ${winner.name}")
         }
         if (blackPottedOnFoul && s.ballOn != BallOn.BLACK) return session
-        // When any colour is on, the scorer supplies its value for foul/free-ball calculation.
-        // This is not a pot nomination: the next potted colour is still selected directly.
+        // When any colour is on, the scorer supplies its value for foul-penalty calculation.
         val ballOnValue = declaredBallOnValue ?: s.declaredColourOn?.points ?: s.ballOn.points
             ?: if (s.ballOn == BallOn.ANY_COLOUR) return session else 4
         val penalty = maxOf(4, ballOnValue, ballConcerned?.points ?: 0)
@@ -286,10 +238,7 @@ object SnookerRulesEngine {
             scores = scores,
             activePlayer = if (blackPottedOnFoul) opponent else if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
-            freeBallAvailable = opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul,
-            freeBallNomination = null,
-            declaredColourOn = if (s.ballOn == BallOn.ANY_COLOUR && opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul)
-                SnookerBall.values().firstOrNull { it.points == ballOnValue } else null,
+            declaredColourOn = null,
             respottedBlack = tiedAfterBlackFoul,
             coloursOnTable = if (tiedAfterBlackFoul) s.coloursOnTable + SnookerBall.BLACK else s.coloursOnTable,
             frameFinished = frameWinner != null,
@@ -300,7 +249,6 @@ object SnookerRulesEngine {
             if (type == FoulType.FOUL_AND_MISS) append("; foul and a miss")
             if (restoreOriginalPosition && type == FoulType.FOUL_AND_MISS) append("; original position restored")
             append(if (offenderPlaysAgain) "; offender plays again" else "; opponent to play")
-            if (opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul) append("; free ball available")
             if (blackPottedOnFoul && tiedAfterBlackFoul) append("; black respotted")
             if (frameWinner != null) append("; frame to ${frameWinner.name}")
         }
@@ -313,9 +261,6 @@ object SnookerRulesEngine {
         return SnookerRulesSession(previous.state, previous.events, session.undo.dropLast(1), session.matchId, session.frameId)
     }
 
-    private fun containsBallOn(s: SnookerRulesState, balls: Set<SnookerBall>) =
-        balls.any { isActualBallOn(s, it) }
-
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
         BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
@@ -326,17 +271,6 @@ object SnookerRulesEngine {
         if (!isActualBallOn(s, ball)) return false
         if (ball == SnookerBall.RED) return s.redsRemaining > 0
         return ball in s.coloursOnTable
-    }
-
-    private fun freeBallPoints(
-        state: SnookerRulesState,
-        nominated: SnookerBall,
-        potted: Set<SnookerBall>,
-        redCount: Int
-    ): Int = when (state.ballOn) {
-        BallOn.RED -> (if (nominated in potted) 1 else 0) + redCount
-        BallOn.ANY_COLOUR -> state.declaredColourOn?.points ?: 0
-        else -> state.ballOn.points ?: 0
     }
 
     private fun record(
