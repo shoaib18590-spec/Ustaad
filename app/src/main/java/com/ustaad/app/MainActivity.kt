@@ -1004,21 +1004,8 @@ private fun DashboardScreen(
         }
         Text("WHO BREAKS OFF?", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonActionButton(
-                "SHOAIB BREAKS",
-                { onStartingPlayerChange(PlayerId.ONE) },
-                Modifier.weight(1f),
-                selected = startingPlayer == PlayerId.ONE,
-                compact = true
-            )
-            NeonActionButton(
-                "NAEEM BREAKS",
-                { onStartingPlayerChange(PlayerId.TWO) },
-                Modifier.weight(1f),
-                accent = Color(0xFFFF6268),
-                selected = startingPlayer == PlayerId.TWO,
-                compact = true
-            )
+            DashboardImageTile(R.drawable.shoaib_breaks_button, "Shoaib Breaks", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f), selected = startingPlayer == PlayerId.ONE)
+            DashboardImageTile(R.drawable.naeem_breaks_button, "Naeem Breaks", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f), selected = startingPlayer == PlayerId.TWO)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             DashboardImageTile(R.drawable.action_new_match, "New Match", "Start a fresh open-ended match", onNewMatch, Modifier.weight(1f))
@@ -1029,18 +1016,18 @@ private fun DashboardScreen(
             ) else Spacer(Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.action_statistics, "Statistics", "Match and career figures", onStatistics, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.action_records, "Records", "Personal bests", onRecords, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_statistics, "Statistics", "", onStatistics, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_records, "Records", "", onRecords, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "${archive.totalMatches} matches  •  ${archive.totalFrames} frames", onHistory, Modifier.weight(1f))
-            DashboardImageTile(R.drawable.action_confirm, "Backup & Restore", "Export or restore match data", onBackupRestore, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.screen_all_matches, "Match History", "", onHistory, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.action_confirm, "Backup & Restore", "", onBackupRestore, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonActionButton("HEAD TO HEAD", onHeadToHead, Modifier.weight(1f), accent = Color(0xFF43D8FF))
-            NeonActionButton("PLAYER ANALYTICS", onPlayerAnalytics, Modifier.weight(1f), accent = Gold)
+            DashboardImageTile(R.drawable.head_to_head_button, "Head to Head", "", onHeadToHead, Modifier.weight(1f))
+            DashboardImageTile(R.drawable.player_analytics_button, "Player Analytics", "", onPlayerAnalytics, Modifier.weight(1f))
         }
-        DashboardImageTile(R.drawable.screen_frame_details, "Break Details", "Visit-by-visit scoring", onBreakDetails, Modifier.fillMaxWidth())
+        DashboardImageTile(R.drawable.screen_frame_details, "Break Details", "", onBreakDetails, Modifier.fillMaxWidth())
     }
 }
 
@@ -1050,7 +1037,8 @@ private fun DashboardImageTile(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selected: Boolean = false
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
@@ -1064,24 +1052,17 @@ private fun DashboardImageTile(
     Surface(
         onClick = action,
         modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(0.dp),
         color = Color.Transparent
     ) {
-        Box(Modifier.fillMaxSize().background(Color(0x55021A12))) {
+        Box(Modifier.fillMaxSize()) {
             Image(
                 painter = painterResource(image),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds
+                contentScale = ContentScale.Fit
             )
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD03180F))))
-                    .padding(horizontal = 6.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(subtitle, color = Cream, fontSize = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold)
-            }
+            if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
         }
     }
 }
@@ -1345,8 +1326,10 @@ private fun ScoreboardScreen(
                     if (index == 1) CueBallButton(enabled = !rules.frameFinished, onClick = onEndVisit)
                 }
             }
-            ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.fillMaxWidth(), enabled = !rules.frameFinished)
-            ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.fillMaxWidth(), enabled = session.undo.isNotEmpty())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.weight(1f), enabled = !rules.frameFinished)
+                ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
+            }
             if (rules.frameFinished) {
                 Text("FRAME WON BY ${rules.frameWinner}", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
@@ -1380,7 +1363,9 @@ private fun ScoreboardScreen(
         if (rules != null && !rules.frameFinished && !state.respottedBlack) {
             Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
         }
-        ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.fillMaxWidth())
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.width(240.dp))
+        }
     }
     if (showFoulEntry) {
         AlertDialog(
@@ -1468,9 +1453,7 @@ private fun CueBallButton(enabled: Boolean, onClick: () -> Unit) {
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier.size(58.dp)
-            .border(1.5.dp, Color(0xFFFFE9A8), CircleShape)
-            .shadow(8.dp, CircleShape),
+        modifier = Modifier.size(58.dp),
         tonalElevation = 0.dp
     ) {
         Image(
@@ -1498,9 +1481,7 @@ private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier.size(58.dp)
-            .border(1.5.dp, Color(0xFFFFE9A8), CircleShape)
-            .shadow(8.dp, CircleShape),
+        modifier = Modifier.size(58.dp),
         tonalElevation = 0.dp
     ) {
         Image(
