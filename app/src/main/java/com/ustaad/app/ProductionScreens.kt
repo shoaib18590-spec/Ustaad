@@ -190,10 +190,10 @@ fun ProductionMatchSummaryScreen(session: MatchSession, archive: MatchArchive, o
 }
 
 @Composable
-fun ProductionSettingsScreen(onBack: () -> Unit, onAbout: () -> Unit) {
+fun ProductionSettingsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = ProductionGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        ProductionTile("ABOUT USTAAD", "App information and credits", R.drawable.ustaad_app_icon, onAbout, Modifier.fillMaxWidth())
+        Text("USTAAD  •  SHO AIB & NAEEM", color = ProductionMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Button(onClick = onBack, Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("BACK", fontWeight = FontWeight.Black) }
     }
 }
