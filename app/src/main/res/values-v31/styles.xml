@@ -1,0 +1,8 @@
+<resources>
+    <style name="SplashTheme" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">#041C14</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ustaad_app_icon</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#B88A35</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+</resources>
