@@ -1,6 +1,9 @@
 package com.ustaad.app
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -73,6 +76,9 @@ fun UstaadApp(store: LocalMatchStore) {
     var showNewMatchSetup by remember { mutableStateOf(false) }
     var showMatchSummary by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showRestoreConfirmation by remember { mutableStateOf(false) }
+    var showRestoreError by remember { mutableStateOf(false) }
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     var selectedFrameForBreak by remember { mutableStateOf<FrameRecord?>(null) }
     var soundEnabled by remember { mutableStateOf(store.loadSoundEnabled()) }
     var hapticsEnabled by remember { mutableStateOf(store.loadHapticsEnabled()) }
@@ -86,6 +92,22 @@ fun UstaadApp(store: LocalMatchStore) {
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
     var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
+    val context = LocalContext.current
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(store.exportBackupJson()) }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        }.onSuccess { raw ->
+            if (raw != null) {
+                pendingRestoreJson = raw
+                showRestoreConfirmation = true
+            } else showRestoreError = true
+        }.onFailure { showRestoreError = true }
+    }
 
     fun update(
         next: MatchSession,
@@ -209,6 +231,8 @@ fun UstaadApp(store: LocalMatchStore) {
                             hapticsEnabled = hapticsEnabled,
                             onSoundChanged = { soundEnabled = it; store.saveSoundEnabled(it) },
                             onHapticsChanged = { hapticsEnabled = it; store.saveHapticsEnabled(it) },
+                            onBackup = { backupLauncher.launch("ustaad-backup.json") },
+                            onRestore = { restoreLauncher.launch(arrayOf("application/json")) },
                             onBack = { showSettings = false }
                         )
                     } else {
@@ -401,6 +425,38 @@ fun UstaadApp(store: LocalMatchStore) {
                 }) { Text(if (tied) "RESPOT BLACK" else "CONFIRM") }
             },
             dismissButton = { TextButton(onClick = { showEndFrame = false }) { Text("Cancel") } })
+    }
+
+    if (showRestoreConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showRestoreConfirmation = false; pendingRestoreJson = null },
+            title = { Text("Restore this backup?") },
+            text = { Text("The backup will replace the current match data after integrity validation. Your current valid data will first be retained as a recovery copy.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val restored = pendingRestoreJson?.let(store::restoreBackupJson) == true
+                    showRestoreConfirmation = false
+                    pendingRestoreJson = null
+                    if (restored) {
+                        archive = store.loadArchive()
+                        session = store.loadSession()
+                        showNewMatchSetup = false
+                        showMatchSummary = false
+                        selectedFrameForBreak = null
+                        selectedTab = AppTab.DASHBOARD
+                    } else showRestoreError = true
+                }) { Text("RESTORE") }
+            },
+            dismissButton = { TextButton(onClick = { showRestoreConfirmation = false; pendingRestoreJson = null }) { Text("CANCEL") } }
+        )
+    }
+    if (showRestoreError) {
+        AlertDialog(
+            onDismissRequest = { showRestoreError = false },
+            title = { Text("Backup could not be restored") },
+            text = { Text("The file is not a valid USTAAD backup, or it could not be read. Your existing match data has not been overwritten.") },
+            confirmButton = { TextButton(onClick = { showRestoreError = false }) { Text("OK") } }
+        )
     }
 
     if (showEndMatchConfirmation) {
