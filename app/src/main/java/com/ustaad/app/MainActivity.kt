@@ -834,9 +834,6 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession) {
             }
             Text("Shoaib / Naeem  •  ${frames.size} completed frames", color = Muted, fontSize = 10.sp)
         }
-        selectedBall?.let { ball ->
-            Text("${ball.name}  •  ${values[ball] ?: 0} pots recorded", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        }
     }
 }
 
@@ -1086,7 +1083,7 @@ private fun DashboardImageTile(
     val haptic = LocalHapticFeedback.current
     val action = {
         if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     Surface(
@@ -1806,23 +1803,6 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
         }
     }
 
-    deleteTarget?.let { matchId ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete this match?") },
-            text = { Text("This removes the match result and all its completed-frame details from the local archive. A recovery copy is retained.") },
-            confirmButton = {
-                ArtworkButton(R.drawable.action_confirm, "Delete match", {
-                    onDeleteMatch(matchId)
-                    deleteTarget = null
-                    expandedMatch = null
-                }, Modifier.width(112.dp))
-            },
-            dismissButton = {
-                ArtworkButton(R.drawable.action_cancel, "Cancel deletion", { deleteTarget = null }, Modifier.width(112.dp))
-            }
-        )
-    }
     if (showStartPicker) {
         val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
         DatePickerDialog(
@@ -2045,6 +2025,23 @@ private fun HistoryScreen(
                 }
             }
         }
+    }
+    deleteTarget?.let { matchId ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete this match?") },
+            text = { Text("This removes the match result and all its completed-frame details from the local archive. A recovery copy is retained.") },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Delete match", {
+                    onDeleteMatch(matchId)
+                    deleteTarget = null
+                    expandedMatch = null
+                }, Modifier.width(112.dp))
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Cancel deletion", { deleteTarget = null }, Modifier.width(112.dp))
+            }
+        )
     }
     if (showStartPicker) {
         val picker = rememberDatePickerState(initialSelectedDateMillis = rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
