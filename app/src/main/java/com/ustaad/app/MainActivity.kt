@@ -1095,7 +1095,7 @@ private fun ArtworkButton(
             painter = painterResource(image),
             contentDescription = label,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.Fit
         )
     }
 }
@@ -1580,17 +1580,15 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
         Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             HeadToHeadFilter.values().forEach { option ->
-                NeonActionButton(
-                    text = when (option) {
-                        HeadToHeadFilter.WEEKLY -> "WEEKLY"
-                        HeadToHeadFilter.MONTHLY -> "MONTHLY"
-                        HeadToHeadFilter.YEARLY -> "YEARLY"
+                ArtworkButton(
+                    image = when (option) {
+                        HeadToHeadFilter.WEEKLY -> R.drawable.weekly_statistics
+                        HeadToHeadFilter.MONTHLY -> R.drawable.monthly_statistics
+                        HeadToHeadFilter.YEARLY -> R.drawable.yearly_statistics
                     },
+                    label = option.name,
                     onClick = { onFilter(option) },
-                    modifier = Modifier.weight(1f),
-                    accent = if (filter == option) Color(0xFF37F477) else Color(0xFF287A54),
-                    selected = filter == option,
-                    compact = true
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -1909,7 +1907,7 @@ private fun RecordDisplay(icon: String, label: String, value: String, accent: Co
             painter = painterResource(R.drawable.wreath),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
         Column(
             Modifier.fillMaxWidth().background(Color(0x3300190F)).padding(horizontal = 58.dp, vertical = 28.dp),
