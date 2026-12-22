@@ -26,15 +26,11 @@ Native Android snooker scoring and match-history app for Shoaib and Naeem.
 - Room persistence for completed frames, completed matches and the active match, with SharedPreferences recovery.
 - Supplied club background, content-panel image, launcher icon, player portraits/avatars, ball images and action artwork.
 
-## Current development status
+## Verification and release status
 
-The implementation pass is complete and has been committed to the dedicated working branch:
+The final user-requested verification programme remains deferred. A working-branch push trigger in the Android workflow unintentionally started several GitHub Actions runs during implementation. Those runs are not treated as final acceptance because the source was still changing. The trigger has now been restricted to `main` pushes, pull requests into `main`, and manual dispatch, so working-branch implementation commits no longer start runs.
 
-`work/master-production-ui-2026-12-20`
-
-**Verification has intentionally been left until last.** No final Gradle tests, Android lint, APK/AAB builds, emulator runs or physical Samsung-device tests have been started in this implementation pass.
-
-Do not treat the app as release-ready until the final automated verification and real-device acceptance programme passes. The current repository does not claim a signed production release.
+A fresh final verification programme and real Samsung-device acceptance are still required. This repository does not claim a signed production release.
 
 ## Build configuration
 
