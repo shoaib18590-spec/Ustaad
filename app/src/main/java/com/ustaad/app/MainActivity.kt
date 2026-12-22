@@ -1,6 +1,8 @@
 package com.ustaad.app
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -30,9 +32,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import android.view.SoundEffectConstants
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +69,7 @@ private enum class AppTab(val label: String) {
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         val store = LocalMatchStore(applicationContext)
         val roomRepository = RoomMatchRepository(applicationContext)
@@ -1156,9 +1161,11 @@ private fun SettingsScreen(
     var backupMessage by remember { mutableStateOf("") }
     var showOverwriteConfirm by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
-    fun restore(allowOverwrite: Boolean = false) {
-        when (store.restoreBackupJson(backupText, allowOverwrite)) {
+    fun applyRestore(raw: String, allowOverwrite: Boolean = false) {
+        backupText = raw
+        when (store.restoreBackupJson(raw, allowOverwrite)) {
             BackupRestoreResult.RESTORED -> {
                 backupMessage = "Backup restored successfully."
                 showOverwriteConfirm = false
@@ -1166,6 +1173,31 @@ private fun SettingsScreen(
             }
             BackupRestoreResult.INVALID_BACKUP -> backupMessage = "Backup is invalid or incomplete. No records were changed."
             BackupRestoreResult.NEWER_LOCAL_DATA -> showOverwriteConfirm = true
+        }
+    }
+
+    fun restore(allowOverwrite: Boolean = false) = applyRestore(backupText, allowOverwrite)
+
+    val backupFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                val output = context.contentResolver.openOutputStream(uri) ?: error("Unable to open backup file")
+                output.bufferedWriter().use { it.write(store.exportBackupJson()) }
+            }
+            backupMessage = if (result.isSuccess) "Backup file saved successfully." else "Unable to save backup file."
+        }
+    }
+    val restoreFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val raw = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (raw.isNullOrBlank()) backupMessage = "Unable to read a valid backup file."
+            else applyRestore(raw, false)
         }
     }
 
@@ -1193,7 +1225,19 @@ private fun SettingsScreen(
             }
         }
         NeonPanel("BACKUP & RESTORE") {
-            Text("Create a versioned backup and keep the JSON somewhere safe. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 10.sp)
+            Text("Save a backup file or copy the JSON. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 10.sp)
+            NeonActionButton(
+                "SAVE BACKUP FILE",
+                { backupFileLauncher.launch("USTAAD-backup.json") },
+                Modifier.fillMaxWidth(),
+                Gold
+            )
+            NeonActionButton(
+                "RESTORE FROM FILE",
+                { restoreFileLauncher.launch(arrayOf("application/json")) },
+                Modifier.fillMaxWidth(),
+                Color(0xFF43D8FF)
+            )
             NeonActionButton(
                 "COPY BACKUP JSON",
                 {
