@@ -1531,8 +1531,15 @@ private fun ScoreboardScreen(
 
 @Composable
 private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val action = {
+        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+        onClick()
+    }
     Surface(
-        onClick = onClick,
+        onClick = action,
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
