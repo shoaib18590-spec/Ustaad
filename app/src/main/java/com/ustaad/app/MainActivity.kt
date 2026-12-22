@@ -858,6 +858,9 @@ private fun StatisticsBarChart(values: Map<SnookerBall, Int>) {
                 Text(count.toString(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
             }
         }
+        selectedBall?.let { ball ->
+            Text("${ball.name}  •  ${values[ball] ?: 0} pots recorded", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
