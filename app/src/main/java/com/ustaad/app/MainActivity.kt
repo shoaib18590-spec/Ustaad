@@ -62,6 +62,9 @@ private val CardGreen = Color(0xFF12432F)
 private val Gold = Color(0xFFE5BD68)
 private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
+private val LocalCompactLayout = staticCompositionLocalOf { false }
+private val LocalSoundEnabled = staticCompositionLocalOf { false }
+private val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
 private enum class AppTab(val label: String) {
     DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Head-to-head"), HISTORY("History"), RECORDS("Records"), SETTINGS("Settings"), MATCH_SUMMARY("Summary"), STATISTICS("Statistics"), PLAYER_ANALYTICS("Players"), BREAK_DETAILS("Breaks"), FRAME_COMPLETE("Frame Complete")
