@@ -266,8 +266,8 @@ object SnookerRulesEngine {
                 penalty = 0, foul = type, decision = "Foul on respotted black; frame to ${winner.name}")
         }
         if (blackPottedOnFoul && s.ballOn != BallOn.BLACK) return session
-        // When any colour is on, the referee/scorer must supply the nominated colour's value.
-        // Guessing here could award the wrong foul penalty, so an unspecified value is rejected.
+        // When any colour is on, the scorer supplies its value for foul/free-ball calculation.
+        // This is not a pot nomination: the next potted colour is still selected directly.
         val ballOnValue = declaredBallOnValue ?: s.declaredColourOn?.points ?: s.ballOn.points
             ?: if (s.ballOn == BallOn.ANY_COLOUR) return session else 4
         val penalty = maxOf(4, ballOnValue, ballConcerned?.points ?: 0)
@@ -288,6 +288,8 @@ object SnookerRulesEngine {
             currentBreak = 0,
             freeBallAvailable = opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul,
             freeBallNomination = null,
+            declaredColourOn = if (s.ballOn == BallOn.ANY_COLOUR && opponentSnookered && !offenderPlaysAgain && !blackPottedOnFoul)
+                SnookerBall.values().firstOrNull { it.points == ballOnValue } else null,
             respottedBlack = tiedAfterBlackFoul,
             coloursOnTable = if (tiedAfterBlackFoul) s.coloursOnTable + SnookerBall.BLACK else s.coloursOnTable,
             frameFinished = frameWinner != null,
