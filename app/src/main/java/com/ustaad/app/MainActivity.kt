@@ -1084,9 +1084,11 @@ private fun DashboardImageTile(
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
+    val soundEnabled = LocalSoundEnabled.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val action = {
-        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (soundEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     Surface(
@@ -1123,9 +1125,11 @@ private fun ArtworkButton(
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
+    val soundEnabled = LocalSoundEnabled.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val action = {
-        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (soundEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     Surface(
@@ -1620,9 +1624,11 @@ private fun ScoreboardScreen(
 private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
+    val soundEnabled = LocalSoundEnabled.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val action = {
-        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (soundEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     Surface(
@@ -2314,9 +2320,11 @@ private fun NeonActionButton(
     val compactMode = compact || LocalCompactLayout.current
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
+    val soundEnabled = LocalSoundEnabled.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val action = {
-        if (LocalSoundEnabled.current) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (LocalHapticsEnabled.current) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (soundEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
+        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         onClick()
     }
     val shape = RoundedCornerShape(if (compactMode) 13.dp else 17.dp)
