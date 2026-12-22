@@ -194,11 +194,40 @@ fun ProductionMatchSummaryScreen(session: MatchSession, archive: MatchArchive, o
 }
 
 @Composable
-fun ProductionSettingsScreen(onBack: () -> Unit) {
+fun ProductionSettingsScreen(
+    soundEnabled: Boolean,
+    hapticsEnabled: Boolean,
+    onSoundChanged: (Boolean) -> Unit,
+    onHapticsChanged: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTINGS", color = ProductionGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Text("USTAAD  •  SHOAIB & NAEEM", color = ProductionMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        SettingsPreferenceRow("SOUND", "Scoring and interface sounds", soundEnabled, onSoundChanged)
+        SettingsPreferenceRow("HAPTIC", "Vibration feedback for controls", hapticsEnabled, onHapticsChanged)
+        Column(Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0x66031D14)).border(1.dp, ProductionGold.copy(alpha = .55f), RoundedCornerShape(14.dp)).padding(13.dp)) {
+            Text("VISUAL THEME", color = ProductionGold, fontWeight = FontWeight.Black)
+            Text("Emerald club background • metallic gold • supplied USTAAD artwork", color = ProductionMuted, fontSize = 10.sp)
+        }
+        Text("ABOUT USTAAD", color = ProductionGold, fontWeight = FontWeight.Black)
+        Text("A private two-player snooker scoring companion for Shoaib and Naeem.", color = ProductionMuted, fontSize = 10.sp)
         Button(onClick = onBack, Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("BACK", fontWeight = FontWeight.Black) }
+    }
+}
+
+@Composable
+private fun SettingsPreferenceRow(label: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop)
+            .background(Color(0x66031D14)).border(1.dp, ProductionGold.copy(alpha = .55f), RoundedCornerShape(14.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = ProductionGold, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            Text(description, color = ProductionMuted, fontSize = 10.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
