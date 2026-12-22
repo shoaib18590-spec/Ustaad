@@ -1785,8 +1785,8 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
     val yearEnd = LocalDate.now()
     val yearChart = matchArchiveChart(archive.matches, HeadToHeadFilter.DATE_RANGE, yearStart, yearEnd)
     val yearMatches = displayedMatchRecords(archive.matches, HeadToHeadFilter.DATE_RANGE, yearStart, yearEnd)
-    var selectedBucket by remember(filter) { mutableIntStateOf(-1) }
-    var selectedMonth by remember { mutableIntStateOf(-1) }
+    var selectedBucket by remember(displayedMatches) { mutableIntStateOf(-1) }
+    var selectedMonth by remember(yearMatches) { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
