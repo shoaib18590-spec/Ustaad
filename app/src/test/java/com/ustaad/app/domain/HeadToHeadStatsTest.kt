@@ -38,7 +38,7 @@ class HeadToHeadStatsTest {
         val yearly = RivalryStats.selectMatches(matches, HeadToHeadFilter.YEARLY, zone = zone)
 
         assertEquals(listOf("m4", "m5"), weekly.map { it.matchId })
-        assertEquals(listOf("m4", "m5"), monthly.map { it.matchId })
+        assertEquals(listOf("m3", "m4", "m5"), monthly.map { it.matchId })
         assertEquals(listOf("m2", "m3", "m4", "m5"), yearly.map { it.matchId })
     }
 
