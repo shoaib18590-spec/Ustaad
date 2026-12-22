@@ -79,6 +79,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
+    var compactLayout by remember { mutableStateOf(store.loadBooleanSetting("compactLayout", false)) }
     var session by remember { mutableStateOf(store.loadSession()) }
     LaunchedEffect(Unit) {
         runCatching { roomRepository.reconcile(store) }
@@ -196,6 +197,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         background = Baize, surface = CardGreen, primary = Gold,
         onPrimary = Baize, onBackground = Cream, onSurface = Cream
     )) {
+        CompositionLocalProvider(LocalCompactLayout provides compactLayout) {
         if (showSplash || !roomReady) {
             SplashScreen()
         } else {
@@ -343,12 +345,20 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
                     AppTab.RECORDS -> RecordsScreen(archive)
-                    AppTab.SETTINGS -> SettingsScreen(store) {
-                        archive = store.loadArchive()
-                        session = store.loadSession()
-                        roomScope.launch { roomRepository.persist(store) }
-                        selectedTab = AppTab.DASHBOARD
-                    }
+                    AppTab.SETTINGS -> SettingsScreen(
+                        store = store,
+                        compactLayout = compactLayout,
+                        onCompactLayoutChange = {
+                            compactLayout = it
+                            store.saveBooleanSetting("compactLayout", it)
+                        },
+                        onRestore = {
+                            archive = store.loadArchive()
+                            session = store.loadSession()
+                            roomScope.launch { roomRepository.persist(store) }
+                            selectedTab = AppTab.DASHBOARD
+                        }
+                    )
                     AppTab.MATCH_SUMMARY -> MatchSummaryScreen(
                         session = session,
                         archive = archive,
@@ -427,6 +437,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                 }
             }
             }
+        }
         }
         }
     }
@@ -1029,7 +1040,7 @@ private fun DashboardImageTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(146.dp)
+        modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp)
             .border(1.5.dp, Gold.copy(alpha = .85f), RoundedCornerShape(16.dp))
             .shadow(8.dp, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
@@ -1062,7 +1073,7 @@ private fun ArtworkButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(62.dp)
+        modifier = modifier.height(if (LocalCompactLayout.current) 54.dp else 62.dp)
             .border(1.5.dp, Gold.copy(alpha = if (enabled) .9f else .25f), RoundedCornerShape(12.dp))
             .shadow(if (enabled) 7.dp else 0.dp, RoundedCornerShape(12.dp)),
         shape = RoundedCornerShape(12.dp),
@@ -1078,7 +1089,12 @@ private fun ArtworkButton(
 }
 
 @Composable
-private fun SettingsScreen(store: LocalMatchStore, onRestore: () -> Unit) {
+private fun SettingsScreen(
+    store: LocalMatchStore,
+    compactLayout: Boolean,
+    onCompactLayoutChange: (Boolean) -> Unit,
+    onRestore: () -> Unit
+) {
     var sound by remember { mutableStateOf(store.loadBooleanSetting("sound", false)) }
     var haptics by remember { mutableStateOf(store.loadBooleanSetting("haptics", true)) }
     var backupText by remember { mutableStateOf("") }
@@ -1121,6 +1137,10 @@ private fun SettingsScreen(store: LocalMatchStore, onRestore: () -> Unit) {
                     haptics = it
                     store.saveBooleanSetting("haptics", it)
                 })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Compact controls", color = Cream)
+                Switch(compactLayout, onCompactLayoutChange)
             }
         }
         NeonPanel("BACKUP & RESTORE") {
@@ -2081,7 +2101,8 @@ private fun NeonActionButton(
     selected: Boolean = false,
     outlined: Boolean = false
 ) {
-    val shape = RoundedCornerShape(if (compact) 13.dp else 17.dp)
+    val compactMode = compact || LocalCompactLayout.current
+    val shape = RoundedCornerShape(if (compactMode) 13.dp else 17.dp)
     fun shade(factor: Float) = Color(
         red = (accent.red * factor).coerceIn(0f, 1f),
         green = (accent.green * factor).coerceIn(0f, 1f),
@@ -2093,6 +2114,7 @@ private fun NeonActionButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
+            .heightIn(min = if (compactMode) 48.dp else 54.dp)
             .shadow(if (enabled) 17.dp else 0.dp, shape)
             .border(if (selected) 3.5.dp else 3.dp, accent.copy(alpha = if (enabled) .98f else .22f), shape),
         shape = shape,
@@ -2109,13 +2131,13 @@ private fun NeonActionButton(
                     )
                 )
                 .then(if (enabled) Modifier.border(1.5.dp, Color.White.copy(alpha = .22f), shape) else Modifier)
-                .padding(horizontal = if (compact) 7.dp else 14.dp, vertical = if (compact) 11.dp else 15.dp),
+                .padding(horizontal = if (compactMode) 7.dp else 14.dp, vertical = if (compactMode) 11.dp else 15.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text,
                 color = if (enabled) if (outlined) accent else Cream else Muted.copy(alpha = .55f),
-                fontSize = if (compact) 10.sp else 13.sp,
+                fontSize = if (compactMode) 10.sp else 13.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1
             )
