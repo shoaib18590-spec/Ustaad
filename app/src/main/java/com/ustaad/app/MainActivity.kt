@@ -1899,82 +1899,27 @@ private fun RecordsScreen(archive: MatchArchive, onBack: () -> Unit) {
 
 @Composable
 private fun RecordDisplay(icon: String, label: String, value: String, accent: Color, subtitle: String) {
-    Card(
-        Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(22.dp)).border(1.5.dp, accent, RoundedCornerShape(22.dp)),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF073322))
+    Box(
+        Modifier.fillMaxWidth().height(270.dp)
+            .shadow(10.dp, RoundedCornerShape(20.dp))
+            .border(1.5.dp, accent.copy(alpha = .9f), RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center
     ) {
-        Box {
-            Image(painterResource(R.drawable.ustaad_content_panel_background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-            Column(Modifier.fillMaxWidth().background(Color(0x99031D14)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (label == "FRAMES PLAYED" || label == "MATCHES PLAYED") {
-                Box(Modifier.fillMaxWidth().height(252.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val gold = Color(0xFFE7C16F)
-                        val lightGold = Color(0xFFFFE9AD)
-                        val shadowGold = Color(0xFF9A6827)
-                        val w = size.width
-                        val h = size.height
-                        val stemWidth = 2.1.dp.toPx()
-                        val leafLength = 12.dp.toPx()
-                        val leafWidth = 6.2.dp.toPx()
-                        for (side in 0..1) {
-                            // Two open branches sweep around the complete text block,
-                            // leaving a small, deliberate gap at the bottom.
-                            val p0 = Offset(w*(if(side==0) .43f else .57f),h*.94f)
-                            val p1 = Offset(w*(if(side==0) .07f else .93f),h*.88f)
-                            val p2 = Offset(w*(if(side==0) .04f else .96f),h*.20f)
-                            val p3 = Offset(w*(if(side==0) .50f else .50f),h*.055f)
-                            val branch = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(p0.x,p0.y)
-                                cubicTo(p1.x,p1.y,p2.x,p2.y,p3.x,p3.y)
-                            }
-                            drawPath(branch,shadowGold,style=androidx.compose.ui.graphics.drawscope.Stroke(stemWidth,cap=StrokeCap.Round))
-                            for (n in 0..23) {
-                                val t = .025f + n*.041f
-                                val u = 1f-t
-                                val x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
-                                val y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
-                                val dx = 3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x)
-                                val dy = 3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y)
-                                val tangent = Math.toDegrees(kotlin.math.atan2(dy.toDouble(),dx.toDouble())).toFloat()
-                                val outward = tangent + if(side==0) -90f else 90f
-                                val sizeScale = 1.35f + (1f - n/23f)*.75f
-                                val currentLeafLength = leafLength * sizeScale
-                                val currentLeafWidth = leafWidth * sizeScale
-                                val center = Offset(x,y)
-                                val leafAngle = outward + if(n%2==0) -25f else 25f
-                                rotate(leafAngle,pivot=center) {
-                                    val leaf = androidx.compose.ui.graphics.Path().apply {
-                                        moveTo(x-currentLeafLength/2,y)
-                                        quadraticTo(x,y-currentLeafWidth,x+currentLeafLength/2,y)
-                                        quadraticTo(x,y+currentLeafWidth,x-currentLeafLength/2,y)
-                                        close()
-                                    }
-                                    drawPath(leaf,if(n%3==0) lightGold else gold)
-                                    drawLine(shadowGold,Offset(x-currentLeafLength*.28f,y),Offset(x+currentLeafLength*.28f,y),.7.dp.toPx())
-                                }
-                            }
-                        }
-                    }
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 34.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text("♛", color = Color(0xFFFFE2A0), fontSize = 29.sp)
-                        Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
-                        Text(subtitle, color = Muted, fontSize = 10.sp)
-                    }
-                }
-            } else {
-                Text(icon, color = accent, fontSize = 26.sp)
-                Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
-                Text(subtitle, color = Muted, fontSize = 10.sp)
-            }
-            }
+        Image(
+            painter = painterResource(R.drawable.wreath),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Column(
+            Modifier.fillMaxWidth().background(Color(0x3300190F)).padding(horizontal = 58.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(icon, color = Color(0xFFFFE2A0), fontSize = 24.sp)
+            Text(label, color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = accent, fontSize = 42.sp, fontWeight = FontWeight.Black)
+            Text(subtitle, color = Color(0xFFB9D0C2), fontSize = 10.sp)
         }
     }
 }
