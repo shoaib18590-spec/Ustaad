@@ -49,7 +49,7 @@ private val Cream = Color(0xFFFFF5DD)
 private val Muted = Color(0xFFB8C8BE)
 
 private enum class AppTab(val label: String) {
-    SCOREBOARD("Scoreboard"), RIVALRY("The Rivalry"), HISTORY("History"), RECORDS("Records")
+    DASHBOARD("Home"), SCOREBOARD("Live"), RIVALRY("Rivalry"), HISTORY("History"), RECORDS("Records")
 }
 
 class MainActivity : ComponentActivity() {
@@ -67,7 +67,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun UstaadApp(store: LocalMatchStore) {
     var archive by remember { mutableStateOf(store.loadArchive()) }
-    var selectedTab by remember { mutableStateOf(AppTab.SCOREBOARD) }
+    var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+    var showNewMatchSetup by remember { mutableStateOf(false) }
+    var showMatchSummary by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var firstBreaker by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(RivalryPeriod.DAILY) }
@@ -193,7 +197,44 @@ fun UstaadApp(store: LocalMatchStore) {
         ) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
                 when (selectedTab) {
-                    AppTab.SCOREBOARD -> ScoreboardScreen(
+                    AppTab.DASHBOARD -> if (showSettings) {
+                        ProductionSettingsScreen(onBack = { showSettings = false })
+                    } else {
+                        ProductionDashboardScreen(
+                            archive = archive,
+                            hasActiveMatch = !state.frameFinished && (state.frameNumber > 1 || state.frameEvents.isNotEmpty() ||
+                                state.player(PlayerId.ONE).score > 0 || state.player(PlayerId.TWO).score > 0),
+                            onNewMatch = { showNewMatchSetup = true; showMatchSummary = false },
+                            onResumeMatch = { showNewMatchSetup = false; showMatchSummary = false; selectedTab = AppTab.SCOREBOARD },
+                            onStatistics = { selectedTab = AppTab.RECORDS },
+                            onHeadToHead = { selectedTab = AppTab.RIVALRY },
+                            onHistory = { selectedTab = AppTab.HISTORY },
+                            onSettings = { showSettings = true }
+                        )
+                    }
+                    AppTab.SCOREBOARD -> when {
+                        showNewMatchSetup -> ProductionNewMatchScreen(
+                            firstBreaker = firstBreaker,
+                            onBreakerChanged = { firstBreaker = it },
+                            onStart = {
+                                update(MatchEngine.startNewMatch(firstBreaker))
+                                showNewMatchSetup = false
+                                showMatchSummary = false
+                            },
+                            onCancel = { showNewMatchSetup = false }
+                        )
+                        showMatchSummary -> ProductionMatchSummaryScreen(
+                            session = session,
+                            archive = archive,
+                            onStatistics = { selectedTab = AppTab.RECORDS },
+                            onDashboard = { showMatchSummary = false; selectedTab = AppTab.DASHBOARD }
+                        )
+                        state.frameFinished -> ProductionFrameCompleteScreen(
+                            session = session,
+                            onNextFrame = { update(MatchEngine.newFrame(session)); showMatchSummary = false },
+                            onSummary = { showMatchSummary = true }
+                        )
+                        else -> ScoreboardScreen(
                         session = session,
                         pointsText = pointsText,
                         onPointsChange = { pointsText = it },
@@ -269,6 +310,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             }
                         }
                     )
+                    }
                     AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it })
                     AppTab.HISTORY -> HistoryScreen(archive)
                     AppTab.RECORDS -> RecordsScreen(archive)
@@ -284,7 +326,7 @@ fun UstaadApp(store: LocalMatchStore) {
             ) {
                 AppTab.values().forEach { tab ->
                     val active = selectedTab == tab
-                    val glow = when(tab) { AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
+                    val glow = when(tab) { AppTab.DASHBOARD -> Gold; AppTab.SCOREBOARD -> Color(0xFF38F477); AppTab.RIVALRY -> Color(0xFF43D8FF); AppTab.HISTORY -> Gold; AppTab.RECORDS -> Color(0xFFD6A5FF) }
                     Surface(
                         onClick = { selectedTab = tab },
                         modifier = Modifier.weight(1f)
@@ -294,6 +336,7 @@ fun UstaadApp(store: LocalMatchStore) {
                         color = Color.Transparent
                     ) {
                         val selectedFace = when(tab) {
+                            AppTab.DASHBOARD -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.SCOREBOARD -> listOf(Color(0xFF0B512E), Color(0xFF073B25), Color(0xFF042719))
                             AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
                             AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
@@ -306,7 +349,7 @@ fun UstaadApp(store: LocalMatchStore) {
                             )).padding(vertical=8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally
                         ) {
-                            Text(when(tab) { AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
+                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "♟"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
                             Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
                         }
                     }
