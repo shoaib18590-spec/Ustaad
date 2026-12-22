@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   verify:
-    name: Unit tests and Android debug build
+    name: Full Android verification
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
