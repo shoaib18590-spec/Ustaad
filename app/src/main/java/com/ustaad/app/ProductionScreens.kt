@@ -154,7 +154,7 @@ fun ProductionNewMatchScreen(
 }
 
 @Composable
-fun ProductionFrameCompleteScreen(session: MatchSession, onNextFrame: () -> Unit, onSummary: () -> Unit) {
+fun ProductionFrameCompleteScreen(session: MatchSession, onNextFrame: () -> Unit, onSummary: () -> Unit, onEndMatch: () -> Unit) {
     val state = session.state
     val winner = state.frameWinner ?: state.activePlayer
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -169,6 +169,7 @@ fun ProductionFrameCompleteScreen(session: MatchSession, onNextFrame: () -> Unit
         }
         if (!state.matchFinished) {
             Button(onClick = onNextFrame, Modifier.fillMaxWidth().height(58.dp), colors = ButtonDefaults.buttonColors(containerColor = ProductionGold, contentColor = ProductionDeep)) { Text("NEXT FRAME", fontWeight = FontWeight.Black) }
+            OutlinedButton(onClick = onEndMatch, Modifier.fillMaxWidth().height(54.dp)) { Text("END MATCH", color = ProductionGold) }
         }
         OutlinedButton(onClick = onSummary, Modifier.fillMaxWidth().height(54.dp)) { Text(if (state.matchFinished) "FINAL MATCH SUMMARY" else "MATCH SUMMARY", color = ProductionGold) }
     }
