@@ -64,7 +64,7 @@ The normal layout must fit without scrolling. Priority order: scorecards, frame 
 Undo restores the complete preceding state, including score, break, ball-on, reds, visit, active player, event history and derived statistics. Foul opens foul entry. Miss records an unsuccessful attempt and does not award points unless the foul workflow records a foul. End Visit closes the visit, records its completion and passes play to the opponent.
 
 ### 04 Foul Entry
-Compact visual foul workflow with offender, ball-on, ball involved, foul type, validated penalty and recipient. Foul types include failure to hit ball on, wrong ball, cue ball in pocket, touching/moving a ball, double hit, push shot, jump shot and other. Support relevant free-ball, replacement and replay decisions. Penalty is calculated/validated by the rules engine, not selected as an arbitrary 4–7 value. Show a concise confirmation summary before committing.
+Compact visual foul workflow with offender, ball-on, ball involved, foul type, validated penalty and recipient. Foul types include failure to hit ball on, wrong ball, cue ball in pocket, touching/moving a ball, double hit, push shot, jump shot and other. Free-ball play is not supported. Record the foul penalty and the next-player decision without a free-ball option. Penalty is calculated/validated by the rules engine, not selected as an arbitrary 4–7 value. Show a concise confirmation summary before committing.
 
 ### 05 Frame Complete
 Gold trophy/laurel, frame number, both player portraits, final scores and winner highlight. Next Frame creates the next frame and alternates the breaker according to the existing product rule; Summary opens match summary. Only the rules engine may confirm frame completion, including final-colour and re-spotted-black situations.
@@ -97,10 +97,9 @@ Reusable overlays for pause/resume, end match, destructive actions and exception
 
 - The UI sends an intent to the domain rules engine; it does not implement snooker rules.
 - A successful pot is a single atomic event.
-- Red/colour sequence, colour respotting, final clearance, free-ball nomination, foul penalty, miss/foul-and-miss, touching ball, replacement/replay decisions and re-spotted black must be represented explicitly.
+- Red/colour sequence, colour respotting, final clearance, foul penalty, miss/foul-and-miss and re-spotted black must be represented explicitly. Free-ball play is excluded from the product.
 - A miss is not automatically a foul.
 - A foul penalty is at least four and may be higher according to the ball on and ball involved; calculate from the official rules.
-- A free ball nominated as a red must not decrement the original-red count.
 - The current break is the uninterrupted scoring visit, not penalty points received by the opponent.
 - A foul closes or otherwise transitions the visit according to the selected legal decision; record offender, recipient, penalty and next-player/replay decision.
 - Frame completion cannot be inferred solely from a score lead. The rules engine must evaluate the table state and re-spotted-black condition.
