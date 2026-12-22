@@ -1108,9 +1108,7 @@ private fun ArtworkButton(
     Surface(
         onClick = action,
         enabled = enabled,
-        modifier = modifier.height(if (LocalCompactLayout.current) 54.dp else 62.dp)
-            .border(1.5.dp, Gold.copy(alpha = if (enabled) .9f else .25f), RoundedCornerShape(12.dp))
-            .shadow(if (enabled) 7.dp else 0.dp, RoundedCornerShape(12.dp)),
+        modifier = modifier.height(if (LocalCompactLayout.current) 54.dp else 62.dp),
         shape = RoundedCornerShape(12.dp),
         color = Color.Transparent
     ) {
