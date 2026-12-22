@@ -290,6 +290,14 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         },
                         onEnd = { showEndFrame = true },
                         onEndMatch = { showEndMatchConfirm = true },
+                        onDashboard = { selectedTab = AppTab.DASHBOARD },
+                        onStatistics = { selectedTab = AppTab.STATISTICS },
+                        onSaveExit = {
+                            roomScope.launch {
+                                roomRepository.persist(store)
+                                selectedTab = AppTab.DASHBOARD
+                            }
+                        },
                         onNewFrame = {
                             update(MatchEngine.newFrame(session))
                             startRulesScoring()
@@ -1246,6 +1254,9 @@ private fun ScoreboardScreen(
     onUndo: () -> Unit,
     onEnd: () -> Unit,
     onEndMatch: () -> Unit,
+    onDashboard: () -> Unit,
+    onStatistics: () -> Unit,
+    onSaveExit: () -> Unit,
     onNewFrame: () -> Unit,
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
@@ -1256,6 +1267,7 @@ private fun ScoreboardScreen(
     onNominateColour: (SnookerBall) -> Unit
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
+    var showMenu by remember { mutableStateOf(false) }
     var showFoulEntry by remember { mutableStateOf(false) }
     var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
     var selectedFoulType by remember { mutableStateOf(FoulType.WRONG_BALL_FIRST) }
@@ -1273,8 +1285,31 @@ private fun ScoreboardScreen(
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
-            Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Box {
+                ArtworkButton(R.drawable.action_menu, "Menu", { showMenu = true }, Modifier.width(68.dp))
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("PAUSE / DASHBOARD") },
+                        onClick = { showMenu = false; onDashboard() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("MATCH STATISTICS") },
+                        onClick = { showMenu = false; onStatistics() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("SAVE & EXIT") },
+                        onClick = { showMenu = false; onSaveExit() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("END MATCH") },
+                        onClick = { showMenu = false; onEndMatch() }
+                    )
+                }
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerScorePanel(leftPlayer, avatarResource(leftId, AvatarResolver.resolve(state, leftId)),
