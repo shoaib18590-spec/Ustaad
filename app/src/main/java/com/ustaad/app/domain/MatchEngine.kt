@@ -16,7 +16,7 @@ object MatchEngine {
 
     fun addManualPoints(session: MatchSession, points: Int): MatchSession {
         val s = session.state
-        if (s.frameFinished || s.matchFinished || s.respottedBlack || points <= 0) return session
+        if (s.frameFinished || s.matchFinished || points <= 0) return session
         val id = s.activePlayer
         val updated = s.players.toMutableMap()
         val p = updated.getValue(id)
@@ -32,7 +32,7 @@ object MatchEngine {
     /** Records a completed visit and automatically passes play to the opponent. */
     fun addVisitPoints(session: MatchSession, points: Int): MatchSession {
         val s = session.state
-        if (s.frameFinished || s.matchFinished || s.respottedBlack || points <= 0) return session
+        if (s.frameFinished || s.matchFinished || points <= 0) return session
         val scorerId = s.activePlayer
         val players = s.players.toMutableMap()
         val scorer = players.getValue(scorerId)
@@ -45,7 +45,7 @@ object MatchEngine {
     /** Opponent may take the visit or require the player who fouled to play again. */
     fun foul(session: MatchSession, value: Int, offenderPlaysAgain: Boolean = false): MatchSession {
         val s = session.state
-        if (s.frameFinished || s.matchFinished || s.respottedBlack || value !in 4..7) return session
+        if (s.frameFinished || s.matchFinished || value !in 4..7) return session
         val offenderId = s.activePlayer
         val recipientId = offenderId.other()
         val updated = s.players.toMutableMap()
@@ -62,40 +62,9 @@ object MatchEngine {
         )
     }
 
-    fun startRespottedBlack(session: MatchSession, firstPlayer: PlayerId): MatchSession {
-        val s = session.state
-        if (s.frameFinished || s.matchFinished || s.respottedBlack ||
-            s.player(PlayerId.ONE).score != s.player(PlayerId.TWO).score) return session
-        val updated = s.players.mapValues { (_, p) -> p.copy(currentBreak = 0) }
-        return save(session, s.copy(players = updated, activePlayer = firstPlayer,
-            respottedBlack = true), "Respotted black: ${s.player(firstPlayer).name} to play first")
-    }
-
-    fun foulOnRespottedBlack(session: MatchSession): MatchSession {
-        val s = session.state
-        if (!s.respottedBlack || s.frameFinished || s.matchFinished) return session
-        val winner = s.activePlayer.other()
-        return awardFrame(session, winner, "Foul on respotted black: frame to ${s.player(winner).name}")
-    }
-
-    fun potRespottedBlack(session: MatchSession): MatchSession {
-        val s = session.state
-        if (!s.respottedBlack || s.frameFinished || s.matchFinished) return session
-        val scorer = s.activePlayer
-        val updated = s.players.toMutableMap()
-        val player = updated.getValue(scorer)
-        updated[scorer] = player.copy(
-            score = player.score + 7,
-            currentBreak = player.currentBreak + 7,
-            highestBreak = maxOf(player.highestBreak, player.currentBreak + 7)
-        )
-        val scored = save(session, s.copy(players = updated), "Respotted black potted: 7 points to ${player.name}")
-        return awardFrame(scored, scorer, "Frame won on respotted black by ${player.name}")
-    }
-
     fun switchTurn(session: MatchSession): MatchSession {
         val s = session.state
-        if (s.frameFinished || s.matchFinished || s.respottedBlack) return session
+        if (s.frameFinished || s.matchFinished ) return session
         val updated = s.players.toMutableMap()
         val p = updated.getValue(s.activePlayer)
         updated[s.activePlayer] = p.copy(currentBreak = 0)
