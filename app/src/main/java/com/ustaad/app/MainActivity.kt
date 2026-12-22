@@ -77,7 +77,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     LaunchedEffect(Unit) {
-        roomRepository.reconcile(store)
+        runCatching { roomRepository.reconcile(store) }
         archive = store.loadArchive()
         session = store.loadSession()
         roomReady = true

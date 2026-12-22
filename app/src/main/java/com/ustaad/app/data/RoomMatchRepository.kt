@@ -24,25 +24,27 @@ class RoomMatchRepository(context: Context) {
 
     suspend fun reconcile(legacyStore: LocalMatchStore) = mutex.withLock {
         withContext(Dispatchers.IO) {
-            val active = runCatching { dao.loadActiveMatch() }.getOrNull()
-            val localModified = legacyStore.lastModifiedAt()
-            if (active != null && active.updatedAtMillis > localModified) {
-                val frames = runCatching { dao.loadFrames().map(::toFrameRecord) }.getOrNull()
-                val matches = runCatching { dao.loadMatches().map(::toMatchRecord) }.getOrNull()
-                if (frames != null && matches != null) {
+            try {
+                val active = dao.loadActiveMatch()
+                val localModified = legacyStore.lastModifiedAt()
+                if (active != null && active.updatedAtMillis > localModified) {
+                    val frames = dao.loadFrames().map(::toFrameRecord)
+                    val matches = dao.loadMatches().map(::toMatchRecord)
                     val restored = legacyStore.importRoomSnapshot(MatchArchive(frames, matches), active.sessionJson)
                     if (!restored) persistLocked(legacyStore)
                 } else {
                     persistLocked(legacyStore)
                 }
-            } else {
-                persistLocked(legacyStore)
+            } catch (_: Exception) {
+                // SharedPreferences remains the recoverable source if Room cannot open.
             }
         }
     }
 
     suspend fun persist(legacyStore: LocalMatchStore) = mutex.withLock {
-        withContext(Dispatchers.IO) { persistLocked(legacyStore) }
+        withContext(Dispatchers.IO) {
+            runCatching { persistLocked(legacyStore) }
+        }
     }
 
     private suspend fun persistLocked(legacyStore: LocalMatchStore) {
