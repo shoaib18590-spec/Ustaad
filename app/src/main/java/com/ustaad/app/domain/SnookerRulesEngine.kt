@@ -199,6 +199,41 @@ object SnookerRulesEngine {
         )
     }
 
+    /**
+     * Records the user's selected foul penalty. The live USTAAD workflow intentionally
+     * uses only four choices (4, 5, 6 or 7), without foul-type or ball-involved entry.
+     */
+    fun foulPenalty(
+        session: SnookerRulesSession,
+        penalty: Int,
+        timestampMillis: Long = System.currentTimeMillis()
+    ): SnookerRulesSession {
+        val s = session.state
+        if (s.frameFinished || penalty !in 4..7) return session
+        val offender = s.activePlayer
+        val opponent = offender.other()
+        val scores = s.scores + (opponent to (s.score(opponent) + penalty))
+        val onRespottedBlack = s.respottedBlack
+        val next = s.copy(
+            scores = scores,
+            activePlayer = opponent,
+            currentBreak = 0,
+            declaredColourOn = null,
+            respottedBlack = false,
+            frameFinished = onRespottedBlack,
+            frameWinner = if (onRespottedBlack) opponent else null
+        )
+        val decision = if (onRespottedBlack) {
+            "Foul $penalty; frame to ${opponent.name}"
+        } else {
+            "Foul $penalty; penalty to ${opponent.name}; opponent to play"
+        }
+        return record(
+            session, next, RulesEventType.FOUL, timestampMillis,
+            penalty = penalty, decision = decision
+        )
+    }
+
     fun foul(
         session: SnookerRulesSession,
         type: FoulType,

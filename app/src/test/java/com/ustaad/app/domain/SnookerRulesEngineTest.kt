@@ -212,14 +212,28 @@ class SnookerRulesEngineTest {
         assertTrue(game.events.all { it.eventId.isNotBlank() })
         assertTrue(game.events.all { it.matchId == "unbound-match" && it.frameId == "unbound-frame" })
     }
-    @Test fun ordinaryMissRecordsNoPenaltyAndPassesTheVisit() {
+    @Test fun simpleFoulPenaltyAcceptsOnlyFourThroughSevenAndPassesVisit() {
+        (4..7).forEach { penalty ->
+            val initial = SnookerRulesSession(
+                state = SnookerRulesState(
+                    scores = mapOf(PlayerId.ONE to 12, PlayerId.TWO to 3),
+                    currentBreak = 8
+                )
+            )
+            val after = SnookerRulesEngine.foulPenalty(initial, penalty, timestampMillis = 55 + penalty)
+            assertEquals(12, after.state.score(PlayerId.ONE))
+            assertEquals(3 + penalty, after.state.score(PlayerId.TWO))
+            assertEquals(PlayerId.TWO, after.state.activePlayer)
+            assertEquals(0, after.state.currentBreak)
+            assertEquals(penalty, after.events.single().penalty)
+            assertEquals(RulesEventType.FOUL, after.events.single().type)
+        }
+    }
+
+    @Test fun simpleFoulPenaltyRejectsValuesOutsideFourToSeven() {
         val initial = SnookerRulesSession()
-        val missed = SnookerRulesEngine.miss(initial, timestampMillis = 55)
-        assertEquals(0, missed.state.score(PlayerId.ONE))
-        assertEquals(0, missed.state.score(PlayerId.TWO))
-        assertEquals(PlayerId.TWO, missed.state.activePlayer)
-        assertEquals(0, missed.events.single().penalty)
-        assertEquals(RulesEventType.MISS, missed.events.single().type)
+        assertEquals(initial, SnookerRulesEngine.foulPenalty(initial, 3))
+        assertEquals(initial, SnookerRulesEngine.foulPenalty(initial, 8))
     }
 
 }

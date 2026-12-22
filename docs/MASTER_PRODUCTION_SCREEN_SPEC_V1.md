@@ -7,7 +7,7 @@ Status: Approved product baseline; implementation work in progress.
 - Fixed players: Shoaib and Naeem only.
 - Open-ended matches; no best-of selector and no frame limit.
 - One combined live scoreboard and scoring interface.
-- Record every pot, miss, foul, penalty, visit, break, frame, correction and relevant timestamp.
+- Record every pot, foul penalty, visit, break, frame, correction and relevant timestamp.
 - No match replay screen.
 - No match report screen.
 - Visual-first interface: large controls, ball imagery, player cards, graphs and short labels. Avoid explanatory paragraphs.
@@ -55,16 +55,16 @@ Full-screen emerald background; approved gold crown/laurel and USTAAD identity; 
 Consistent brand header; Shoaib and Naeem portrait/VS panel; direct New Match and Resume Match image buttons; inline break-off selector; shortcuts to Statistics, Records, Head-to-Head, Match History, Player Analytics, Break Details and Backup & Restore. Show Resume Match whenever an unfinished match exists. All figures must come from stored records.
 
 ### 03 Live Match Scoring
-This is the primary operating screen. Use a compact header with back, USTAAD brand and overflow menu; frame-win totals and current frame number; two player scorecards with large scores and unmistakable active-player highlight; current-break panel; reds-remaining and ball-on indicators; seven individual glossy ball controls; compact recent-event sequence; and large controls for Undo, Foul, Miss, End Visit and End Match. Use the supplied white cue-ball artwork for End Visit. The foul workflow displays the supplied 4–7 penalty artwork as a live visual indicator of the rules-engine-calculated penalty.
+This is the primary operating screen. Use a compact header with back, USTAAD brand and overflow menu; frame-win totals and current frame number; two player scorecards with large scores and unmistakable active-player highlight; current-break panel; reds-remaining and ball-on indicators; seven individual glossy ball controls; compact recent-event sequence; and large controls for Undo, Foul, End Visit and End Match. Use the supplied white cue-ball artwork for End Visit. The foul workflow offers only four choices: 4, 5, 6 or 7 points, using the supplied penalty artwork. The selected amount is awarded to the opponent and play passes to them.
 
-Ball controls: Red=1, Yellow=2, Green=3, Brown=4, Blue=5, Pink=6, Black=7. Each tap must be validated against the rules engine, create exactly one event, update score/break/table state/sequence and persist atomically. After potting a red, the scorer directly taps the colour actually potted; do not show or require a colour-on nomination step. Do not ask for confirmation for ordinary pots. Illegal taps must not mutate state and must show a brief visual cue. Tapping a recent event opens its event detail. The overflow menu contains Pause, Match Statistics, Save and Exit, End Match.
+Ball controls: Red=1, Yellow=2, Green=3, Brown=4, Blue=5, Pink=6, Black=7. The red-count control allows multiple reds to be recorded on one stroke, awarding one point per red and reducing reds remaining by that count. Each tap must be validated against the rules engine, create exactly one event, update score/break/table state/sequence and persist atomically. After potting a red, the scorer directly taps the colour actually potted; do not show or require a colour-on nomination step. Do not ask for confirmation for ordinary pots. Illegal taps must not mutate state and must show a brief visual cue. Tapping a recent event opens its event detail. The overflow menu contains Pause, Match Statistics, Save and Exit, End Match.
 
 The normal layout must fit without scrolling. Priority order: scorecards, frame indicator, current break, ball-on state, seven balls, recent sequence, bottom controls. Decorative elements shrink before controls.
 
-Undo restores the complete preceding state, including score, break, ball-on, reds, visit, active player, event history and derived statistics. Foul opens foul entry. Miss records an unsuccessful attempt and does not award points unless the foul workflow records a foul. End Visit closes the visit, records its completion and passes play to the opponent.
+Undo restores the complete preceding state, including score, break, ball-on, reds, visit, active player, event history and derived statistics. Foul opens the four-choice 4–7 penalty picker. There is no Miss or Foul + Miss feature. End Visit closes the visit, records its completion and passes play to the opponent.
 
 ### 04 Foul Entry
-Compact visual foul workflow with offender, ball-on, ball involved, foul type, validated penalty and recipient. Foul types include failure to hit ball on, wrong ball, cue ball in pocket, touching/moving a ball, double hit, push shot, jump shot and other. Free-ball play is not supported. Record the foul penalty and the next-player decision without a free-ball option. Penalty is calculated/validated by the rules engine, not selected as an arbitrary 4–7 value. Show a concise confirmation summary before committing.
+Compact visual foul picker with exactly four choices: 4, 5, 6 or 7 points. The selected penalty is added to the opponent's score and the opponent takes the next visit. No foul types, ball-involved selection, miss or free-ball controls are shown.
 
 ### 05 Frame Complete
 Gold trophy/laurel, frame number, both player portraits, final scores and winner highlight. Next Frame creates the next frame and alternates the breaker according to the existing product rule; Summary opens match summary. Only the rules engine may confirm frame completion, including final-colour and re-spotted-black situations.
@@ -97,11 +97,10 @@ Reusable overlays for pause/resume, end match, destructive actions and exception
 
 - The UI sends an intent to the domain rules engine; it does not implement snooker rules.
 - A successful pot is a single atomic event.
-- Red/colour sequence, colour respotting, final clearance, foul penalty, miss/foul-and-miss and re-spotted black must be represented explicitly. Free-ball play is excluded from the product.
-- A miss is not automatically a foul.
-- A foul penalty is at least four and may be higher according to the ball on and ball involved; calculate from the official rules.
+- Red/colour sequence, multiple reds on one stroke, colour respotting, final clearance, 4–7 foul penalties and re-spotted black must be represented explicitly. Miss recording and free-ball play are excluded from the product.
+- The scorer selects one of four foul penalties (4, 5, 6 or 7); award that exact amount to the opponent.
 - The current break is the uninterrupted scoring visit, not penalty points received by the opponent.
-- A foul closes or otherwise transitions the visit according to the selected legal decision; record offender, recipient, penalty and next-player/replay decision.
+- A foul records the selected 4–7 penalty, awards it to the opponent and passes the visit to the opponent.
 - Frame completion cannot be inferred solely from a score lead. The rules engine must evaluate the table state and re-spotted-black condition.
 - Re-spotted black: record first player, black pot or foul outcome and frame winner.
 

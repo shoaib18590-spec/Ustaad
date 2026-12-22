@@ -201,3 +201,11 @@ Do not claim release readiness or verification success until those final gates h
 - The product does not support free-ball play. Free-ball nomination controls, scoring branches, foul-screen snookered toggle and free-ball-only tests have been removed from the active scoring path.
 - Standard foul penalty recording, ordinary Miss, Foul + Miss, direct colour selection after a red, colour respotting and final clearance remain supported.
 - Legacy persisted event records may still contain the historical free-ball event enum so old archives can be read, but no new free-ball event can be created in the app.
+
+
+### 2026-12-22 scoring controls simplification
+
+- Replaced the detailed foul-type / ball-involved / ball-on form with exactly four foul penalty choices: 4, 5, 6 or 7 points. The selected amount is awarded directly to the opponent, who takes the next visit.
+- Removed the live Miss and Foul + Miss controls. New misses are not recorded and no miss statistic is displayed. Legacy miss event values remain readable for older saved records only.
+- Kept multiple-red strokes: the red-count selector records the number of reds potted on one shot, awards one point per red and reduces reds remaining by that count.
+- Added rules-engine tests for each supported foul penalty and rejection of values outside 4–7. The final verification run is required after these changes.

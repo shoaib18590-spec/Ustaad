@@ -14,17 +14,17 @@
 
 1. Branded splash and startup recovery.
 2. Dashboard / Match Centre with fixed player portraits, inline break-off selector, New Match, Resume Match and shortcuts.
-3. Live scoring with seven ball controls, multi-red strokes, ball-on and reds-remaining state, recent events, Undo, End Visit, Miss and foul workflows.
-4. Referee-assisted foul entry with foul type, ball involved, penalty calculation and next-player decision. Free-ball play is not supported.
+3. Live scoring with seven ball controls, multi-red strokes, ball-on and reds-remaining state, recent events, Undo, End Visit and the four-choice 4–7 foul picker.
+4. Simple foul picker with four penalties (4, 5, 6 or 7), awarded directly to the opponent. No miss recording or free-ball play.
 5. Frame completion with winner, score, Next Frame and End Match.
 6. Match summary with completed-frame results and unfinished-frame disclosure.
-7. Match statistics with career/current-match figures, break averages, fouls, misses, pots by colour, break trend/distribution and points per frame.
+7. Match statistics with career/current-match figures, break averages, fouls, pots by colour, break trend/distribution and points per frame.
 8. Head-to-head with all-time, last-five, last-ten and date-range filters, match-by-match graphs and links into the selected history record.
 9. Match history with newest-first match cards, filters, frame details and confirmed deletion.
 10. Break details with chronological ball sequence and selectable source events.
 11. Player analytics for both fixed players with break trend/distribution, pots by colour and frame performance.
 12. Backup & Restore using validated versioned JSON, file and clipboard export, file/paste restore and explicit protection against overwriting newer local data.
-13. Reusable confirmation and shortcut flows for ending a match/frame, replacing an active match, foul decisions and live-match navigation.
+13. Reusable confirmation and shortcut flows for ending a match/frame, replacing an active match, simple foul penalty selection and live-match navigation.
 
 ## Visual and asset integration
 

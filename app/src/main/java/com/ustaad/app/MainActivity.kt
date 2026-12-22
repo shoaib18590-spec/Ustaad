@@ -104,7 +104,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var pointsText by remember { mutableStateOf("") }
     var period by remember { mutableStateOf(HeadToHeadFilter.ALL_TIME) }
     var showEndFrame by remember { mutableStateOf(false) }
-    var showFoulDecision by remember { mutableStateOf(false) }
     var showRespottedBlackDialog by remember { mutableStateOf(false) }
     var showNewMatchConfirm by remember { mutableStateOf(false) }
     var showEndMatchConfirm by remember { mutableStateOf(false) }
@@ -113,7 +112,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         delay(900)
         showSplash = false
     }
-    var pendingFoul by remember { mutableIntStateOf(4) }
     val state = session.state
 
     fun update(
@@ -155,7 +153,8 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         val label = event?.let {
             when (it.type) {
                 RulesEventType.POT -> "${it.player}: ${if (it.redCount > 1) "${it.redCount} REDS" else it.balls.joinToString { ball -> ball.name }} potted (+${it.points})"
-                RulesEventType.FOUL, RulesEventType.MISS -> "${it.foul ?: "FOUL"}: ${it.penalty} penalty points"
+                RulesEventType.FOUL -> "FOUL: ${it.penalty} penalty points"
+                RulesEventType.MISS -> "Legacy miss record"
                 RulesEventType.END_VISIT -> "End visit: ${rules.activePlayer}"
                 RulesEventType.COLOUR_NOMINATED -> "Colour on: ${it.balls.firstOrNull()}"
                 RulesEventType.FREE_BALL_NOMINATED -> "Legacy event"
@@ -285,7 +284,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         onAdd = { n -> update(MatchEngine.addVisitPoints(session, n)); pointsText = "" },
                         onFoul = { n ->
                             if (session.state.respottedBlack) update(MatchEngine.foulOnRespottedBlack(session))
-                            else { pendingFoul = n; showFoulDecision = true }
+                            else update(MatchEngine.foul(session, n))
                         },
                         onPotBlack = { update(MatchEngine.potRespottedBlack(session)) },
                         onSwitch = { update(MatchEngine.switchTurn(session)) },
@@ -329,24 +328,11 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                                 ))
                             }
                         },
-                        onRulesFoul = { foulType, ballConcerned, declaredBallOnValue ->
+                        onRulesFoul = { penalty ->
                             val current = session.state
                             current.snookerRulesState?.let { rules ->
                                 val engineSession = SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId)
-                                updateRules(SnookerRulesEngine.foul(
-                                    engineSession, foulType,
-                                    ballConcerned = ballConcerned,
-                                    declaredBallOnValue = declaredBallOnValue
-                                ))
-                            }
-                        },
-                        onRulesMiss = {
-                            val current = session.state
-                            current.snookerRulesState?.let { rules ->
-                                updateRules(SnookerRulesEngine.miss(
-                                    SnookerRulesSession(rules, current.snookerRulesEvents, matchId = current.matchId, frameId = current.frameId),
-
-                                ))
+                                updateRules(SnookerRulesEngine.foulPenalty(engineSession, penalty))
                             }
                         },
                     )
@@ -529,26 +515,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             dismissButton = { TextButton(onClick = { showRespottedBlackDialog = false }) { Text("Cancel") } })
     }
 
-    if (showFoulDecision) {
-        val offender = session.state.player(session.state.activePlayer).name
-        val opponent = session.state.player(session.state.activePlayer.other()).name
-        AlertDialog(onDismissRequest = { showFoulDecision = false },
-            title = { Text("Foul: $pendingFoul points") },
-            text = { Text("$opponent receives $pendingFoul points. Who takes the next turn?") },
-            confirmButton = {
-                Column {
-                    TextButton(onClick = {
-                        update(MatchEngine.foul(session, pendingFoul, offenderPlaysAgain = false))
-                        showFoulDecision = false
-                    }) { Text("$opponent plays next") }
-                    TextButton(onClick = {
-                        update(MatchEngine.foul(session, pendingFoul, offenderPlaysAgain = true))
-                        showFoulDecision = false
-                    }) { Text("$offender plays again") }
-                }
-            },
-            dismissButton = { TextButton(onClick = { showFoulDecision = false }) { Text("Cancel") } })
-    }
 }
 
 private data class BreakDetailItem(
@@ -767,7 +733,6 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     val shoaibHigh = maxOf(frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.ONE).highestBreak else 0)
     val naeemHigh = maxOf(frames.maxOfOrNull { it.naeemHighestBreak } ?: 0, if (includeLive) current.player(PlayerId.TWO).highestBreak else 0)
     val fouls = events.count { it.type == RulesEventType.FOUL }
-    val misses = events.count { it.type == RulesEventType.MISS }
     val allBreakRecords = buildBreakDetails(archive, session)
     val breakRecords = if (career) allBreakRecords else allBreakRecords.filter { it.matchId == current.matchId }
     val shoaibBreaks = breakRecords.filter { it.player == PlayerId.ONE }
@@ -798,10 +763,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
             RecordDisplayCompact("SHOAIB", "AVERAGE BREAK", shoaibAverageBreak.toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "AVERAGE BREAK", naeemAverageBreak.toString(), Color(0xFFFF555D), Modifier.weight(1f))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RecordDisplayCompact("FOULS", "RECORDED", fouls.toString(), Color(0xFFFF666B), Modifier.weight(1f))
-            RecordDisplayCompact("MISSES", "RECORDED", misses.toString(), Gold, Modifier.weight(1f))
-        }
+        RecordDisplayCompact("FOULS", "RECORDED", fouls.toString(), Color(0xFFFF666B), Modifier.fillMaxWidth())
         NeonPanel("POTS BY COLOUR") {
             StatisticsBarChart(potCounts)
         }
@@ -1284,16 +1246,12 @@ private fun ScoreboardScreen(
     onStartRules: () -> Unit,
     onPotBall: (SnookerBall, Int) -> Unit,
     onEndVisit: () -> Unit,
-    onRulesFoul: (FoulType, SnookerBall?, Int?) -> Unit,
-    onRulesMiss: () -> Unit
+    onRulesFoul: (Int) -> Unit
 ) {
     var redsInStroke by remember { mutableIntStateOf(1) }
     var showMenu by remember { mutableStateOf(false) }
     var showFoulEntry by remember { mutableStateOf(false) }
     var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
-    var selectedFoulType by remember { mutableStateOf(FoulType.WRONG_BALL_FIRST) }
-    var selectedBallConcerned by remember { mutableStateOf<SnookerBall?>(null) }
-    var foulBallOnValue by remember { mutableIntStateOf(4) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -1393,11 +1351,7 @@ private fun ScoreboardScreen(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.weight(1f), enabled = !rules.frameFinished)
-                ArtworkButton(R.drawable.action_miss, "Miss", { onRulesMiss() }, Modifier.weight(1f), enabled = !rules.frameFinished)
-                NeonActionButton("FOUL + MISS", { selectedFoulType = FoulType.FOUL_AND_MISS; showFoulEntry = true }, Modifier.weight(1.25f), Color(0xFFFF555D), compact = true, enabled = !rules.frameFinished)
-            }
+            ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.fillMaxWidth(), enabled = !rules.frameFinished)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
                 ArtworkButton(R.drawable.ball_white, "Cue ball • End visit", onEndVisit, Modifier.weight(1.35f), enabled = !rules.frameFinished)
@@ -1440,106 +1394,41 @@ private fun ScoreboardScreen(
     if (showFoulEntry) {
         AlertDialog(
             onDismissRequest = { showFoulEntry = false },
-            title = { Text("FOUL ENTRY") },
+            title = { Text("FOUL PENALTY") },
             text = {
-                Column(
-                    Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Text("FOUL TYPE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    FoulType.values().filter { it != FoulType.MISS }
-                        .chunked(2).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                row.forEach { type ->
-                                    NeonActionButton(
-                                        type.name.replace('_', ' '),
-                                        { selectedFoulType = type },
-                                        Modifier.weight(1f),
-                                        accent = if (selectedFoulType == type) Gold else Color(0xFFFF555D),
-                                        selected = selectedFoulType == type,
-                                        compact = true
-                                    )
-                                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("SELECT THE PENALTY", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (4..7).forEach { penalty ->
+                            val artwork = when (penalty) {
+                                4 -> R.drawable.foul_4
+                                5 -> R.drawable.foul_5
+                                6 -> R.drawable.foul_6
+                                else -> R.drawable.foul_7
                             }
-                        }
-                    Text("BALL INVOLVED", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        NeonActionButton(
-                            "UNKNOWN",
-                            { selectedBallConcerned = null },
-                            Modifier.weight(1f),
-                            accent = if (selectedBallConcerned == null) Gold else Color(0xFF52645A),
-                            selected = selectedBallConcerned == null,
-                            compact = true
-                        )
-                        SnookerBall.values().take(3).forEach { ball ->
-                            NeonActionButton(
-                                ball.name,
-                                { selectedBallConcerned = ball },
-                                Modifier.weight(1f),
-                                accent = if (selectedBallConcerned == ball) Gold else Color(0xFF52645A),
-                                selected = selectedBallConcerned == ball,
-                                compact = true
-                            )
-                        }
-                    }
-                    SnookerBall.values().drop(3).chunked(4).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            row.forEach { ball ->
-                                NeonActionButton(
-                                    ball.name,
-                                    { selectedBallConcerned = ball },
-                                    Modifier.weight(1f),
-                                    accent = if (selectedBallConcerned == ball) Gold else Color(0xFF52645A),
-                                    selected = selectedBallConcerned == ball,
-                                    compact = true
+                            Column(
+                                Modifier.weight(1f).clickable {
+                                    onRulesFoul(penalty)
+                                    showFoulEntry = false
+                                },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(artwork),
+                                    contentDescription = "Award $penalty foul points",
+                                    modifier = Modifier.fillMaxWidth().height(66.dp),
+                                    contentScale = ContentScale.Fit
                                 )
+                                Text("$penalty POINTS", color = Cream, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
-                    if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) {
-                        Text("BALL-ON VALUE", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            (2..7).forEach { value ->
-                                NeonActionButton(
-                                    value.toString(),
-                                    { foulBallOnValue = value },
-                                    Modifier.weight(1f),
-                                    accent = if (foulBallOnValue == value) Gold else Color(0xFF52645A),
-                                    selected = foulBallOnValue == value,
-                                    compact = true
-                                )
-                            }
-                        }
-                    }
-                    val previewBallOnValue = if (rules?.ballOn == BallOn.ANY_COLOUR) {
-                        rules.declaredColourOn?.points ?: foulBallOnValue
-                    } else rules?.ballOn?.points ?: 4
-                    val previewPenalty = maxOf(4, previewBallOnValue, selectedBallConcerned?.points ?: 0)
-                    val foulArtwork = when (previewPenalty.coerceIn(4, 7)) {
-                        4 -> R.drawable.foul_4
-                        5 -> R.drawable.foul_5
-                        6 -> R.drawable.foul_6
-                        else -> R.drawable.foul_7
-                    }
-                    Image(
-                        painter = painterResource(foulArtwork),
-                        contentDescription = "Foul penalty: $previewPenalty points",
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                    Text("Penalty calculated automatically from the ball-on and ball involved.", color = Muted, fontSize = 10.sp)
                 }
             },
-            confirmButton = {
-                ArtworkButton(R.drawable.action_confirm, "Confirm foul", {
-                    val currentBallOnValue = if (rules != null && rules.ballOn == BallOn.ANY_COLOUR && rules.declaredColourOn == null) foulBallOnValue else null
-                    onRulesFoul(selectedFoulType, selectedBallConcerned, currentBallOnValue)
-                    showFoulEntry = false
-                }, Modifier.width(112.dp))
-            },
+            confirmButton = {},
             dismissButton = {
-                ArtworkButton(R.drawable.action_cancel, "Cancel foul entry", { showFoulEntry = false }, Modifier.width(112.dp))
+                ArtworkButton(R.drawable.action_cancel, "Cancel foul", { showFoulEntry = false }, Modifier.width(112.dp))
             }
         )
     }
