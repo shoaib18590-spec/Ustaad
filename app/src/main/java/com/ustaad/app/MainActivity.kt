@@ -78,8 +78,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = LocalMatchStore(applicationContext)
         val roomRepository = RoomMatchRepository(applicationContext)
-        // Never run the legacy trial reset during app startup: it clears the entire
-        // SharedPreferences file, including genuine match and recovery records.
         setContent { UstaadApp(store, roomRepository) }
     }
 }
@@ -737,7 +735,7 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     val naeemAverageBreak = if (naeemBreaks.isEmpty()) 0 else naeemBreaks.sumOf { it.score } / naeemBreaks.size
     fun potsFor(player: PlayerId) = SnookerBall.values().associateWith { ball ->
         events.filter { it.type == RulesEventType.POT && it.player == player }.sumOf { event ->
-            if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
+            if (ball == SnookerBall.RED && SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
             else event.balls.count { it == ball }
         }
     }
