@@ -768,8 +768,11 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     val naeemAverageBreak = if (naeemBreaks.isEmpty()) 0 else naeemBreaks.sumOf { it.score } / naeemBreaks.size
     fun potsFor(player: PlayerId) = SnookerBall.values().associateWith { ball ->
         events.filter { it.type == RulesEventType.POT && it.player == player }.sumOf { event ->
-            if (ball == SnookerBall.RED && SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
-            else event.balls.count { it == ball }
+            if (ball == SnookerBall.RED) {
+                if (SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
+            } else {
+                event.balls.count { it == ball }
+            }
         }
     }
     val shoaibPots = potsFor(PlayerId.ONE)
