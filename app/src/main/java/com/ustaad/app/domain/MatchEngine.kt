@@ -76,10 +76,11 @@ object MatchEngine {
         return MatchSession(last.before, session.undo.dropLast(1))
     }
 
-    /** Records the scorer's explicit frame-end decision, including a manually resolved tie. */
+    /** A frame can only be completed for the player with the higher recorded score. */
     fun finishFrame(session: MatchSession, winner: PlayerId): MatchSession {
         val s = session.state
         if (s.frameFinished || s.matchFinished) return session
+        if (s.player(winner).score <= s.player(winner.other()).score) return session
         return awardFrame(session, winner, "Frame manually finished")
     }
 
