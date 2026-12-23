@@ -91,13 +91,11 @@ class MatchEngineTest {
         assertEquals(0, undone.undo.size)
     }
 
-    @Test fun scorerCanManuallyChooseWinnerWhenFrameScoreIsTied() {
+    @Test fun tiedFrameCannotBeCompletedBecauseHigherScoreMustWin() {
         val tied = MatchEngine.addManualPoints(session(), 10)
         val equal = MatchEngine.addManualPoints(MatchEngine.switchTurn(tied), 10)
-        val result = MatchEngine.finishFrame(equal, PlayerId.TWO)
-        assertEquals(true, result.state.frameFinished)
-        assertEquals(PlayerId.TWO, result.state.frameWinner)
-        assertEquals(1, result.state.player(PlayerId.TWO).framesWon)
+        assertEquals(equal, MatchEngine.finishFrame(equal, PlayerId.ONE))
+        assertEquals(equal, MatchEngine.finishFrame(equal, PlayerId.TWO))
     }
 
     @Test fun correctPlayerWinsFrame() {
