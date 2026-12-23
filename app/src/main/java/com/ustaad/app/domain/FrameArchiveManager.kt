@@ -29,6 +29,7 @@ object FrameArchiveManager {
         }
         if (recordFrameCompletion && !previous.frameFinished && next.frameFinished) {
             val winner = next.frameWinner ?: return result
+            if (next.player(winner).score <= next.player(winner.other()).score) return result
             result = MatchArchive(result.frames + FrameRecord(
                 frameNumber = previous.frameNumber,
                 completedAtMillis = completedAtMillis,
