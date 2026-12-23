@@ -15,7 +15,6 @@ internal object SnookerRulesJson {
         put("coloursOnTable", JSONArray(state.coloursOnTable.map { it.name }))
         put("ballOn", state.ballOn.name)
         put("declaredColourOn", state.declaredColourOn?.name ?: JSONObject.NULL)
-        put("respottedBlack", state.respottedBlack)
         put("currentBreak", state.currentBreak)
         put("highestBreak", JSONObject().apply {
             PlayerId.values().forEach { put(it.name, state.highestBreak[it] ?: 0) }
@@ -37,7 +36,6 @@ internal object SnookerRulesJson {
             coloursOnTable = (0 until colours.length()).map { SnookerBall.valueOf(colours.getString(it)) }.toSet(),
             ballOn = BallOn.valueOf(json.getString("ballOn")),
             declaredColourOn = declared?.let(SnookerBall::valueOf),
-            respottedBlack = json.optBoolean("respottedBlack", false),
             currentBreak = json.optInt("currentBreak", 0),
             highestBreak = PlayerId.values().associateWith { highest.optInt(it.name, 0) },
             frameFinished = json.optBoolean("frameFinished", false),
