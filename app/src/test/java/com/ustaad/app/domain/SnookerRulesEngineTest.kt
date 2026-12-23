@@ -77,6 +77,25 @@ class SnookerRulesEngineTest {
         assertTrue(event.eventId.isNotBlank())
     }
 
+    @Test fun redControlRemainsAvailableForRepeatedRedsInTheSameVisit() {
+        var game = SnookerRulesSession()
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), timestampMillis = 1)
+        assertEquals(BallOn.ANY_COLOUR, game.state.ballOn)
+        assertTrue(SnookerRulesEngine.canPot(game.state, SnookerBall.RED))
+
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), timestampMillis = 2)
+        assertEquals(2, game.state.score(PlayerId.ONE))
+        assertEquals(13, game.state.redsRemaining)
+        assertEquals(BallOn.RED, game.state.ballOn)
+        assertTrue(SnookerRulesEngine.canPot(game.state, SnookerBall.RED))
+
+        game = SnookerRulesEngine.pot(game, setOf(SnookerBall.RED), timestampMillis = 3)
+        assertEquals(3, game.state.score(PlayerId.ONE))
+        assertEquals(12, game.state.redsRemaining)
+        assertEquals(3, game.state.currentBreak)
+        assertEquals(3, game.events.sumOf { it.redCount })
+    }
+
     @Test fun multipleRedsCanBeRecordedInOneStroke() {
         val game = SnookerRulesEngine.pot(
             SnookerRulesSession(),
