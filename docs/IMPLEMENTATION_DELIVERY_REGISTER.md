@@ -209,3 +209,19 @@ Do not claim release readiness or verification success until those final gates h
 - Removed the live Miss and Foul + Miss controls. New misses are not recorded and no miss statistic is displayed. Legacy miss event values remain readable for older saved records only.
 - Kept multiple-red strokes: the red-count selector records the number of reds potted on one shot, awards one point per red and reduces reds remaining by that count.
 - Added rules-engine tests for each supported foul penalty and rejection of values outside 4–7. The final verification run is required after these changes.
+
+
+## 2026-12-23 master correction pass
+
+User-confirmed product decisions supersede earlier trial and screen notes:
+
+- Removed the Ball On display. Internal ball sequencing remains in the rules engine so legal ball selection still works.
+- Replaced repeated-red button behavior with a single-stroke red-count selector. A red cannot be selected again until a colour has been potted.
+- Re-spotted-black functionality is not part of the product. Tied frame results are rejected instead of allowing a manual winner choice.
+- Removed synthetic trial-history generation and all trial-data cleanup helpers. Fresh installs start empty; no trial data is seeded.
+- Corrected Head-to-Head chart filtering so graph buckets use the same weekly/monthly/yearly period as the headline totals.
+- Added History outcome and date-period filters and a link from selected Head-to-Head periods to the corresponding History record.
+- Corrected red-pot totals in the statistics view.
+- Updated the launcher manifest to reference the adaptive USTAAD icon.
+- Explicitly excluded recent-event UI, Break Details changes and architectural refactoring, as directed by the user.
+- Verification of this correction branch remains pending; do not treat source edits as a passing build until CI completes.
