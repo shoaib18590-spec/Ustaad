@@ -128,8 +128,8 @@ class LocalMatchStore(context: Context) {
     fun saveSnapshot(session: MatchSession, archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
-            val cleanOld = runCatching { decodeArchive(old) }.getOrNull()
-            if (cleanOld != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanOld))
+            val previousValidArchive = runCatching { decodeArchive(old) }.getOrNull()
+            if (previousValidArchive != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(previousValidArchive))
         }
         prefs.getString(KEY_SESSION, null)?.let { old ->
             if (runCatching { decodeSession(old) }.isSuccess) editor.putString(KEY_SESSION_BACKUP, old)
