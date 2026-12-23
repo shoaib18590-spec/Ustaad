@@ -46,9 +46,4 @@ data class MatchArchive(
     val naeemPoints: Int get() = frames.sumOf { it.naeemScore }
     val highestBreak: Int get() = frames.maxOfOrNull { it.highestBreak } ?: 0
 
-    /** Filters only records explicitly tagged as generated test data. */
-    fun withoutDemoFrames(): MatchArchive = MatchArchive(
-        frames.filterNot { frame -> frame.events.any { it.startsWith("SAMPLE TEST DATA") } },
-        matches
-    )
 }
