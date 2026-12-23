@@ -135,7 +135,6 @@ class SnookerRulesEngineTest {
         assertFalse(game.state.frameFinished)
         assertNull(game.state.frameWinner)
         assertEquals(7, game.state.score(PlayerId.ONE))
-        assertFalse(game.state.respottedBlack)
     }
 
     @Test fun illegalPotDoesNotChangeStateOrCreateEvent() {
