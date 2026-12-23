@@ -1344,7 +1344,7 @@ private fun ScoreboardScreen(
             ballRows.forEachIndexed { index, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = rules.canPot(ball), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) 1 else 0) })
+                        SnookerBallButton(ball, enabled = SnookerRulesEngine.canPot(rules, ball), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) 1 else 0) })
                     }
                     if (index == 1) CueBallButton(enabled = !rules.frameFinished, onClick = onEndVisit)
                 }
@@ -1955,15 +1955,6 @@ private fun RecordDisplayCompact(player: String, label: String, value: String, a
             Text(value, color = accent, fontSize = 30.sp, fontWeight = FontWeight.Black)
             }
         }
-    }
-}
-
-private fun SnookerRulesState.canPot(ball: SnookerBall): Boolean {
-    if (frameFinished) return false
-    return when (ballOn) {
-        BallOn.RED -> ball == SnookerBall.RED && redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in coloursOnTable
-        else -> ball.name == ballOn.name && ball in coloursOnTable
     }
 }
 
