@@ -2,8 +2,8 @@
     <application
         android:theme="@style/SplashTheme"
         android:label="Ustaad"
-        android:icon="@drawable/ustaad_app_icon"
-        android:roundIcon="@drawable/ustaad_app_icon"
+        android:icon="@mipmap/ustaad_launcher"
+        android:roundIcon="@mipmap/ustaad_launcher"
         android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
