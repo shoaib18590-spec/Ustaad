@@ -449,11 +449,21 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                                 .padding(3.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            val removeBlackBackdrop = artwork == R.drawable.home_button ||
+                                artwork == R.drawable.live_button || artwork == R.drawable.head_to_head_button ||
+                                artwork == R.drawable.match_history
+                            val artworkFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                1f, 0f, 0f, 0f, 0f,
+                                0f, 1f, 0f, 0f, 0f,
+                                0f, 0f, 1f, 0f, 0f,
+                                1.5f, 1.5f, 1.5f, 0f, -0.42f
+                            ))) else null
                             Image(
                                 painter = painterResource(artwork),
                                 contentDescription = tab.label,
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
+                                contentScale = ContentScale.Fit,
+                                colorFilter = artworkFilter
                             )
                         }
                     }
@@ -1165,11 +1175,22 @@ private fun ArtworkButton(
         shape = RoundedCornerShape(12.dp),
         color = Color.Transparent
     ) {
+        val removeBlackBackdrop = image == R.drawable.weekly_statistics ||
+            image == R.drawable.monthly_statistics || image == R.drawable.yearly_statistics ||
+            image == R.drawable.home_button || image == R.drawable.live_button ||
+            image == R.drawable.head_to_head_button || image == R.drawable.match_history
+        val artworkFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+            1f, 0f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f, 0f,
+            0f, 0f, 1f, 0f, 0f,
+            1.5f, 1.5f, 1.5f, 0f, -0.42f
+        ))) else null
         Image(
             painter = painterResource(image),
             contentDescription = label,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Fit,
+            colorFilter = artworkFilter
         )
     }
 }
@@ -1708,55 +1729,14 @@ private fun HistoryScreen(
 ) {
     var deleteTarget by remember { mutableStateOf<String?>(null) }
     var expandedMatch by remember(initialMatchId) { mutableStateOf(initialMatchId) }
-    var outcomeFilter by remember { mutableStateOf("ALL") }
-    var dateFilter by remember { mutableStateOf("ALL TIME") }
-    val today = LocalDate.now()
-    val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    val allMatchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
+    val matchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
         .sortedByDescending { matchId ->
             archive.matches.firstOrNull { it.matchId == matchId }?.completedAtMillis
                 ?: archive.frames.filter { it.matchId == matchId }.maxOfOrNull { it.completedAtMillis }
                 ?: 0L
         }
-    val matchIds = allMatchIds.filter { matchId ->
-        val record = archive.matches.firstOrNull { it.matchId == matchId }
-        val framesForMatch = archive.frames.filter { it.matchId == matchId }
-        val shoaibFrames = record?.shoaibFramesWon ?: framesForMatch.count { it.winner == PlayerId.ONE }
-        val naeemFrames = record?.naeemFramesWon ?: framesForMatch.count { it.winner == PlayerId.TWO }
-        val winner = record?.winner ?: when {
-            shoaibFrames > naeemFrames -> PlayerId.ONE
-            naeemFrames > shoaibFrames -> PlayerId.TWO
-            else -> null
-        }
-        val latestMillis = record?.completedAtMillis ?: framesForMatch.maxOfOrNull { it.completedAtMillis } ?: 0L
-        val date = Instant.ofEpochMilli(latestMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-        val outcomeMatches = when (outcomeFilter) {
-            "SHOAIB" -> winner == PlayerId.ONE
-            "NAEEM" -> winner == PlayerId.TWO
-            else -> true
-        }
-        val dateMatches = when (dateFilter) {
-            "WEEK" -> !date.isBefore(weekStart) && !date.isAfter(today)
-            "MONTH" -> date.year == today.year && date.month == today.month
-            "YEAR" -> date.year == today.year
-            else -> true
-        }
-        outcomeMatches && dateMatches
-    }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("ALL", "SHOAIB", "NAEEM").forEach { option ->
-                NeonActionButton(option, { outcomeFilter = option }, Modifier.weight(1f),
-                    selected = outcomeFilter == option, compact = true)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("ALL TIME", "WEEK", "MONTH", "YEAR").forEach { option ->
-                NeonActionButton(option, { dateFilter = option }, Modifier.weight(1f),
-                    selected = dateFilter == option, compact = true)
-            }
-        }
         if (matchIds.isEmpty()) {
             Text("No matches found for this filter.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
