@@ -653,6 +653,49 @@ private fun FrameCompleteScreen(
 }
 
 @Composable
+private fun PlayerVisitBreakdown(title: String, visits: List<BreakDetailItem>, accent: Color) {
+    val orderedVisits = visits.sortedBy { it.timestampMillis }
+    NeonPanel("$title  •  ${orderedVisits.size} VISITS") {
+        if (orderedVisits.isEmpty()) {
+            Text("No scoring visits recorded yet.", color = Muted, fontSize = 11.sp)
+        } else {
+            orderedVisits.forEachIndexed { index, item ->
+                val visitNumber = orderedVisits.take(index).count { it.frameId == item.frameId } + 1
+                Column(
+                    Modifier.fillMaxWidth()
+                        .border(1.dp, accent.copy(alpha = .45f), RoundedCornerShape(10.dp))
+                        .background(Color(0x55031D14), RoundedCornerShape(10.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("VISIT $visitNumber  •  FRAME ${item.frameId.substringAfterLast("frame-", "1")}", color = accent, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                        Text("+${item.score} POINTS", color = Gold, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    }
+                    item.events.filter { it.type == RulesEventType.POT }.forEach { event ->
+                        val ballSequence = event.balls.flatMap { ball ->
+                            if (ball == SnookerBall.RED) List(event.redCount) { "RED" } else listOf(ball.name)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(ballSequence.joinToString("  •  "), color = Cream, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                            Text("+${event.points}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                    }
+                    item.events.filter { it.type == RulesEventType.FOUL }.forEach { event ->
+                        Text("FOUL  •  ${event.penalty} penalty points", color = Color(0xFFFF8585), fontSize = 10.sp)
+                    }
+                    Text(
+                        Instant.ofEpochMilli(item.timestampMillis).atZone(ZoneId.systemDefault())
+                            .format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm")),
+                        color = Muted, fontSize = 9.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     val breaks = remember(archive, session.state.snookerRulesEvents) { buildBreakDetails(archive, session) }
     val shoaibBreaks = breaks.filter { it.player == PlayerId.ONE }
@@ -661,51 +704,8 @@ private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession, onB
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         ScreenBackHeader("BREAK DETAILS", onBack)
         Text("${breaks.size} recorded visits across both players", color = Muted, fontSize = 11.sp)
-
-        @Composable
-        fun PlayerVisits(title: String, visits: List<BreakDetailItem>, accent: Color) {
-            NeonPanel("$title  •  ${visits.size} VISITS") {
-                if (visits.isEmpty()) {
-                    Text("No scoring visits recorded yet.", color = Muted, fontSize = 11.sp)
-                } else {
-                    visits.forEachIndexed { index, item ->
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .border(1.dp, accent.copy(alpha = .45f), RoundedCornerShape(10.dp))
-                                .background(Color(0x55031D14), RoundedCornerShape(10.dp))
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("VISIT ${index + 1}  •  FRAME ${item.frameId.substringAfterLast("frame-", "1")}", color = accent, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                                Text("+${item.score} POINTS", color = Gold, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                            }
-                            item.events.filter { it.type == RulesEventType.POT }.forEach { event ->
-                                val ballSequence = event.balls.flatMap { ball ->
-                                    if (ball == SnookerBall.RED) List(event.redCount) { "RED" } else listOf(ball.name)
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(ballSequence.joinToString("  •  "), color = Cream, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                                    Text("+${event.points}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                            }
-                            val fouls = item.events.filter { it.type == RulesEventType.FOUL }
-                            fouls.forEach { event ->
-                                Text("FOUL  •  ${event.penalty} penalty points", color = Color(0xFFFF8585), fontSize = 10.sp)
-                            }
-                            Text(
-                                Instant.ofEpochMilli(item.timestampMillis).atZone(ZoneId.systemDefault())
-                                    .format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm")),
-                                color = Muted, fontSize = 9.sp
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        PlayerVisits("SHOAIB", shoaibBreaks, Color(0xFF42F477))
-        PlayerVisits("NAEEM", naeemBreaks, Color(0xFFFF777C))
+        PlayerVisitBreakdown("SHOAIB", shoaibBreaks, Color(0xFF42F477))
+        PlayerVisitBreakdown("NAEEM", naeemBreaks, Color(0xFFFF777C))
     }
 }
 
