@@ -125,4 +125,17 @@ class FrameArchiveManagerTest {
         assertEquals(19, afterUndoNewFrame.frames.single().shoaibScore)
     }
 
+    @Test fun tiedFrameCannotEnterTheCompletedFrameArchive() {
+        val players = mapOf(
+            PlayerId.ONE to Player(PlayerId.ONE, "Shoaib", score = 42),
+            PlayerId.TWO to Player(PlayerId.TWO, "Naeem", score = 42)
+        )
+        val previous = MatchState(players = players, matchId = "tie-check", frameId = "tie-check-frame-1")
+        val invalidCompletion = previous.copy(frameFinished = true, frameWinner = PlayerId.ONE)
+        val result = FrameArchiveManager.applyTransition(
+            MatchArchive(), previous, invalidCompletion, 1234L
+        )
+        assertEquals(0, result.totalFrames)
+    }
+
 }
