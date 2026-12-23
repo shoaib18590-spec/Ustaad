@@ -92,7 +92,7 @@ class SnookerRulesEngineTest {
 
     @Test fun fullClearanceAllowsEachColourIncludingTheFinalBlack() {
         var game = SnookerRulesSession(
-            state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.ANY_COLOUR)
+            state = SnookerRulesState(redsRemaining = 0, ballOn = BallOn.YELLOW)
         )
         game = SnookerRulesEngine.pot(game, setOf(SnookerBall.YELLOW), 1)
         assertEquals(BallOn.GREEN, game.state.ballOn)
