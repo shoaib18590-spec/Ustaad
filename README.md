@@ -16,11 +16,11 @@ Native Android snooker scoring and match-history app for Shoaib and Naeem.
 
 - Branded splash and Match Centre dashboard.
 - Inline break-off selection, New Match and Resume Match.
-- Seven ball controls, multi-red scoring, ball-on state, reds remaining, visits, misses, foul decisions and undo.
+- Seven ball controls, single-stroke multiple-red count selection, reds remaining, visits, four foul penalties and undo.
 - Frame completion, match ending and match summary.
 - Match history, records, head-to-head and player analytics.
 - Break details with selectable scoring events.
-- Statistics for breaks, fouls, misses, pot colours and frame scores.
+- Statistics and records for breaks, fouls, pot colours, frame scores and match results.
 - Settings for sound, haptics and compact controls.
 - Validated JSON backup/restore through files and clipboard.
 - Room persistence for completed frames, completed matches and the active match, with SharedPreferences recovery.
