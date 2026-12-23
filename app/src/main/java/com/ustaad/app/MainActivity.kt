@@ -168,7 +168,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             activePlayer = rules.activePlayer,
             frameFinished = rules.frameFinished,
             frameWinner = rules.frameWinner,
-            respottedBlack = false,
             frameEvents = old.frameEvents + label,
             snookerRulesState = rules,
             snookerRulesEvents = next.events
@@ -531,7 +530,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             val rules = session.state.snookerRulesState
             if (rules != null) {
                 updateRules(SnookerRulesSession(
-                    rules.copy(frameFinished = true, frameWinner = winner, respottedBlack = false),
+                    rules.copy(frameFinished = true, frameWinner = winner),
                     session.state.snookerRulesEvents,
                     matchId = session.state.matchId,
                     frameId = session.state.frameId
