@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LocalMatchStoreTest {
-    @Test fun sessionRoundTripPreservesBreakerRespotEventsAndUndoSnapshots() {
+    @Test fun sessionRoundTripPreservesMatchStateAndUndoSnapshots() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
         val store = LocalMatchStore(context)
@@ -27,12 +27,11 @@ class LocalMatchStoreTest {
             frameEvents = listOf("Added 24 points to Shoaib", "Added 24 points to Naeem")
         )
         val active = before.copy(
-            respottedBlack = true,
-            frameEvents = before.frameEvents + "Respotted black: Naeem to play first"
+            frameEvents = before.frameEvents + "Match state snapshot"
         )
         val expected = MatchSession(
             state = active,
-            undo = listOf(MatchEvent("Start respotted black", before))
+            undo = listOf(MatchEvent("Start match state snapshot", before))
         )
 
         store.saveSession(expected)
