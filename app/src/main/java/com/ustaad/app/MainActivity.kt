@@ -97,7 +97,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     var session by remember { mutableStateOf(store.loadSession()) }
     LaunchedEffect(Unit) {
         runCatching { roomRepository.reconcile(store) }
-        store.seedTrialHistoryIfEmpty()
         runCatching { roomRepository.persist(store) }
         archive = store.loadArchive()
         session = store.loadSession()
@@ -507,14 +506,11 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         }
         AlertDialog(
             onDismissRequest = { showEndFrame = false },
-            title = { Text(if (tied) "Choose frame winner" else "End frame?") },
-            text = { Text(if (tied) "Scores are level. Choose who you are recording as the winner." else "Confirm the frame has finished. The higher-scoring player will be recorded as winner.") },
+            title = { Text(if (tied) "FRAME CANNOT BE TIED" else "End frame?") },
+            text = { Text(if (tied) "A frame can only be recorded when one player has more points. Correct the score before ending the frame." else "Confirm the frame has finished. The higher-scoring player will be recorded as winner.") },
             confirmButton = {
                 if (tied) {
-                    Column {
-                        TextButton(onClick = { showEndFrame = false; recordFrameWinner(PlayerId.ONE) }) { Text("SHOAIB WINS") }
-                        TextButton(onClick = { showEndFrame = false; recordFrameWinner(PlayerId.TWO) }) { Text("NAEEM WINS") }
-                    }
+                    TextButton(onClick = { showEndFrame = false }) { Text("CLOSE") }
                 } else {
                     ArtworkButton(R.drawable.action_confirm, "Confirm frame", {
                         showEndFrame = false
@@ -1244,6 +1240,8 @@ private fun ScoreboardScreen(
     onRulesFoul: (Int) -> Unit
 ) {
     var showFoulEntry by remember { mutableStateOf(false) }
+    var showRedCountEntry by remember { mutableStateOf(false) }
+    var selectedRedCount by remember { mutableIntStateOf(1) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -1291,15 +1289,9 @@ private fun ScoreboardScreen(
                 }
             }
         } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("CURRENT BREAK", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(rules.currentBreak.toString(), color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                }
-                 Column(horizontalAlignment = Alignment.End) {
-                    Text("BALL ON", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(rules.ballOn.name.replace('_', ' '), color = Color(0xFF8BFFAD), fontSize = 13.sp, fontWeight = FontWeight.Black)
-                }
+            Column(horizontalAlignment = Alignment.Start) {
+                Text("CURRENT BREAK", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(rules.currentBreak.toString(), color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black)
             }
             Text("POT A BALL", color = Gold, fontWeight = FontWeight.Black, fontSize = 12.sp)
             val ballRows = listOf(
@@ -1309,7 +1301,16 @@ private fun ScoreboardScreen(
             ballRows.forEachIndexed { index, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     row.forEach { ball ->
-                        SnookerBallButton(ball, enabled = SnookerRulesEngine.canPot(rules, ball), onClick = { onPotBall(ball, if (ball == SnookerBall.RED) 1 else 0) })
+                        SnookerBallButton(
+                            ball,
+                            enabled = SnookerRulesEngine.canPot(rules, ball),
+                            onClick = {
+                                if (ball == SnookerBall.RED) {
+                                    selectedRedCount = 1
+                                    showRedCountEntry = true
+                                } else onPotBall(ball, 0)
+                            }
+                        )
                     }
                     if (index == 1) CueBallButton(enabled = !rules.frameFinished, onClick = onEndVisit)
                 }
@@ -1331,6 +1332,41 @@ private fun ScoreboardScreen(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.width(240.dp))
         }
+    }
+    if (showRedCountEntry) {
+        val maximumReds = rules?.redsRemaining?.coerceAtMost(15) ?: 1
+        AlertDialog(
+            onDismissRequest = { showRedCountEntry = false },
+            title = { Text("REDS POTTED IN THIS STROKE") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (1..maximumReds).toList().chunked(5).forEach { rowCounts ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            rowCounts.forEach { count ->
+                                NeonActionButton(
+                                    count.toString(),
+                                    { selectedRedCount = count },
+                                    Modifier.weight(1f),
+                                    selected = selectedRedCount == count,
+                                    compact = true
+                                )
+                            }
+                            repeat(5 - rowCounts.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Text("Choose how many reds fell from this single shot.", color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = {
+                ArtworkButton(R.drawable.action_confirm, "Confirm reds", {
+                    onPotBall(SnookerBall.RED, selectedRedCount)
+                    showRedCountEntry = false
+                }, Modifier.width(112.dp), enabled = selectedRedCount in 1..maximumReds)
+            },
+            dismissButton = {
+                ArtworkButton(R.drawable.action_cancel, "Cancel", { showRedCountEntry = false }, Modifier.width(112.dp))
+            }
+        )
     }
     if (showFoulEntry) {
         AlertDialog(
@@ -1589,7 +1625,8 @@ private fun matchArchiveBuckets(matches: List<MatchRecord>, filter: HeadToHeadFi
         HeadToHeadFilter.YEARLY -> listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
     }
     val buckets = List(labels.size) { mutableListOf<MatchRecord>() }
-    matches.forEach { match ->
+    val periodMatches = RivalryStats.selectMatches(matches, filter)
+    periodMatches.forEach { match ->
         val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
         val index = when (filter) {
             HeadToHeadFilter.WEEKLY -> date.dayOfWeek.value - 1
