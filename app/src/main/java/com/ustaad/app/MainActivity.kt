@@ -417,15 +417,30 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             AppTab.BREAK_DETAILS -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
                             AppTab.FRAME_COMPLETE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
                         }
-                        Column(
-                            Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                                if(active) selectedFace
-                                else listOf(Color(0xFFB18A4C).copy(alpha=.30f), Color(0xFF403322), Color(0xFF171A14))
-                            )).padding(vertical=8.dp),
-                            horizontalAlignment=Alignment.CenterHorizontally
+                        val artwork = when (tab) {
+                            AppTab.DASHBOARD -> R.drawable.home_button
+                            AppTab.SCOREBOARD -> R.drawable.live_button
+                            AppTab.RIVALRY -> R.drawable.head_to_head_button
+                            AppTab.HISTORY -> R.drawable.match_history
+                            else -> R.drawable.home_button
+                        }
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    if (active) selectedFace
+                                    else listOf(Color(0xFFB18A4C).copy(alpha = .30f), Color(0xFF403322), Color(0xFF171A14))
+                                ))
+                                .padding(3.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(when(tab) { AppTab.DASHBOARD -> "⌂"; AppTab.SCOREBOARD -> "●"; AppTab.RIVALRY -> "▥"; AppTab.HISTORY -> "▤"; AppTab.RECORDS -> "♛"; AppTab.BACKUP_RESTORE -> "↻"; AppTab.MATCH_SUMMARY -> "✓"; AppTab.STATISTICS -> "▥"; AppTab.PLAYER_ANALYTICS -> "♙"; AppTab.BREAK_DETAILS -> "▤"; AppTab.FRAME_COMPLETE -> "🏆" }, color=if(active) glow else Color(0xFFE3C58A), fontSize=18.sp)
-                            Text(tab.label, color=if(active) Cream else Color(0xFFE0C995), fontSize=9.sp, maxLines=1, fontWeight=if(active) FontWeight.Black else FontWeight.Medium)
+                            Image(
+                                painter = painterResource(artwork),
+                                contentDescription = tab.label,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
                         }
                     }
                 }
