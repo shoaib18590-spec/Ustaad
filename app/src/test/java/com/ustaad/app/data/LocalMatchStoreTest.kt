@@ -11,6 +11,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LocalMatchStoreTest {
+    @Test fun freshInstallStartsWithNoSyntheticTrialHistory() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
+        val archive = LocalMatchStore(context).loadArchive()
+        assertTrue(archive.frames.isEmpty())
+        assertTrue(archive.matches.isEmpty())
+    }
+
     @Test fun sessionRoundTripPreservesMatchStateAndUndoSnapshots() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ustaad_local_match", 0).edit().clear().commit()
