@@ -38,7 +38,10 @@ fun ProductionStatisticsScreen(archive: MatchArchive, onBack: () -> Unit) {
     val highestBreak = frames.maxOfOrNull { if (player == PlayerId.ONE) it.shoaibHighestBreak else it.naeemHighestBreak } ?: 0
     val pots = SnookerBall.values().associateWith { ball ->
         frames.flatMap { it.scoringEvents }.filter { it.player == player && it.type == RulesEventType.POT }
-            .sumOf { event -> event.balls.count { it == ball } }
+            .sumOf { event ->
+                if (ball == SnookerBall.RED && SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1)
+                else event.balls.count { it == ball }
+            }
     }
     val maxPots = pots.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(13.dp)) {
