@@ -1073,8 +1073,8 @@ private fun DashboardScreen(
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("WHO BREAKS OFF?", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 Row(Modifier.fillMaxWidth().height(selectorHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardImageTile(R.drawable.shoaib_breaks_button, "Shoaib Breaks", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.ONE)
-                    DashboardImageTile(R.drawable.naeem_breaks_button, "Naeem Breaks", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.TWO)
+                    DashboardImageTile(R.drawable.shoaib_button, "Shoaib", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.ONE)
+                    DashboardImageTile(R.drawable.naeem_button, "Naeem", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.TWO)
                 }
             }
             val actions = listOf(
