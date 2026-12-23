@@ -242,7 +242,10 @@ object SnookerRulesEngine {
 
     /** Single source of truth for both the visible ball controls and accepted scoring actions. */
     fun canPot(state: SnookerRulesState, ball: SnookerBall): Boolean =
-        !state.frameFinished && isActualBallOn(state, ball)
+        !state.frameFinished && (
+            isActualBallOn(state, ball) ||
+                (ball == SnookerBall.RED && state.ballOn == BallOn.ANY_COLOUR && state.redsRemaining > 0)
+        )
 
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
