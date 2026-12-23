@@ -22,7 +22,6 @@ data class MatchState(
     val frameFinished: Boolean = false,
     val frameWinner: PlayerId? = null,
     val matchFinished: Boolean = false,
-    val respottedBlack: Boolean = false,
     val frameEvents: List<String> = emptyList(),
     val snookerRulesState: SnookerRulesState? = null,
     val snookerRulesEvents: List<RulesEvent> = emptyList(),
