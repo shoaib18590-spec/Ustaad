@@ -220,7 +220,6 @@ class LocalMatchStore(context: Context) {
         put("frameFinished", state.frameFinished)
         put("frameWinner", state.frameWinner?.name ?: JSONObject.NULL)
         put("matchFinished", state.matchFinished)
-        put("respottedBlack", state.respottedBlack)
         put("frameEvents", JSONArray(state.frameEvents))
         state.snookerRulesState?.let { put("snookerRulesState", SnookerRulesJson.writeState(it)) }
         put("snookerRulesEvents", SnookerRulesJson.writeEvents(state.snookerRulesEvents))
@@ -264,7 +263,6 @@ class LocalMatchStore(context: Context) {
             frameFinished = json.getBoolean("frameFinished"),
             frameWinner = winnerName?.let(PlayerId::valueOf),
             matchFinished = json.getBoolean("matchFinished"),
-            respottedBlack = json.optBoolean("respottedBlack", false),
             frameEvents = json.optJSONArray("frameEvents")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList(),
             snookerRulesState = json.optJSONObject("snookerRulesState")?.let(SnookerRulesJson::readState),
             snookerRulesEvents = json.optJSONArray("snookerRulesEvents")?.let(SnookerRulesJson::readEvents) ?: emptyList(),
