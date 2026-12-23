@@ -218,7 +218,6 @@ object SnookerRulesEngine {
             activePlayer = if (offenderPlaysAgain) offender else opponent,
             currentBreak = 0,
             declaredColourOn = null,
-            respottedBlack = false,
             frameFinished = false,
             frameWinner = null
         )
