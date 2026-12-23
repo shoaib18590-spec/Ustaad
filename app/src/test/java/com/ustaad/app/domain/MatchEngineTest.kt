@@ -169,4 +169,19 @@ class RivalryStatsTest {
         )
         assertEquals(null, result.leader())
     }
+    @Test fun finishFrameRejectsTiedScoresAndAPlayerBehindOnPoints() {
+        val tied = MatchSession(MatchState(mapOf(
+            PlayerId.ONE to Player(PlayerId.ONE, "Shoaib", score = 42),
+            PlayerId.TWO to Player(PlayerId.TWO, "Naeem", score = 42)
+        )))
+        assertEquals(tied, MatchEngine.finishFrame(tied, PlayerId.ONE))
+        assertEquals(tied, MatchEngine.finishFrame(tied, PlayerId.TWO))
+
+        val leading = tied.copy(state = tied.state.copy(
+            players = tied.state.players + (PlayerId.ONE to Player(PlayerId.ONE, "Shoaib", score = 43))
+        ))
+        assertTrue(MatchEngine.finishFrame(leading, PlayerId.ONE).state.frameFinished)
+        assertEquals(leading, MatchEngine.finishFrame(leading, PlayerId.TWO))
+    }
+
 }
