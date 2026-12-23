@@ -87,6 +87,11 @@ object SnookerRulesEngine {
      * Records one stroke. Multiple balls may be potted on the same stroke.
      * After a legal pot the striker remains at the table.
      */
+    /**
+     * Manual scorer: every ball button is always available. Each press records
+     * exactly that ball's value; the scorer can correct any mistake with Undo.
+     * Reds are entered one at a time, so no remaining-red limit is imposed.
+     */
     fun pot(
         session: SnookerRulesSession,
         pottedBalls: Set<SnookerBall>,
@@ -95,40 +100,15 @@ object SnookerRulesEngine {
     ): SnookerRulesSession {
         val s = session.state
         if (s.frameFinished || pottedBalls.isEmpty()) return session
-        if (redCount < 0 || redCount > s.redsRemaining) return session
-        if (SnookerBall.RED in pottedBalls) {
-            if (redCount == 0) return session
-        } else if (redCount != 0) return session
-         if (pottedBalls.any { !isLegalBallOn(s, it) }) return session
+        if (SnookerBall.RED in pottedBalls && redCount <= 0) return session
+        if (SnookerBall.RED !in pottedBalls && redCount != 0) return session
 
-        val actualBallsPotted = pottedBalls.filter { isActualBallOn(s, it) }
-        if (s.ballOn != BallOn.RED && actualBallsPotted.size > 1) return session
         val redsPotted = if (SnookerBall.RED in pottedBalls) redCount else 0
-        if (redsPotted > s.redsRemaining) return session
-        val actualBallOnPotted = actualBallsPotted.isNotEmpty()
-        val points = if (s.ballOn == BallOn.RED) redCount
-            else pottedBalls.sumOf { it.points }
+        val points = pottedBalls.sumOf { ball ->
+            if (ball == SnookerBall.RED) redsPotted else ball.points
+        }
         if (points <= 0) return session
 
-        var reds = s.redsRemaining - redsPotted
-        val colours = s.coloursOnTable.toMutableSet()
-        pottedBalls.forEach { ball ->
-            if (ball == SnookerBall.RED) return@forEach
-            val respot = s.ballOn == BallOn.ANY_COLOUR && s.redsRemaining > 0
-            if (!respot) colours.remove(ball)
-        }
-
-        val nextBallOn = when (s.ballOn) {
-            BallOn.RED -> BallOn.ANY_COLOUR
-            BallOn.ANY_COLOUR -> if (actualBallOnPotted) {
-                if (reds > 0) BallOn.RED else BallOn.YELLOW
-            } else BallOn.RED
-            else -> {
-                val current = SnookerBall.valueOf(s.ballOn.name)
-                val next = clearance.getOrNull(clearance.indexOf(current) + 1)
-                if (next == null) null else BallOn.valueOf(next.name)
-            }
-        }
         val scorer = s.activePlayer
         val nextScore = s.score(scorer) + points
         val nextBreak = s.currentBreak + points
@@ -136,14 +116,11 @@ object SnookerRulesEngine {
         val updatedHighest = s.highestBreak + (scorer to maxOf(s.highestBreak[scorer] ?: 0, nextBreak))
         val next = s.copy(
             scores = updatedScores,
-            redsRemaining = reds,
-            coloursOnTable = colours,
-            ballOn = nextBallOn ?: BallOn.BLACK,
-            declaredColourOn = null,
+            redsRemaining = (s.redsRemaining - redsPotted).coerceAtLeast(0),
             currentBreak = nextBreak,
             highestBreak = updatedHighest,
             frameFinished = false,
-            frameWinner = null,
+            frameWinner = null
         )
         return record(session, next, RulesEventType.POT, timestampMillis, pottedBalls.toList(),
             points = points, redCount = redCount)
@@ -237,17 +214,9 @@ object SnookerRulesEngine {
     }
 
     /** Single source of truth for both the visible ball controls and accepted scoring actions. */
+    /** Every scoring ball remains selectable until the frame is completed. */
     fun canPot(state: SnookerRulesState, ball: SnookerBall): Boolean =
-        !state.frameFinished && isActualBallOn(state, ball)
-
-    private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
-        BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
-        BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
-        else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
-    }
-
-    private fun isLegalBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean =
-        canPot(s, ball)
+        !state.frameFinished
 
     private fun record(
         session: SnookerRulesSession,
