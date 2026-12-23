@@ -1068,7 +1068,7 @@ private fun DashboardImageTile(
                     1f, 0f, 0f, 0f, 0f,
                     0f, 1f, 0f, 0f, 0f,
                     0f, 0f, 1f, 0f, 0f,
-                    1.5f, 1.5f, 1.5f, 0f, -0.12f
+                    1.5f, 1.5f, 1.5f, 0f, -0.42f
                 ))
             ) else null
             Image(
