@@ -11,7 +11,7 @@ object MatchEngine {
         val p = updated.getValue(winner)
         updated[winner] = p.copy(framesWon = p.framesWon + 1, currentBreak = 0)
         return save(session, s.copy(players = updated, frameFinished = true,
-            frameWinner = winner, respottedBlack = false), label)
+            frameWinner = winner), label)
     }
 
     fun addManualPoints(session: MatchSession, points: Int): MatchSession {
@@ -119,7 +119,7 @@ object MatchEngine {
         val nextBreaker = s.frameBreaker.other()
         val next = s.copy(players = updated, activePlayer = nextBreaker, frameBreaker = nextBreaker,
             frameNumber = s.frameNumber + 1, frameFinished = false, frameWinner = null,
-            matchFinished = false, respottedBlack = false, frameEvents = emptyList(),
+            matchFinished = false, frameEvents = emptyList(),
             snookerRulesState = null, snookerRulesEvents = emptyList(),
             frameId = "${s.matchId}-frame-${s.frameNumber + 1}")
         return MatchSession(next, session.undo + MatchEvent("New frame", s))
