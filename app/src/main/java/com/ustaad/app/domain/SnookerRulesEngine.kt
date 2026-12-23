@@ -240,17 +240,18 @@ object SnookerRulesEngine {
         return SnookerRulesSession(previous.state, previous.events, session.undo.dropLast(1), session.matchId, session.frameId)
     }
 
+    /** Single source of truth for both the visible ball controls and accepted scoring actions. */
+    fun canPot(state: SnookerRulesState, ball: SnookerBall): Boolean =
+        !state.frameFinished && isActualBallOn(state, ball)
+
     private fun isActualBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean = when (s.ballOn) {
         BallOn.RED -> ball == SnookerBall.RED && s.redsRemaining > 0
         BallOn.ANY_COLOUR -> ball.isColour && ball in s.coloursOnTable
         else -> ball.name == s.ballOn.name && ball in s.coloursOnTable
     }
 
-    private fun isLegalBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean {
-        if (!isActualBallOn(s, ball)) return false
-        if (ball == SnookerBall.RED) return s.redsRemaining > 0
-        return ball in s.coloursOnTable
-    }
+    private fun isLegalBallOn(s: SnookerRulesState, ball: SnookerBall): Boolean =
+        canPot(s, ball)
 
     private fun record(
         session: SnookerRulesSession,
