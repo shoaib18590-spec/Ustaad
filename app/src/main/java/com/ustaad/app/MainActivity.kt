@@ -1541,19 +1541,22 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
             val selectedPeriodMatches = chartMatches.getOrNull(selectedBucket).orEmpty()
             val selectedMatch = selectedPeriodMatches.lastOrNull()
             if (selectedMatch != null) {
-                val selectedFrames = archive.frames.filter { it.matchId == selectedMatch.matchId }
+                val selectedMatchIds = selectedPeriodMatches.map { it.matchId }.toSet()
+                val selectedFrames = archive.frames.filter { it.matchId in selectedMatchIds }
                 val shPoints = selectedFrames.sumOf { it.shoaibScore }
                 val naPoints = selectedFrames.sumOf { it.naeemScore }
+                val shFramesWon = selectedPeriodMatches.sumOf { it.shoaibFramesWon }
+                val naFramesWon = selectedPeriodMatches.sumOf { it.naeemFramesWon }
                 Text(
                     "${chart.third.getOrNull(selectedBucket) ?: "SELECTED PERIOD"}  •  ${selectedPeriodMatches.size} MATCHES",
                     color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RecordDisplayCompact("SHO", "FRAMES WON", selectedMatch.shoaibFramesWon.toString(), Color(0xFF35E45D), Modifier.weight(1f))
-                    RecordDisplayCompact("NAE", "FRAMES WON", selectedMatch.naeemFramesWon.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+                    RecordDisplayCompact("SHO", "FRAMES WON", shFramesWon.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+                    RecordDisplayCompact("NAE", "FRAMES WON", naFramesWon.toString(), Color(0xFFFF555D), Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("LATEST MATCH POINTS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("PERIOD POINTS SCORED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text("$shPoints  -  $naPoints", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
