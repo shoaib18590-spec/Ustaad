@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -976,22 +978,15 @@ private fun DashboardScreen(
     )
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 620.dp
-        val logoHeight = if (compact) 42.dp else 54.dp
         val portraitSize = if (compact) 52.dp else 64.dp
         val selectorHeight = if (compact) 48.dp else 58.dp
-        val tileHeight = ((maxHeight - logoHeight - portraitSize - selectorHeight - 92.dp) / 3)
+        val tileHeight = ((maxHeight - portraitSize - selectorHeight - 92.dp) / 3)
             .coerceIn(62.dp, 112.dp)
         Column(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
-                painter = painterResource(R.drawable.ustaad_logo_original),
-                contentDescription = "USTAAD",
-                modifier = Modifier.fillMaxWidth(.62f).height(logoHeight),
-                contentScale = ContentScale.Fit
-            )
             Row(
                 Modifier.fillMaxWidth().height(portraitSize + 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -1067,11 +1062,21 @@ private fun DashboardImageTile(
         color = Color.Transparent
     ) {
         Box(Modifier.fillMaxSize()) {
+            val removeBlackBackdrop = image == R.drawable.screen_all_matches || image == R.drawable.screen_frame_details
+            val backdropKey = if (removeBlackBackdrop) ColorFilter.colorMatrix(
+                ColorMatrix(floatArrayOf(
+                    1f, 0f, 0f, 0f, 0f,
+                    0f, 1f, 0f, 0f, 0f,
+                    0f, 0f, 1f, 0f, 0f,
+                    1.5f, 1.5f, 1.5f, 0f, -0.12f
+                ))
+            ) else null
             Image(
                 painter = painterResource(image),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
+                colorFilter = backdropKey
             )
             if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
         }
@@ -1843,14 +1848,14 @@ private fun RecordsScreen(archive: MatchArchive, onBack: () -> Unit) {
 private fun RecordDisplay(icon: String, label: String, value: String, accent: Color, subtitle: String) {
     Box(
         Modifier.fillMaxWidth().height(270.dp)
-            .shadow(10.dp, RoundedCornerShape(20.dp))
-            .border(1.5.dp, accent.copy(alpha = .9f), RoundedCornerShape(20.dp)),
+            .shadow(10.dp, RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(R.drawable.wreath),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(.72f).height(270.dp)
+                .border(1.5.dp, accent.copy(alpha = .9f), RoundedCornerShape(8.dp)),
             contentScale = ContentScale.Fit
         )
         Column(
