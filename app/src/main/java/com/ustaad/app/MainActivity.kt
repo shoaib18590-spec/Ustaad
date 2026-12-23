@@ -1302,8 +1302,6 @@ private fun ScoreboardScreen(
     onRulesFoul: (Int) -> Unit
 ) {
     var showFoulEntry by remember { mutableStateOf(false) }
-    var showRedCountEntry by remember { mutableStateOf(false) }
-    var selectedRedCount by remember { mutableIntStateOf(1) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -1365,13 +1363,8 @@ private fun ScoreboardScreen(
                     row.forEach { ball ->
                         SnookerBallButton(
                             ball,
-                            enabled = SnookerRulesEngine.canPot(rules, ball),
-                            onClick = {
-                                if (ball == SnookerBall.RED) {
-                                    selectedRedCount = 1
-                                    showRedCountEntry = true
-                                } else onPotBall(ball, 0)
-                            }
+                            enabled = !rules.frameFinished,
+                            onClick = { onPotBall(ball, if (ball == SnookerBall.RED) 1 else 0) }
                         )
                     }
                     if (index == 1) CueBallButton(enabled = !rules.frameFinished, onClick = onEndVisit)
@@ -1394,41 +1387,6 @@ private fun ScoreboardScreen(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.width(240.dp))
         }
-    }
-    if (showRedCountEntry) {
-        val maximumReds = rules?.redsRemaining?.coerceAtMost(15) ?: 1
-        AlertDialog(
-            onDismissRequest = { showRedCountEntry = false },
-            title = { Text("REDS POTTED IN THIS STROKE") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..maximumReds).toList().chunked(5).forEach { rowCounts ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            rowCounts.forEach { count ->
-                                NeonActionButton(
-                                    count.toString(),
-                                    { selectedRedCount = count },
-                                    Modifier.weight(1f),
-                                    selected = selectedRedCount == count,
-                                    compact = true
-                                )
-                            }
-                            repeat(5 - rowCounts.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                    Text("Choose how many reds fell from this single shot.", color = Muted, fontSize = 10.sp)
-                }
-            },
-            confirmButton = {
-                ArtworkButton(R.drawable.action_confirm, "Confirm reds", {
-                    onPotBall(SnookerBall.RED, selectedRedCount)
-                    showRedCountEntry = false
-                }, Modifier.width(112.dp), enabled = selectedRedCount in 1..maximumReds)
-            },
-            dismissButton = {
-                ArtworkButton(R.drawable.action_cancel, "Cancel", { showRedCountEntry = false }, Modifier.width(112.dp))
-            }
-        )
     }
     if (showFoulEntry) {
         AlertDialog(
