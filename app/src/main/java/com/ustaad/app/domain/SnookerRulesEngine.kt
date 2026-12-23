@@ -49,7 +49,6 @@ data class SnookerRulesState(
     ),
     val ballOn: BallOn = BallOn.RED,
     val declaredColourOn: SnookerBall? = null,
-    val respottedBlack: Boolean = false,
     val currentBreak: Int = 0,
     val highestBreak: Map<PlayerId, Int> = mapOf(PlayerId.ONE to 0, PlayerId.TWO to 0),
     val frameFinished: Boolean = false,
@@ -145,7 +144,6 @@ object SnookerRulesEngine {
             highestBreak = updatedHighest,
             frameFinished = false,
             frameWinner = null,
-            respottedBlack = false
         )
         return record(session, next, RulesEventType.POT, timestampMillis, pottedBalls.toList(),
             points = points, redCount = redCount)
@@ -183,7 +181,6 @@ object SnookerRulesEngine {
             activePlayer = opponent,
             currentBreak = 0,
             declaredColourOn = null,
-            respottedBlack = false,
             frameFinished = false,
             frameWinner = null
         )
