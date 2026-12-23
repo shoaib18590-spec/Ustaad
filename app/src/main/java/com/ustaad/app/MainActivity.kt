@@ -368,7 +368,10 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         session = session,
                         archive = archive,
                         onDashboard = { selectedTab = AppTab.DASHBOARD },
-                        onNewMatch = { beginNewMatch() }
+                        onNewMatch = { beginNewMatch() },
+                        onStatistics = { selectedTab = AppTab.STATISTICS },
+                        onAnalytics = { selectedTab = AppTab.PLAYER_ANALYTICS },
+                        onHistory = { selectedTab = AppTab.HISTORY }
                     )
                     AppTab.STATISTICS -> StatisticsScreen(archive, session) { selectedTab = AppTab.DASHBOARD }
                     AppTab.PLAYER_ANALYTICS -> PlayerAnalyticsScreen(archive, session) { selectedTab = AppTab.DASHBOARD }
@@ -919,13 +922,19 @@ private fun MatchSummaryScreen(
     session: MatchSession,
     archive: MatchArchive,
     onDashboard: () -> Unit,
-    onNewMatch: () -> Unit
+    onNewMatch: () -> Unit,
+    onStatistics: () -> Unit,
+    onAnalytics: () -> Unit,
+    onHistory: () -> Unit
 ) {
     val state = session.state
     val shoaib = state.player(PlayerId.ONE)
     val naeem = state.player(PlayerId.TWO)
     val completedFrames = archive.frames.filter { it.matchId == state.matchId }
     val matchRecord = archive.matches.firstOrNull { it.matchId == state.matchId }
+    val completedAtMillis = matchRecord?.completedAtMillis
+        ?: completedFrames.maxOfOrNull { it.completedAtMillis }
+        ?: 0L
     val winner = when (matchRecord?.winner) {
         PlayerId.ONE -> "SHOAIB"
         PlayerId.TWO -> "NAEEM"
@@ -949,6 +958,12 @@ private fun MatchSummaryScreen(
         )
         NeonPanel("FINAL MATCH RESULT") {
             Text(winner, color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            if (completedAtMillis > 0L) {
+                Text(
+                    "COMPLETED  •  ${Instant.ofEpochMilli(completedAtMillis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}",
+                    color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(88.dp).clip(CircleShape), contentScale = ContentScale.Crop)
@@ -981,6 +996,11 @@ private fun MatchSummaryScreen(
                     }
                 }
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            ArtworkButton(R.drawable.statistics_button, "Statistics", onStatistics, Modifier.weight(1f))
+            ArtworkButton(R.drawable.player_analytics_button, "Player analytics", onAnalytics, Modifier.weight(1f))
+            ArtworkButton(R.drawable.match_history, "History", onHistory, Modifier.weight(1f))
         }
         ArtworkButton(R.drawable.action_new_match, "New match", onNewMatch, Modifier.fillMaxWidth())
         ArtworkButton(R.drawable.action_home, "Home", onDashboard, Modifier.fillMaxWidth())
