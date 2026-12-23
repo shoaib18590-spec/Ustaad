@@ -14,7 +14,7 @@
 
 1. Branded splash and startup recovery.
 2. Dashboard / Match Centre with fixed player portraits, inline break-off selector, New Match, Resume Match and shortcuts.
-3. Live scoring with seven ball controls, multi-red strokes, ball-on and reds-remaining state, recent events, Undo, End Visit and the four-choice 4–7 foul picker.
+3. Live scoring with seven ball controls, single-stroke multiple-red selection, reds remaining, Undo, End Visit and the four-choice 4–7 foul picker. Ball-on remains internal rules state and is not displayed.
 4. Simple foul picker with four penalties (4, 5, 6 or 7), awarded directly to the opponent. No miss recording or free-ball play.
 5. Frame completion with winner, score, Next Frame and End Match.
 6. Match summary with completed-frame results and unfinished-frame disclosure.
@@ -44,7 +44,7 @@
 - Room contains completed-frame, completed-match and active-match tables.
 - SharedPreferences remains a backward-compatible recovery copy; startup reconciliation preserves the newer valid copy.
 - Backup restore validates the archive and active session before committing and retains recovery copies when replacement is explicitly approved.
-- Automatic destructive trial-data reset is not called during startup.
+- Synthetic trial-history generation and trial-cleanup code have been removed. Fresh installs start with an empty archive; existing saved records are not automatically cleared.
 
 ## Implementation close-out
 
