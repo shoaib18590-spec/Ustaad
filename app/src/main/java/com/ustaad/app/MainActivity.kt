@@ -870,16 +870,21 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, 
     val playerBreaks = buildBreakDetails(archive, session).filter { it.player == player }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenBackHeader("PLAYER ANALYTICS", onBack)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NeonActionButton("SHOAIB", { player = PlayerId.ONE }, Modifier.weight(1f), selected = player == PlayerId.ONE, compact = true)
-            NeonActionButton("NAEEM", { player = PlayerId.TWO }, Modifier.weight(1f), accent = Color(0xFFFF6268), selected = player == PlayerId.TWO, compact = true)
+        Row(
+            Modifier.fillMaxWidth().height(94.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            DashboardImageTile(
+                R.drawable.shoaib_button, "SHOAIB", "", { player = PlayerId.ONE },
+                Modifier.weight(1f).fillMaxHeight(),
+                selected = player == PlayerId.ONE
+            )
+            DashboardImageTile(
+                R.drawable.naeem_button, "NAEEM", "", { player = PlayerId.TWO },
+                Modifier.weight(1f).fillMaxHeight(),
+                selected = player == PlayerId.TWO
+            )
         }
-        Image(
-            painterResource(playerPortraitResource(player)),
-            contentDescription = null,
-            modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally).clip(CircleShape),
-            contentScale = ContentScale.Crop
-        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "POINTS", points.toString(), Gold, Modifier.weight(1f))
             RecordDisplayCompact(if (player == PlayerId.ONE) "SHOAIB" else "NAEEM", "BEST BREAK", highest.toString(), Gold, Modifier.weight(1f))
