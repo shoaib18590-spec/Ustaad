@@ -331,7 +331,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             }
                         },
                     )
-                    AppTab.RIVALRY -> RivalryScreen(archive, period, { period = it }) { matchId -> historyMatchToExpand = matchId; selectedTab = AppTab.HISTORY }
+                    AppTab.RIVALRY -> RivalryScreen(archive, period) { period = it }
                     AppTab.HISTORY -> HistoryScreen(
                         archive = archive,
                         activeMatchId = session.state.matchId.takeIf { hasActiveMatch() },
@@ -655,73 +655,57 @@ private fun FrameCompleteScreen(
 @Composable
 private fun BreakDetailsScreen(archive: MatchArchive, session: MatchSession, onBack: () -> Unit) {
     val breaks = remember(archive, session.state.snookerRulesEvents) { buildBreakDetails(archive, session) }
-    var expanded by remember { mutableIntStateOf(-1) }
-    var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
+    val shoaibBreaks = breaks.filter { it.player == PlayerId.ONE }
+    val naeemBreaks = breaks.filter { it.player == PlayerId.TWO }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         ScreenBackHeader("BREAK DETAILS", onBack)
-        Text("${breaks.size} recorded scoring visits", color = Muted, fontSize = 11.sp)
-        if (breaks.isEmpty()) {
-            NeonPanel("NO BREAKS RECORDED") {
-                Text("Scoring visits will appear here as ball-by-ball frames are completed.", color = Muted)
-            }
-        } else {
-            breaks.forEachIndexed { index, item ->
-                val playerName = if (item.player == PlayerId.ONE) "SHOAIB" else "NAEEM"
-                NeonPanel("$playerName  •  BREAK ${item.score}") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("FRAME ${item.frameId.substringAfterLast("frame-", "1")}", color = Muted, fontSize = 10.sp)
-                        Text(
-                            Instant.ofEpochMilli(item.timestampMillis).atZone(ZoneId.systemDefault())
-                                .format(DateTimeFormatter.ofPattern("dd MMM  HH:mm")),
-                            color = Muted, fontSize = 10.sp
-                        )
-                    }
-                    val sequence = item.events.filter { it.type == RulesEventType.POT }.flatMap { event ->
-                        event.balls.flatMap { ball ->
-                            if (ball == SnookerBall.RED) List(event.redCount) { ball }
-                            else listOf(ball)
-                        }
-                    }
-                    Text(sequence.joinToString("  •  ") { it.name }, color = Cream, fontSize = 11.sp)
-                    NeonActionButton(
-                        if (expanded == index) "HIDE EVENT DETAILS" else "VIEW EVENT DETAILS",
-                        { expanded = if (expanded == index) -1 else index },
-                        Modifier.fillMaxWidth(),
-                        compact = true
-                    )
-                    if (expanded == index) {
-                        item.events.forEach { event ->
-                            TextButton(
-                                onClick = { selectedEvent = event },
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                            ) {
-                                Text(
-                                    "${event.sequence}. ${event.type}  •  +${event.points}  •  ${event.balls.joinToString()}",
-                                    color = Cream, fontSize = 10.sp
-                                )
+        Text("${breaks.size} recorded visits across both players", color = Muted, fontSize = 11.sp)
+
+        @Composable
+        fun PlayerVisits(title: String, visits: List<BreakDetailItem>, accent: Color) {
+            NeonPanel("$title  •  ${visits.size} VISITS") {
+                if (visits.isEmpty()) {
+                    Text("No scoring visits recorded yet.", color = Muted, fontSize = 11.sp)
+                } else {
+                    visits.forEachIndexed { index, item ->
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .border(1.dp, accent.copy(alpha = .45f), RoundedCornerShape(10.dp))
+                                .background(Color(0x55031D14), RoundedCornerShape(10.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("VISIT ${index + 1}  •  FRAME ${item.frameId.substringAfterLast("frame-", "1")}", color = accent, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                Text("+${item.score} POINTS", color = Gold, fontWeight = FontWeight.Black, fontSize = 13.sp)
                             }
+                            item.events.filter { it.type == RulesEventType.POT }.forEach { event ->
+                                val ballSequence = event.balls.flatMap { ball ->
+                                    if (ball == SnookerBall.RED) List(event.redCount) { "RED" } else listOf(ball.name)
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(ballSequence.joinToString("  •  "), color = Cream, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                    Text("+${event.points}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                }
+                            }
+                            val fouls = item.events.filter { it.type == RulesEventType.FOUL }
+                            fouls.forEach { event ->
+                                Text("FOUL  •  ${event.penalty} penalty points", color = Color(0xFFFF8585), fontSize = 10.sp)
+                            }
+                            Text(
+                                Instant.ofEpochMilli(item.timestampMillis).atZone(ZoneId.systemDefault())
+                                    .format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm")),
+                                color = Muted, fontSize = 9.sp
+                            )
                         }
                     }
                 }
             }
         }
-    }
-    selectedEvent?.let { event ->
-        AlertDialog(
-            onDismissRequest = { selectedEvent = null },
-            title = { Text("SCORING EVENT  ${event.sequence}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("${event.type}  •  ${event.player}", color = Gold, fontWeight = FontWeight.Bold)
-                    Text("Ball on: ${event.ballOn.name}", color = Cream)
-                    Text("Balls: ${event.balls.joinToString()}", color = Cream)
-                    Text("Points: +${event.points}  •  Penalty: ${event.penalty}", color = Cream)
-                    event.decision?.let { Text(it, color = Muted) }
-                    Text(Instant.ofEpochMilli(event.timestampMillis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss")), color = Muted, fontSize = 10.sp)
-                }
-            },
-            confirmButton = { TextButton(onClick = { selectedEvent = null }) { Text("CLOSE") } }
-        )
+
+        PlayerVisits("SHOAIB", shoaibBreaks, Color(0xFF42F477))
+        PlayerVisits("NAEEM", naeemBreaks, Color(0xFFFF777C))
     }
 }
 
@@ -995,8 +979,8 @@ private fun DashboardScreen(
         val logoHeight = if (compact) 42.dp else 54.dp
         val portraitSize = if (compact) 52.dp else 64.dp
         val selectorHeight = if (compact) 48.dp else 58.dp
-        val tileHeight = ((maxHeight - logoHeight - portraitSize - selectorHeight - 76.dp) / 5)
-            .coerceIn(48.dp, 76.dp)
+        val tileHeight = ((maxHeight - logoHeight - portraitSize - selectorHeight - 92.dp) / 3)
+            .coerceIn(62.dp, 112.dp)
         Column(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
@@ -1041,16 +1025,15 @@ private fun DashboardScreen(
                 Triple(R.drawable.player_analytics_button, "Player Analytics", onPlayerAnalytics),
                 Triple(R.drawable.screen_frame_details, "Break Details", onBreakDetails)
             )
-            actions.chunked(2).forEach { pair ->
+            actions.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(tileHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    pair.forEach { (image, label, callback) ->
+                    row.forEach { (image, label, callback) ->
                         DashboardImageTile(
                             image, label, "", callback,
                             Modifier.weight(1f).fillMaxHeight(),
                             enabled = label != "Resume Match" || active
                         )
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -1063,7 +1046,7 @@ private fun DashboardImageTile(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.height(146.dp),
     selected: Boolean = false,
     enabled: Boolean = true
 ) {
@@ -1079,7 +1062,7 @@ private fun DashboardImageTile(
     Surface(
         onClick = action,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(if (LocalCompactLayout.current) 126.dp else 146.dp),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(0.dp),
         color = Color.Transparent
     ) {
@@ -1255,9 +1238,7 @@ private fun ScoreboardScreen(
     onEndVisit: () -> Unit,
     onRulesFoul: (Int) -> Unit
 ) {
-    var showMenu by remember { mutableStateOf(false) }
     var showFoulEntry by remember { mutableStateOf(false) }
-    var selectedEvent by remember { mutableStateOf<RulesEvent?>(null) }
     val state = session.state
     val rules = state.snookerRulesState
     val leftId = state.frameBreaker
@@ -1268,31 +1249,10 @@ private fun ScoreboardScreen(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("FRAME ${state.frameNumber}", color = Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Text(if (rules != null) "BALL-BY-BALL" else "MATCH CENTRE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-            Box {
-                ArtworkButton(R.drawable.action_menu, "Menu", { showMenu = true }, Modifier.width(68.dp))
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("PAUSE / DASHBOARD") },
-                        onClick = { showMenu = false; onDashboard() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("MATCH STATISTICS") },
-                        onClick = { showMenu = false; onStatistics() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("SAVE & EXIT") },
-                        onClick = { showMenu = false; onSaveExit() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("END MATCH") },
-                        onClick = { showMenu = false; onEndMatch() }
-                    )
-                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1356,26 +1316,6 @@ private fun ScoreboardScreen(
             if (rules.frameFinished) {
                 Text("FRAME RECORDED", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
-            } else {
-                Text("RECENT EVENTS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                val recentEvents = session.state.snookerRulesEvents.takeLast(4).reversed()
-                if (recentEvents.isEmpty()) {
-                    Text("No scoring events yet.", color = Muted, fontSize = 10.sp)
-                } else {
-                    recentEvents.forEach { event ->
-                        TextButton(
-                            onClick = { selectedEvent = event },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                        ) {
-                            Text(
-                                "${event.sequence}. ${event.player} • ${event.type} • +${event.points}",
-                                color = Cream,
-                                fontSize = 10.sp,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
             }
         }
         if (state.frameFinished && rules == null) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
@@ -1428,42 +1368,7 @@ private fun ScoreboardScreen(
             }
         )
     }
-    selectedEvent?.let { event ->
-        val isLatest = event.eventId == session.state.snookerRulesEvents.lastOrNull()?.eventId
-        AlertDialog(
-            onDismissRequest = { selectedEvent = null },
-            title = { Text("EVENT #${event.sequence}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("PLAYER  •  ${if (event.player == PlayerId.ONE) "SHOAIB" else "NAEEM"}", color = Gold, fontWeight = FontWeight.Bold)
-                    Text("ACTION  •  ${event.type}", color = Cream)
-                    Text("BALLS  •  ${event.balls.joinToString().ifBlank { "None" }}", color = Cream)
-                    Text("BALL ON  •  ${event.ballOn.name}", color = Cream)
-                    Text("POINTS  •  +${event.points}   PENALTY  •  ${event.penalty}", color = Cream)
-                    event.foul?.let { Text("FOUL  •  ${it.name}", color = Color(0xFFFF7777)) }
-                    event.decision?.let { Text("DECISION  •  $it", color = Muted) }
-                    Text(
-                        Instant.ofEpochMilli(event.timestampMillis).atZone(ZoneId.systemDefault())
-                            .format(DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss")),
-                        color = Muted, fontSize = 10.sp
-                    )
-                }
-            },
-            confirmButton = {
-                if (isLatest) {
-                    ArtworkButton(R.drawable.action_undo, "Undo event", {
-                        onUndo()
-                        selectedEvent = null
-                    }, Modifier.width(112.dp))
-                } else {
-                    ArtworkButton(R.drawable.action_cancel, "Close event details", { selectedEvent = null }, Modifier.width(112.dp))
-                }
-            },
-            dismissButton = {
-                if (isLatest) ArtworkButton(R.drawable.action_cancel, "Close event details", { selectedEvent = null }, Modifier.width(112.dp))
-            }
-        )
-    }
+
 }
 
 @Composable
@@ -1589,7 +1494,7 @@ private fun PlayerScorePanel(
 }
 
 @Composable
-private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit, onOpenMatch: (String) -> Unit) {
+private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit) {
     val wins = RivalryStats.calculateMatches(archive.matches, filter)
     val chart = matchArchiveChart(archive.matches, filter)
     val chartMatches = matchArchiveBucketMatches(archive.matches, filter)
@@ -1633,12 +1538,30 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
         NeonPanel("MATCHES WON • ${filter.name}") {
             Text("COMPLETED MATCHES IN THIS PERIOD", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
-            val selectedMatch = chartMatches.getOrNull(selectedBucket)?.lastOrNull()
+            val selectedPeriodMatches = chartMatches.getOrNull(selectedBucket).orEmpty()
+            val selectedMatch = selectedPeriodMatches.lastOrNull()
             if (selectedMatch != null) {
-                Text("Selected ${chart.third.getOrNull(selectedBucket) ?: "period"}  •  ${selectedMatch.completedFrameCount} frames", color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                NeonActionButton("OPEN MATCH HISTORY", { onOpenMatch(selectedMatch.matchId) }, Modifier.fillMaxWidth(), compact = true)
+                val selectedFrames = archive.frames.filter { it.matchId == selectedMatch.matchId }
+                val shPoints = selectedFrames.sumOf { it.shoaibScore }
+                val naPoints = selectedFrames.sumOf { it.naeemScore }
+                Text(
+                    "${chart.third.getOrNull(selectedBucket) ?: "SELECTED PERIOD"}  •  ${selectedPeriodMatches.size} MATCHES",
+                    color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RecordDisplayCompact("SHO", "FRAMES WON", selectedMatch.shoaibFramesWon.toString(), Color(0xFF35E45D), Modifier.weight(1f))
+                    RecordDisplayCompact("NAE", "FRAMES WON", selectedMatch.naeemFramesWon.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("LATEST MATCH POINTS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("$shPoints  -  $naPoints", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                }
+                Text(
+                    "LATEST MATCH  •  ${selectedMatch.completedFrameCount} COMPLETED FRAMES",
+                    color = Cream, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                )
             } else {
-                Text("Tap a period to inspect its latest completed match.", color = Muted, fontSize = 10.sp)
+                Text("Select a period on the chart to see its match breakdown here.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
