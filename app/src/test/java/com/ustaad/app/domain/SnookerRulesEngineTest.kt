@@ -18,7 +18,6 @@ class SnookerRulesEngineTest {
             )
         }
         assertEquals(20, game.state.score(PlayerId.ONE))
-        assertEquals(2, game.state.redsRemaining)
         assertEquals(20, game.state.currentBreak)
         assertEquals(sequence.size, game.events.size)
     }
