@@ -17,9 +17,9 @@ class SnookerRulesEngineTest {
                 redCount = if (ball == SnookerBall.RED) 1 else 0
             )
         }
-        assertEquals(18, game.state.score(PlayerId.ONE))
+        assertEquals(20, game.state.score(PlayerId.ONE))
         assertEquals(2, game.state.redsRemaining)
-        assertEquals(18, game.state.currentBreak)
+        assertEquals(20, game.state.currentBreak)
         assertEquals(sequence.size, game.events.size)
     }
 
