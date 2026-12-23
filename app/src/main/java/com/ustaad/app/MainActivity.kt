@@ -332,7 +332,15 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             }
                         },
                     )
-                    AppTab.RIVALRY -> RivalryScreen(archive, period) { period = it }
+                    AppTab.RIVALRY -> RivalryScreen(
+                        archive = archive,
+                        filter = period,
+                        onFilter = { period = it },
+                        onOpenMatch = { matchId ->
+                            historyMatchToExpand = matchId
+                            selectedTab = AppTab.HISTORY
+                        }
+                    )
                     AppTab.HISTORY -> HistoryScreen(
                         archive = archive,
                         activeMatchId = session.state.matchId.takeIf { hasActiveMatch() },
@@ -1535,7 +1543,12 @@ private fun PlayerScorePanel(
 }
 
 @Composable
-private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFilter: (HeadToHeadFilter) -> Unit) {
+private fun RivalryScreen(
+    archive: MatchArchive,
+    filter: HeadToHeadFilter,
+    onFilter: (HeadToHeadFilter) -> Unit,
+    onOpenMatch: (String) -> Unit
+) {
     val wins = RivalryStats.calculateMatches(archive.matches, filter)
     val chart = matchArchiveChart(archive.matches, filter)
     val chartMatches = matchArchiveBucketMatches(archive.matches, filter)
@@ -1603,6 +1616,12 @@ private fun RivalryScreen(archive: MatchArchive, filter: HeadToHeadFilter, onFil
                 Text(
                     "LATEST MATCH  •  ${selectedMatch.completedFrameCount} COMPLETED FRAMES",
                     color = Cream, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                )
+                ArtworkButton(
+                    R.drawable.screen_all_matches,
+                    "Open selected match",
+                    { onOpenMatch(selectedMatch.matchId) },
+                    Modifier.fillMaxWidth()
                 )
             } else {
                 Text("Select a period on the chart to see its match breakdown here.", color = Muted, fontSize = 10.sp)
@@ -1677,15 +1696,55 @@ private fun HistoryScreen(
 ) {
     var deleteTarget by remember { mutableStateOf<String?>(null) }
     var expandedMatch by remember(initialMatchId) { mutableStateOf(initialMatchId) }
+    var outcomeFilter by remember { mutableStateOf("ALL") }
+    var dateFilter by remember { mutableStateOf("ALL TIME") }
+    val today = LocalDate.now()
+    val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
     val allMatchIds = (archive.matches.map { it.matchId } + archive.frames.map { it.matchId }).distinct()
         .sortedByDescending { matchId ->
             archive.matches.firstOrNull { it.matchId == matchId }?.completedAtMillis
                 ?: archive.frames.filter { it.matchId == matchId }.maxOfOrNull { it.completedAtMillis }
                 ?: 0L
         }
-    val matchIds = allMatchIds
-    Column(Modifier.fillMaxSize()) {
+    val matchIds = allMatchIds.filter { matchId ->
+        val record = archive.matches.firstOrNull { it.matchId == matchId }
+        val framesForMatch = archive.frames.filter { it.matchId == matchId }
+        val shoaibFrames = record?.shoaibFramesWon ?: framesForMatch.count { it.winner == PlayerId.ONE }
+        val naeemFrames = record?.naeemFramesWon ?: framesForMatch.count { it.winner == PlayerId.TWO }
+        val winner = record?.winner ?: when {
+            shoaibFrames > naeemFrames -> PlayerId.ONE
+            naeemFrames > shoaibFrames -> PlayerId.TWO
+            else -> null
+        }
+        val latestMillis = record?.completedAtMillis ?: framesForMatch.maxOfOrNull { it.completedAtMillis } ?: 0L
+        val date = Instant.ofEpochMilli(latestMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        val outcomeMatches = when (outcomeFilter) {
+            "SHOAIB" -> winner == PlayerId.ONE
+            "NAEEM" -> winner == PlayerId.TWO
+            else -> true
+        }
+        val dateMatches = when (dateFilter) {
+            "WEEK" -> !date.isBefore(weekStart) && !date.isAfter(today)
+            "MONTH" -> date.year == today.year && date.month == today.month
+            "YEAR" -> date.year == today.year
+            else -> true
+        }
+        outcomeMatches && dateMatches
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("MATCH HISTORY", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("ALL", "SHOAIB", "NAEEM").forEach { option ->
+                NeonActionButton(option, { outcomeFilter = option }, Modifier.weight(1f),
+                    selected = outcomeFilter == option, compact = true)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("ALL TIME", "WEEK", "MONTH", "YEAR").forEach { option ->
+                NeonActionButton(option, { dateFilter = option }, Modifier.weight(1f),
+                    selected = dateFilter == option, compact = true)
+            }
+        }
         if (matchIds.isEmpty()) {
             Text("No matches found for this filter.", color = Muted, modifier = Modifier.padding(top = 12.dp))
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
