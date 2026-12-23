@@ -850,8 +850,11 @@ private fun PlayerAnalyticsScreen(archive: MatchArchive, session: MatchSession, 
         frames.flatMap { it.scoringEvents }.plus(live?.snookerRulesEvents.orEmpty())
             .filter { it.type == RulesEventType.POT && it.player == player }
             .sumOf { event ->
-                if (ball == SnookerBall.RED) if (SnookerBall.RED in event.balls) event.redCount else 0
-                else event.balls.count { it == ball }
+                if (ball == SnookerBall.RED) {
+                    if (SnookerBall.RED in event.balls) event.redCount.coerceAtLeast(1) else 0
+                } else {
+                    event.balls.count { it == ball }
+                }
             }
     }
     val playerBreaks = buildBreakDetails(archive, session).filter { it.player == player }
