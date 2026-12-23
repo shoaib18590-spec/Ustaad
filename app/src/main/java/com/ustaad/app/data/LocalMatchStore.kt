@@ -153,10 +153,10 @@ class LocalMatchStore(context: Context) {
     fun saveArchive(archive: MatchArchive) {
         val editor = prefs.edit()
         prefs.getString(KEY_ARCHIVE, null)?.let { old ->
-            val cleanOld = runCatching { decodeArchive(old).withoutDemoFrames() }.getOrNull()
+            val cleanOld = runCatching { decodeArchive(old) }.getOrNull()
             if (cleanOld != null) editor.putString(KEY_ARCHIVE_BACKUP, encodeArchive(cleanOld))
         }
-        editor.putString(KEY_ARCHIVE, encodeArchive(archive.withoutDemoFrames()))
+        editor.putString(KEY_ARCHIVE, encodeArchive(archive))
             .putLong(KEY_LAST_MODIFIED, System.currentTimeMillis())
             .apply()
     }
