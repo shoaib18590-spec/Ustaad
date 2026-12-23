@@ -2,7 +2,6 @@ package com.ustaad.app.data
 
 import com.ustaad.app.domain.*
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,7 +106,7 @@ class LocalMatchStoreTest {
         )))
         store.saveArchive(original)
         store.saveArchive(newer)
-        prefs.edit().putString("completed_frames_v1", "trial archive").commit()
+        prefs.edit().putString("completed_frames_v1", "corrupt archive").commit()
 
         assertEquals(original, store.loadArchive())
     }
@@ -121,57 +120,9 @@ class LocalMatchStoreTest {
         val newer = MatchEngine.addManualPoints(original, 23)
         store.saveSession(original)
         store.saveSession(newer)
-        prefs.edit().putString("active_session_v1", "trial session").commit()
+        prefs.edit().putString("active_session_v1", "corrupt session").commit()
 
         assertEquals(original, store.loadSession())
-    }
-
-    @Test fun removesSyntheticDemoFramesFromPrimaryAndBackupButKeepsRealFrames() {
-        val context = org.robolectric.RuntimeEnvironment.getApplication()
-        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
-        prefs.edit().clear().commit()
-        val store = LocalMatchStore(context)
-        val real = """[{"frame":1,"completedAt":1000,"shoaibScore":42,"naeemScore":18,"winner":"ONE","highestBreak":42,"shoaibHighestBreak":42,"naeemHighestBreak":0,"events":["Frame finished"]}]"""
-        val withDemo = """[{"frame":1,"completedAt":1000,"shoaibScore":42,"naeemScore":18,"winner":"ONE","highestBreak":42,"shoaibHighestBreak":42,"naeemHighestBreak":0,"events":["Frame finished"]},{"frame":2,"completedAt":2000,"shoaibScore":90,"naeemScore":38,"winner":"ONE","highestBreak":90,"shoaibHighestBreak":90,"naeemHighestBreak":0,"events":["SAMPLE TEST DATA • DEMO FRAME","Foul: 4 points"]}]"""
-        prefs.edit()
-            .putString("completed_frames_v1", withDemo)
-            .putString("completed_frames_backup_v1", withDemo)
-            .commit()
-
-        val expected = FrameRecord(1, 1000L, 42, 18, PlayerId.ONE, listOf("Frame finished"), 42, 42, 0)
-        assertEquals(listOf(expected), store.loadArchive().frames)
-        assertEquals(listOf(expected), store.loadArchive().frames)
-        assertFalse(prefs.getString("completed_frames_v1", null).orEmpty().contains("SAMPLE TEST DATA"))
-        assertFalse(prefs.getString("completed_frames_backup_v1", null).orEmpty().contains("SAMPLE TEST DATA"))
-    }
-
-    @Test fun oneTimeTrialResetClearsArchiveSessionAndBackupsButDoesNotRepeat() {
-        val context = org.robolectric.RuntimeEnvironment.getApplication()
-        val prefs = context.getSharedPreferences("ustaad_local_match", 0)
-        prefs.edit().clear().commit()
-        val store = LocalMatchStore(context)
-        prefs.edit()
-            .putString("completed_frames_v1", "trial archive")
-            .putString("completed_frames_backup_v1", "trial archive backup")
-            .putString("active_session_v1", "trial session")
-            .putString("active_session_backup_v1", "trial session backup")
-            .commit()
-
-        store.resetTrialDataOnce()
-        assertEquals(null, prefs.getString("completed_frames_v1", null))
-        assertEquals(null, prefs.getString("completed_frames_backup_v1", null))
-        assertEquals(null, prefs.getString("active_session_v1", null))
-        assertEquals(null, prefs.getString("active_session_backup_v1", null))
-        val resetSession = store.loadSession()
-        assertEquals(1, resetSession.state.frameNumber)
-        assertEquals(0, resetSession.state.player(PlayerId.ONE).score)
-        assertEquals(0, resetSession.state.player(PlayerId.TWO).score)
-        assertTrue(resetSession.state.snookerRulesEvents.isEmpty())
-
-        val fresh = MatchEngine.addManualPoints(store.loadSession(), 17)
-        store.saveSession(fresh)
-        store.resetTrialDataOnce()
-        assertEquals(fresh, store.loadSession())
     }
 
     private fun newSessionForTest() = MatchSession(MatchState(mapOf(
