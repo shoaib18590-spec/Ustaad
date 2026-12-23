@@ -88,14 +88,19 @@ class MainActivity : ComponentActivity() {
 fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
     val roomScope = rememberCoroutineScope()
     var roomReady by remember { mutableStateOf(false) }
+    var startupRecoveryWarning by remember { mutableStateOf<String?>(null) }
     var archive by remember { mutableStateOf(store.loadArchive()) }
     var selectedTab by remember { mutableStateOf(AppTab.DASHBOARD) }
     var historyMatchToExpand by remember { mutableStateOf<String?>(null) }
     var startingPlayer by remember { mutableStateOf(PlayerId.ONE) }
     var session by remember { mutableStateOf(store.loadSession()) }
     LaunchedEffect(Unit) {
-        runCatching { roomRepository.reconcile(store) }
-        runCatching { roomRepository.persist(store) }
+        val reconciliation = runCatching { roomRepository.reconcile(store) }
+        val persistence = runCatching { roomRepository.persist(store) }
+        val failure = reconciliation.exceptionOrNull() ?: persistence.exceptionOrNull()
+        startupRecoveryWarning = failure?.let {
+            "Your local match records remain available, but database synchronisation needs attention. You can retry or continue offline. ${it.message.orEmpty()}"
+        }
         archive = store.loadArchive()
         session = store.loadSession()
         roomReady = true
@@ -456,6 +461,32 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
         }
         }
         }
+    }
+
+    startupRecoveryWarning?.let { warning ->
+        AlertDialog(
+            onDismissRequest = { startupRecoveryWarning = null },
+            title = { Text("LOCAL DATA RECOVERY") },
+            text = { Text(warning) },
+            confirmButton = {
+                TextButton(onClick = { startupRecoveryWarning = null }) { Text("CONTINUE OFFLINE") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    roomScope.launch {
+                        val retry = runCatching {
+                            roomRepository.reconcile(store)
+                            roomRepository.persist(store)
+                        }
+                        startupRecoveryWarning = retry.exceptionOrNull()?.let {
+                            "Database synchronisation is still unavailable. Your local records remain available. ${it.message.orEmpty()}"
+                        }
+                        archive = store.loadArchive()
+                        session = store.loadSession()
+                    }
+                }) { Text("RETRY") }
+            }
+        )
     }
 
     if (showEndMatchConfirm) {
