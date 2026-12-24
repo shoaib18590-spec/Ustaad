@@ -65,31 +65,62 @@ def clean_external_dark_background(source: Path) -> Image.Image:
     if not all(max(pixel[:3]) <= 120 for pixel in corners):
         return image
 
-    threshold = 112
+    # Build the dark-pixel mask in Pillow's native code, then use a scanline
+    # flood fill from the outside edge. This keeps the operation efficient for
+    # the large supplied artwork while preserving enclosed dark details.
+    threshold = 104
+    dark = image.convert('L').point(lambda value: 255 if value <= threshold else 0).tobytes()
     visited = bytearray(width * height)
-    queue = deque()
+    stack = []
 
-    def add_if_background(x: int, y: int) -> None:
+    def is_background(x: int, y: int) -> bool:
         index = y * width + x
-        if visited[index]:
-            return
-        red, green, blue, alpha = pixels[x, y]
-        if alpha > 0 and max(red, green, blue) <= threshold:
-            visited[index] = 1
-            queue.append((x, y))
+        return bool(dark[index]) and not visited[index]
+
+    def fill_span(x: int, y: int):
+        if not is_background(x, y):
+            return None
+        left = x
+        while left > 0 and is_background(left - 1, y):
+            left -= 1
+        right = x
+        while right + 1 < width and is_background(right + 1, y):
+            right += 1
+        row_start = y * width
+        for current_x in range(left, right + 1):
+            visited[row_start + current_x] = 1
+        return left, right
 
     for x in range(width):
-        add_if_background(x, 0)
-        add_if_background(x, height - 1)
-    for y in range(height):
-        add_if_background(0, y)
-        add_if_background(width - 1, y)
+        if dark[x]:
+            stack.append((x, 0))
+        bottom = (height - 1) * width + x
+        if dark[bottom]:
+            stack.append((x, height - 1))
+    for y in range(1, height - 1):
+        if dark[y * width]:
+            stack.append((0, y))
+        right_edge = y * width + width - 1
+        if dark[right_edge]:
+            stack.append((width - 1, y))
 
-    while queue:
-        x, y = queue.popleft()
-        for ny in range(max(0, y - 1), min(height, y + 2)):
-            for nx in range(max(0, x - 1), min(width, x + 2)):
-                add_if_background(nx, ny)
+    while stack:
+        x, y = stack.pop()
+        span = fill_span(x, y)
+        if span is None:
+            continue
+        left, right = span
+        for adjacent_y in (y - 1, y + 1):
+            if adjacent_y < 0 or adjacent_y >= height:
+                continue
+            scan_x = max(0, left - 1)
+            scan_end = min(width - 1, right + 1)
+            while scan_x <= scan_end:
+                if is_background(scan_x, adjacent_y):
+                    stack.append((scan_x, adjacent_y))
+                    while scan_x <= scan_end and is_background(scan_x, adjacent_y):
+                        scan_x += 1
+                scan_x += 1
 
     removed = sum(visited)
     if removed == 0 or removed > width * height * 0.95:
