@@ -638,7 +638,7 @@ private fun SplashScreen() {
             painterResource(R.drawable.ustaad_splash_screen),
             contentDescription = "USTAAD splash screen",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
         CircularProgressIndicator(
             color = Gold,
@@ -666,12 +666,6 @@ private fun FrameCompleteScreen(
     ) {
         Text("FRAME COMPLETE", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text("🏆", color = Gold, fontSize = 54.sp)
-        Image(
-            painterResource(R.drawable.ustaad_logo_original),
-            contentDescription = "USTAAD",
-            modifier = Modifier.fillMaxWidth(.58f).height(80.dp),
-            contentScale = ContentScale.Fit
-        )
         NeonPanel("FRAME ${state.frameNumber} WINNER") {
             Text(
                 when (winner) {
@@ -694,7 +688,7 @@ private fun FrameCompleteScreen(
                 }
             }
         }
-        DashboardImageTile(R.drawable.action_next_frame, "NEXT FRAME", "Continue the open-ended match", onNextFrame)
+        DashboardImageTile(R.drawable.next_frame_button, "NEXT FRAME", "Continue the open-ended match", onNextFrame)
         DashboardImageTile(R.drawable.action_end_match, "END MATCH", "Finish and view match summary", onEndMatch)
     }
 }
@@ -790,8 +784,8 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenBackHeader("MATCH STATISTICS", onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            NeonActionButton("CAREER", { career = true }, Modifier.weight(1f), selected = career, compact = true)
-            NeonActionButton("CURRENT MATCH", { career = false }, Modifier.weight(1f), accent = Color(0xFF43D8FF), selected = !career, compact = true)
+            ArtworkButton(R.drawable.career_button, "Career", { career = true }, Modifier.weight(1f))
+            ArtworkButton(R.drawable.current_match_button, "Current match", { career = false }, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecordDisplayCompact("SHOAIB", "POINTS SCORED", shoaibPoints.toString(), Color(0xFF35E45D), Modifier.weight(1f))
@@ -1078,8 +1072,8 @@ private fun DashboardScreen(
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("WHO BREAKS OFF?", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 Row(Modifier.fillMaxWidth().height(selectorHeight), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardImageTile(R.drawable.shoaib_button, "Shoaib", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.ONE)
-                    DashboardImageTile(R.drawable.naeem_button, "Naeem", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.TWO)
+                    DashboardImageTile(R.drawable.shoaib_breaks_button, "Shoaib's break", "", { onStartingPlayerChange(PlayerId.ONE) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.ONE)
+                    DashboardImageTile(R.drawable.naeem_breaks_button, "Naeem's break", "", { onStartingPlayerChange(PlayerId.TWO) }, Modifier.weight(1f).fillMaxHeight(), selected = startingPlayer == PlayerId.TWO)
                 }
             }
             val actions = listOf(
@@ -1148,7 +1142,7 @@ private fun DashboardImageTile(
                 painter = painterResource(image),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.FillBounds,
                 colorFilter = backdropKey
             )
             if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
@@ -1183,7 +1177,11 @@ private fun ArtworkButton(
         val removeBlackBackdrop = image == R.drawable.weekly_statistics ||
             image == R.drawable.monthly_statistics || image == R.drawable.yearly_statistics ||
             image == R.drawable.home_button || image == R.drawable.live_button ||
-            image == R.drawable.head_to_head_button || image == R.drawable.match_history
+            image == R.drawable.head_to_head_button || image == R.drawable.match_history ||
+            image == R.drawable.next_frame_button || image == R.drawable.live_button ||
+            image == R.drawable.career_button || image == R.drawable.current_match_button ||
+            image == R.drawable.end_frame_button || image == R.drawable.shoaib_breaks_button ||
+            image == R.drawable.naeem_breaks_button
         val artworkFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
             1f, 0f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f, 0f,
@@ -1194,7 +1192,7 @@ private fun ArtworkButton(
             painter = painterResource(image),
             contentDescription = label,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.FillBounds,
             colorFilter = artworkFilter
         )
     }
@@ -1353,7 +1351,7 @@ private fun ScoreboardScreen(
 
         if (rules == null) {
             if (leftPlayer.score == 0 && rightPlayer.score == 0 && !state.frameFinished) {
-                ArtworkButton(R.drawable.action_live, "Live scoring", onStartRules, Modifier.fillMaxWidth())
+                ArtworkButton(R.drawable.live_button, "Live scoring", onStartRules, Modifier.fillMaxWidth())
                 Text("Seven individual ball controls • automatic scoring • visit stays open until ended",
                     color = Muted, fontSize = 11.sp)
             } else {
@@ -1402,11 +1400,11 @@ private fun ScoreboardScreen(
             }
             if (rules.frameFinished) {
                 Text("FRAME RECORDED", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                NeonActionButton("NEXT FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
+                ArtworkButton(R.drawable.next_frame_button, "Next frame", onNewFrame, Modifier.fillMaxWidth())
             }
         }
-        if (state.frameFinished && rules == null) NeonActionButton("NEW FRAME", onNewFrame, Modifier.fillMaxWidth(), Color(0xFFFFC857))
-        else if (!state.frameFinished) NeonActionButton("END FRAME", onEnd, Modifier.fillMaxWidth(), Color(0xFFFF555D), outlined = true)
+        if (state.frameFinished && rules == null) ArtworkButton(R.drawable.next_frame_button, "Next frame", onNewFrame, Modifier.fillMaxWidth())
+        else if (!state.frameFinished) ArtworkButton(R.drawable.end_frame_button, "End frame", onEnd, Modifier.fillMaxWidth())
         if (rules != null && !rules.frameFinished) {
             Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
         }
@@ -1789,8 +1787,8 @@ private fun HistoryScreen(
                     item(key = "summary-$matchId") {
                         val shoaibHighest = frames.maxOfOrNull { it.shoaibHighestBreak } ?: 0
                         val naeemHighest = frames.maxOfOrNull { it.naeemHighestBreak } ?: 0
-                        val shoaibFouls = frames.sumOf { frame -> frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE } }
-                        val naeemFouls = frames.sumOf { frame -> frame.scoringEvents.count { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO } }
+                        val shoaibFouls = frames.sumOf { frame -> frame.scoringEvents.filter { it.type == RulesEventType.FOUL && it.player == PlayerId.ONE }.sumOf { it.penalty } }
+                        val naeemFouls = frames.sumOf { frame -> frame.scoringEvents.filter { it.type == RulesEventType.FOUL && it.player == PlayerId.TWO }.sumOf { it.penalty } }
                         NeonPanel("MATCH SUMMARY") {
                             Text("FINAL SCORE  •  SHOAIB  $sh  -  $na  NAEEM", color = Cream, fontSize = 15.sp, fontWeight = FontWeight.Black)
                             HorizontalDivider(color = Gold.copy(alpha=.28f))
@@ -1798,12 +1796,12 @@ private fun HistoryScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("SHOAIB", color = Color(0xFF40E76D), fontWeight = FontWeight.Black, fontSize = 11.sp)
                                     Text("Highest break  $shoaibHighest", color = Cream, fontSize = 12.sp)
-                                    Text("Fouls  $shoaibFouls", color = Muted, fontSize = 12.sp)
+                                    Text("Foul points  $shoaibFouls", color = Muted, fontSize = 12.sp)
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("NAEEM", color = Color(0xFFFF666B), fontWeight = FontWeight.Black, fontSize = 11.sp)
                                     Text("Highest break  $naeemHighest", color = Cream, fontSize = 12.sp)
-                                    Text("Fouls  $naeemFouls", color = Muted, fontSize = 12.sp)
+                                    Text("Foul points  $naeemFouls", color = Muted, fontSize = 12.sp)
                                 }
                             }
                         }
