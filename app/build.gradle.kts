@@ -30,6 +30,13 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric downloads its Android SDK jars at test runtime. Use the
+        // canonical Maven Central endpoint instead of repo1, which is blocked
+        // by some CI network routes and causes every Robolectric test to fail
+        // before the test code is executed.
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
     }
 }
 
