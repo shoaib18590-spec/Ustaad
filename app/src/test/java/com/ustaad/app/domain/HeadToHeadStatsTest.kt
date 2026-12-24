@@ -42,6 +42,42 @@ class HeadToHeadStatsTest {
         assertEquals(listOf("m2", "m3", "m4", "m5"), yearly.map { it.matchId })
     }
 
+    @Test fun headToHeadFrameWinsUpdateFromCompletedFramesWithoutWaitingForMatchEnd() {
+        val today = LocalDate.now(zone)
+        val frames = listOf(
+            FrameRecord(
+                frameNumber = 1, completedAtMillis = today.atStartOfDay(zone).toInstant().toEpochMilli(),
+                shoaibScore = 72, naeemScore = 31, winner = PlayerId.ONE,
+                events = emptyList(), highestBreak = 45, matchId = "still-open-match",
+                frameId = "still-open-match-frame-1"
+            ),
+            FrameRecord(
+                frameNumber = 2, completedAtMillis = today.atStartOfDay(zone).plusSeconds(3600).toInstant().toEpochMilli(),
+                shoaibScore = 18, naeemScore = 88, winner = PlayerId.TWO,
+                events = emptyList(), highestBreak = 63, matchId = "still-open-match",
+                frameId = "still-open-match-frame-2"
+            ),
+            FrameRecord(
+                frameNumber = 3, completedAtMillis = today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+                shoaibScore = 54, naeemScore = 20, winner = PlayerId.ONE,
+                events = emptyList(), highestBreak = 38, matchId = "previous-day-match",
+                frameId = "previous-day-match-frame-1"
+            )
+        )
+
+        val weekly = RivalryStats.calculate(frames, RivalryPeriod.WEEKLY, today, zone)
+        val monthly = RivalryStats.calculate(frames, RivalryPeriod.MONTHLY, today, zone)
+        val yearly = RivalryStats.calculate(frames, RivalryPeriod.YEARLY, today, zone)
+
+        // The open match has no MatchRecord yet, but both completed frames count immediately.
+        assertEquals(1, weekly.shoaib)
+        assertEquals(1, weekly.naeem)
+        assertEquals(2, monthly.shoaib)
+        assertEquals(1, monthly.naeem)
+        assertEquals(2, yearly.shoaib)
+        assertEquals(1, yearly.naeem)
+    }
+
     @Test fun weeklyMonthlyAndYearlyFiltersCalculateCompletedMatchWinners() {
         val today = LocalDate.now(zone)
         val matches = listOf(
