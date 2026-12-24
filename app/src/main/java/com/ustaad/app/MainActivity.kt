@@ -634,6 +634,14 @@ private fun SplashScreen() {
         Modifier.fillMaxSize().background(Baize),
         contentAlignment = Alignment.Center
     ) {
+        // Fill the unused letterbox area with a cropped background layer.
+        // The foreground layer remains complete and undistorted, so neither person is cropped.
+        Image(
+            painterResource(R.drawable.ustaad_splash_screen),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
         Image(
             painterResource(R.drawable.ustaad_splash_screen),
             contentDescription = "USTAAD splash screen",
@@ -1129,22 +1137,11 @@ private fun DashboardImageTile(
         color = Color.Transparent
     ) {
         Box(Modifier.fillMaxSize()) {
-            val removeBlackBackdrop = image == R.drawable.screen_all_matches || image == R.drawable.screen_frame_details ||
-                image == R.drawable.shoaib_breaks_button || image == R.drawable.naeem_breaks_button
-            val backdropKey = if (removeBlackBackdrop) ColorFilter.colorMatrix(
-                ColorMatrix(floatArrayOf(
-                    1f, 0f, 0f, 0f, 0f,
-                    0f, 1f, 0f, 0f, 0f,
-                    0f, 0f, 1f, 0f, 0f,
-                    1.5f, 1.5f, 1.5f, 0f, -0.42f
-                ))
-            ) else null
             Image(
                 painter = painterResource(image),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds,
-                colorFilter = backdropKey
+                contentScale = ContentScale.Fit
             )
             if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
         }
@@ -1175,26 +1172,11 @@ private fun ArtworkButton(
         shape = RoundedCornerShape(12.dp),
         color = Color.Transparent
     ) {
-        val removeBlackBackdrop = image == R.drawable.weekly_statistics ||
-            image == R.drawable.monthly_statistics || image == R.drawable.yearly_statistics ||
-            image == R.drawable.home_button || image == R.drawable.live_button ||
-            image == R.drawable.head_to_head_button || image == R.drawable.match_history ||
-            image == R.drawable.next_frame_button || image == R.drawable.live_button ||
-            image == R.drawable.career_button || image == R.drawable.current_match_button ||
-            image == R.drawable.end_frame_button || image == R.drawable.shoaib_breaks_button ||
-            image == R.drawable.naeem_breaks_button
-        val artworkFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-            1f, 0f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f, 0f,
-            0f, 0f, 1f, 0f, 0f,
-            1.5f, 1.5f, 1.5f, 0f, -0.42f
-        ))) else null
         Image(
             painter = painterResource(image),
             contentDescription = label,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds,
-            colorFilter = artworkFilter
+            contentScale = ContentScale.Fit
         )
     }
 }
