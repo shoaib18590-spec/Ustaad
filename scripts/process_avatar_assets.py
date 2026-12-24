@@ -1,6 +1,6 @@
 from collections import deque
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'app' / 'src' / 'main' / 'res'
@@ -62,14 +62,24 @@ def clean_external_dark_background(source: Path) -> Image.Image:
         pixels[0, 0], pixels[width - 1, 0],
         pixels[0, height - 1], pixels[width - 1, height - 1],
     )
-    if not all(max(pixel[:3]) <= 120 for pixel in corners):
+    # Only key neutral black/charcoal. Dark green artwork must never be mistaken
+    # for a black backdrop, even when it touches the image edge.
+    if not all(
+        max(pixel[:3]) <= 120 and max(pixel[:3]) - min(pixel[:3]) <= 48
+        for pixel in corners
+    ):
         return image
 
-    # Build the dark-pixel mask in Pillow's native code, then use a scanline
+    # Build a neutral-dark mask in Pillow's native code, then use a scanline
     # flood fill from the outside edge. This keeps the operation efficient for
-    # the large supplied artwork while preserving enclosed dark details.
-    threshold = 104
-    dark = image.convert('L').point(lambda value: 255 if value <= threshold else 0).tobytes()
+    # large artwork and protects dark green, gold and other coloured details.
+    red, green, blue = image.convert('RGB').split()
+    brightest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    darkest = ImageChops.darker(ImageChops.darker(red, green), blue)
+    spread = ImageChops.subtract(brightest, darkest)
+    dark_brightness = brightest.point(lambda value: 255 if value <= 120 else 0)
+    neutral = spread.point(lambda value: 255 if value <= 48 else 0)
+    dark = ImageChops.multiply(dark_brightness, neutral).tobytes()
     visited = bytearray(width * height)
     stack = []
 
