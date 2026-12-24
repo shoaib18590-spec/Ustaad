@@ -9,6 +9,12 @@ android {
     namespace = "com.ustaad.app"
     compileSdk = 35
 
+    // Generated transparent copies of supplied button artwork are prepared by
+    // scripts/process_avatar_assets.py before CI builds the Android resources.
+    sourceSets.getByName("main").res.srcDir(
+        layout.buildDirectory.dir("generated/ustaadArtworkRes")
+    )
+
     defaultConfig {
         applicationId = "com.ustaad.app"
         minSdk = 28
