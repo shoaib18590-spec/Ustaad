@@ -1129,7 +1129,8 @@ private fun DashboardImageTile(
         color = Color.Transparent
     ) {
         Box(Modifier.fillMaxSize()) {
-            val removeBlackBackdrop = image == R.drawable.screen_all_matches || image == R.drawable.screen_frame_details
+            val removeBlackBackdrop = image == R.drawable.screen_all_matches || image == R.drawable.screen_frame_details ||
+                image == R.drawable.shoaib_breaks_button || image == R.drawable.naeem_breaks_button
             val backdropKey = if (removeBlackBackdrop) ColorFilter.colorMatrix(
                 ColorMatrix(floatArrayOf(
                     1f, 0f, 0f, 0f, 0f,
