@@ -1110,6 +1110,20 @@ private fun DashboardScreen(
     }
 }
 
+private fun cleanArtworkResource(image: Int): Int = when (image) {
+    R.drawable.live_button -> R.drawable.live_button_clean
+    R.drawable.action_foul -> R.drawable.action_foul_clean
+    R.drawable.action_undo -> R.drawable.action_undo_clean
+    R.drawable.action_end_match -> R.drawable.action_end_match_clean
+    R.drawable.end_frame_button -> R.drawable.end_frame_button_clean
+    R.drawable.next_frame_button -> R.drawable.next_frame_button_clean
+    R.drawable.career_button -> R.drawable.career_button_clean
+    R.drawable.current_match_button -> R.drawable.current_match_button_clean
+    R.drawable.shoaib_breaks_button -> R.drawable.shoaib_breaks_button_clean
+    R.drawable.naeem_breaks_button -> R.drawable.naeem_breaks_button_clean
+    else -> image
+}
+
 @Composable
 private fun DashboardImageTile(
     image: Int,
@@ -1138,7 +1152,7 @@ private fun DashboardImageTile(
     ) {
         Box(Modifier.fillMaxSize()) {
             Image(
-                painter = painterResource(image),
+                painter = painterResource(cleanArtworkResource(image)),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
@@ -1173,7 +1187,7 @@ private fun ArtworkButton(
         color = Color.Transparent
     ) {
         Image(
-            painter = painterResource(image),
+            painter = painterResource(cleanArtworkResource(image)),
             contentDescription = label,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
