@@ -441,7 +441,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .height(54.dp)
+                                .height(62.dp)
                                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(
                                     if (active) selectedFace
                                     else listOf(Color(0xFFB18A4C).copy(alpha = .30f), Color(0xFF403322), Color(0xFF171A14))
@@ -638,7 +638,7 @@ private fun SplashScreen() {
             painterResource(R.drawable.ustaad_splash_screen),
             contentDescription = "USTAAD splash screen",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop
         )
         CircularProgressIndicator(
             color = Gold,
@@ -1051,10 +1051,10 @@ private fun DashboardScreen(
     )
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 620.dp
-        val portraitSize = if (compact) 52.dp else 64.dp
-        val selectorHeight = if (compact) 48.dp else 58.dp
+        val portraitSize = if (compact) 56.dp else 70.dp
+        val selectorHeight = if (compact) 54.dp else 64.dp
         val tileHeight = ((maxHeight - portraitSize - selectorHeight - 92.dp) / 3)
-            .coerceIn(62.dp, 112.dp)
+            .coerceIn(68.dp, 140.dp)
         Column(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
@@ -1176,7 +1176,7 @@ private fun ArtworkButton(
     Surface(
         onClick = action,
         enabled = enabled,
-        modifier = modifier.height(if (LocalCompactLayout.current) 54.dp else 62.dp),
+        modifier = modifier.height(if (LocalCompactLayout.current) 66.dp else 74.dp),
         shape = RoundedCornerShape(12.dp),
         color = Color.Transparent
     ) {
@@ -1257,7 +1257,7 @@ private fun BackupRestoreScreen(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("BACKUP & RESTORE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            ArtworkButton(R.drawable.action_back, "Back", onBack, Modifier.width(76.dp))
+            ArtworkButton(R.drawable.action_back, "Back", onBack, Modifier.width(88.dp))
         }
         NeonPanel("PROTECT MATCH RECORDS") {
             Text("Export a backup file or copy the JSON. Restore validates the complete archive and active match before changing anything.", color = Cream, fontSize = 11.sp)
@@ -1465,7 +1465,7 @@ private fun CueBallButton(enabled: Boolean, onClick: () -> Unit) {
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier.size(58.dp),
+        modifier = Modifier.size(66.dp),
         tonalElevation = 0.dp
     ) {
         Image(
@@ -1493,7 +1493,7 @@ private fun SnookerBallButton(ball: SnookerBall, enabled: Boolean, onClick: () -
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier.size(58.dp),
+        modifier = Modifier.size(66.dp),
         tonalElevation = 0.dp
     ) {
         Image(
@@ -1840,7 +1840,7 @@ private fun ScreenBackHeader(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(title, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        ArtworkButton(R.drawable.action_home, "Back to dashboard", onBack, Modifier.width(68.dp))
+        ArtworkButton(R.drawable.action_home, "Back to dashboard", onBack, Modifier.width(84.dp))
     }
 }
 
@@ -2109,7 +2109,7 @@ private fun NeonActionButton(
         onClick = action,
         enabled = enabled,
         modifier = modifier
-            .heightIn(min = if (compactMode) 48.dp else 54.dp)
+            .heightIn(min = if (compactMode) 58.dp else 64.dp)
             .shadow(if (enabled) 17.dp else 0.dp, shape)
             .border(if (selected) 3.5.dp else 3.dp, accent.copy(alpha = if (enabled) .98f else .22f), shape),
         shape = shape,
@@ -2126,13 +2126,13 @@ private fun NeonActionButton(
                     )
                 )
                 .then(if (enabled) Modifier.border(1.5.dp, Color.White.copy(alpha = .22f), shape) else Modifier)
-                .padding(horizontal = if (compactMode) 7.dp else 14.dp, vertical = if (compactMode) 11.dp else 15.dp),
+                .padding(horizontal = if (compactMode) 7.dp else 14.dp, vertical = if (compactMode) 13.dp else 18.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text,
                 color = if (enabled) if (outlined) accent else Cream else Muted.copy(alpha = .55f),
-                fontSize = if (compactMode) 10.sp else 13.sp,
+                fontSize = if (compactMode) 11.sp else 14.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1
             )
