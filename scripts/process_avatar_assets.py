@@ -47,6 +47,8 @@ BUTTON_ARTWORK = (
     'current_match_button.png',
     'shoaib_breaks_button.png',
     'naeem_breaks_button.png',
+    'screen_all_matches.jpg',
+    'screen_frame_details.jpg',
 )
 
 def clean_external_dark_background(source: Path) -> Image.Image:
