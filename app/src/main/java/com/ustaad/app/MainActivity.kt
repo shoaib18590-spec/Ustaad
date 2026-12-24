@@ -792,9 +792,19 @@ private fun StatisticsScreen(archive: MatchArchive, session: MatchSession, onBac
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenBackHeader("MATCH STATISTICS", onBack)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            ArtworkButton(R.drawable.career_button, "Career", { career = true }, Modifier.weight(1f))
-            ArtworkButton(R.drawable.current_match_button, "Current match", { career = false }, Modifier.weight(1f))
+            ArtworkButton(
+                R.drawable.career_button, "Career", { career = true },
+                Modifier.weight(1f), selected = career
+            )
+            ArtworkButton(
+                R.drawable.current_match_button, "Current match", { career = false },
+                Modifier.weight(1f), selected = !career
+            )
         }
+        Text(
+            if (career) "CAREER STATISTICS • ALL COMPLETED FRAMES" else "CURRENT MATCH STATISTICS",
+            color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecordDisplayCompact("SHOAIB", "POINTS SCORED", shoaibPoints.toString(), Color(0xFF35E45D), Modifier.weight(1f))
             RecordDisplayCompact("NAEEM", "POINTS SCORED", naeemPoints.toString(), Color(0xFFFF555D), Modifier.weight(1f))
@@ -1121,6 +1131,8 @@ private fun cleanArtworkResource(image: Int): Int = when (image) {
     R.drawable.current_match_button -> R.drawable.current_match_button_clean
     R.drawable.shoaib_breaks_button -> R.drawable.shoaib_breaks_button_clean
     R.drawable.naeem_breaks_button -> R.drawable.naeem_breaks_button_clean
+    R.drawable.screen_all_matches -> R.drawable.screen_all_matches_clean
+    R.drawable.screen_frame_details -> R.drawable.screen_frame_details_clean
     else -> image
 }
 
@@ -1168,23 +1180,25 @@ private fun ArtworkButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    selected: Boolean = false
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
     val soundEnabled = LocalSoundEnabled.current
     val hapticsEnabled = LocalHapticsEnabled.current
     val action = {
-        if (soundEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
-        if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        onClick()
+        if (enabled) {
+            if (soundEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
+            if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onClick()
+        }
     }
-    Surface(
-        onClick = action,
-        enabled = enabled,
-        modifier = modifier.height(if (LocalCompactLayout.current) 66.dp else 74.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = Color.Transparent
+    Box(
+        modifier = modifier
+            .height(if (LocalCompactLayout.current) 66.dp else 74.dp)
+            .clickable(enabled = enabled, onClick = action),
+        contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(cleanArtworkResource(image)),
@@ -1192,6 +1206,13 @@ private fun ArtworkButton(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
+        if (selected) {
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth(.82f).height(3.dp)
+                    .background(Gold, RoundedCornerShape(2.dp))
+            )
+        }
     }
 }
 
@@ -1582,10 +1603,21 @@ private fun RivalryScreen(
     onFilter: (HeadToHeadFilter) -> Unit,
     onOpenMatch: (String) -> Unit
 ) {
-    val wins = RivalryStats.calculateMatches(archive.matches, filter)
-    val chart = matchArchiveChart(archive.matches, filter)
-    val chartMatches = matchArchiveBucketMatches(archive.matches, filter)
-    var selectedBucket by remember(filter, chartMatches) { mutableIntStateOf(-1) }
+    // Head-to-head is a frame-winner comparison, so it updates as soon as a
+    // frame is completed. It must not wait for the whole open-ended match to end.
+    val period = when (filter) {
+        HeadToHeadFilter.WEEKLY -> RivalryPeriod.WEEKLY
+        HeadToHeadFilter.MONTHLY -> RivalryPeriod.MONTHLY
+        HeadToHeadFilter.YEARLY -> RivalryPeriod.YEARLY
+    }
+    val wins = RivalryStats.calculate(archive.frames, period)
+    val buckets = frameArchiveBuckets(archive.frames, filter)
+    val chart = Triple(
+        buckets.second.map { bucket -> bucket.count { it.winner == PlayerId.ONE } },
+        buckets.second.map { bucket -> bucket.count { it.winner == PlayerId.TWO } },
+        buckets.first
+    )
+    var selectedBucket by remember(filter, archive.frames) { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("HEAD TO HEAD", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1598,7 +1630,8 @@ private fun RivalryScreen(
                     },
                     label = option.name,
                     onClick = { onFilter(option) },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    selected = filter == option
                 )
             }
         }
@@ -1608,13 +1641,13 @@ private fun RivalryScreen(
             RivalryPlayer(PlayerId.TWO, wins.naeem, wins.leader() == PlayerId.TWO)
         }
         if (wins.shoaib + wins.naeem == 0) {
-            Text("NO DECIDED MATCHES IN THIS PERIOD", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("NO COMPLETED FRAMES IN THIS PERIOD", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         } else {
-            val ratioTotal = wins.shoaib + wins.naeem
-            val shPercent = wins.shoaib * 100 / ratioTotal
+            val total = wins.shoaib + wins.naeem
+            val shPercent = wins.shoaib * 100 / total
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("MATCH WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("FRAME WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
             Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
@@ -1622,20 +1655,20 @@ private fun RivalryScreen(
                 Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
             }
         }
-        NeonPanel("MATCHES WON • ${filter.name}") {
-            Text("COMPLETED MATCHES IN THIS PERIOD", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        NeonPanel("FRAMES WON • ${filter.name}") {
+            Text("COMPLETED FRAMES IN THIS PERIOD", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             RivalryBarChart(chart.first, chart.second, chart.third) { selectedBucket = it }
-            val selectedPeriodMatches = chartMatches.getOrNull(selectedBucket).orEmpty()
-            val selectedMatch = selectedPeriodMatches.lastOrNull()
-            if (selectedMatch != null) {
-                val selectedMatchIds = selectedPeriodMatches.map { it.matchId }.toSet()
-                val selectedFrames = archive.frames.filter { it.matchId in selectedMatchIds }
+            val selectedFrames = buckets.second.getOrNull(selectedBucket).orEmpty()
+            if (selectedFrames.isNotEmpty()) {
+                val matchIds = selectedFrames.map { it.matchId }.toSet()
                 val shPoints = selectedFrames.sumOf { it.shoaibScore }
                 val naPoints = selectedFrames.sumOf { it.naeemScore }
-                val shFramesWon = selectedPeriodMatches.sumOf { it.shoaibFramesWon }
-                val naFramesWon = selectedPeriodMatches.sumOf { it.naeemFramesWon }
+                val shFramesWon = selectedFrames.count { it.winner == PlayerId.ONE }
+                val naFramesWon = selectedFrames.count { it.winner == PlayerId.TWO }
+                val latestMatchId = selectedFrames.maxByOrNull { it.completedAtMillis }?.matchId
+                val latestMatchFrames = archive.frames.filter { it.matchId == latestMatchId }
                 Text(
-                    "${chart.third.getOrNull(selectedBucket) ?: "SELECTED PERIOD"}  •  ${selectedPeriodMatches.size} MATCHES",
+                    "${chart.third.getOrNull(selectedBucket) ?: "SELECTED PERIOD"}  •  ${selectedFrames.size} FRAMES",
                     color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1647,39 +1680,50 @@ private fun RivalryScreen(
                     Text("$shPoints  -  $naPoints", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
                 }
                 Text(
-                    "LATEST MATCH  •  ${selectedMatch.completedFrameCount} COMPLETED FRAMES",
+                    "LATEST MATCH  •  ${latestMatchFrames.size} COMPLETED FRAMES",
                     color = Cream, fontSize = 10.sp, fontWeight = FontWeight.Bold
                 )
-                ArtworkButton(
-                    R.drawable.screen_all_matches,
-                    "Open selected match",
-                    { onOpenMatch(selectedMatch.matchId) },
-                    Modifier.fillMaxWidth()
-                )
+                latestMatchId?.let { matchId ->
+                    ArtworkButton(
+                        R.drawable.screen_all_matches,
+                        "Open selected match",
+                        { onOpenMatch(matchId) },
+                        Modifier.fillMaxWidth()
+                    )
+                }
             } else {
-                Text("Select a period on the chart to see its match breakdown here.", color = Muted, fontSize = 10.sp)
+                Text("Select a period on the chart to see its frame breakdown here.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 LegendDot(Color(0xFF28E45D), "Shoaib")
                 LegendDot(Color(0xFFFF4A50), "Naeem")
                 Spacer(Modifier.weight(1f))
-                Text("${wins.shoaib + wins.naeem} decided matches", color = Muted, fontSize = 10.sp)
+                Text("${wins.shoaib + wins.naeem} completed frames", color = Muted, fontSize = 10.sp)
             }
         }
     }
 }
 
-private fun matchArchiveBuckets(matches: List<MatchRecord>, filter: HeadToHeadFilter): Pair<List<String>, List<List<MatchRecord>>> {
+private fun frameArchiveBuckets(
+    frames: List<FrameRecord>,
+    filter: HeadToHeadFilter
+): Pair<List<String>, List<List<FrameRecord>>> {
     val today = LocalDate.now()
-    val labels: List<String> = when (filter) {
+    val labels = when (filter) {
         HeadToHeadFilter.WEEKLY -> listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
         HeadToHeadFilter.MONTHLY -> (1..6).map { "W$it" }
         HeadToHeadFilter.YEARLY -> listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
     }
-    val buckets = List(labels.size) { mutableListOf<MatchRecord>() }
-    val periodMatches = RivalryStats.selectMatches(matches, filter)
-    periodMatches.forEach { match ->
-        val date = Instant.ofEpochMilli(match.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val buckets = List(labels.size) { mutableListOf<FrameRecord>() }
+    frames.forEach { frame ->
+        val date = Instant.ofEpochMilli(frame.completedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        val inPeriod = when (filter) {
+            HeadToHeadFilter.WEEKLY -> date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) ==
+                today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            HeadToHeadFilter.MONTHLY -> date.year == today.year && date.monthValue == today.monthValue
+            HeadToHeadFilter.YEARLY -> date.year == today.year
+        }
+        if (!inPeriod) return@forEach
         val index = when (filter) {
             HeadToHeadFilter.WEEKLY -> date.dayOfWeek.value - 1
             HeadToHeadFilter.MONTHLY -> {
@@ -1688,22 +1732,9 @@ private fun matchArchiveBuckets(matches: List<MatchRecord>, filter: HeadToHeadFi
             }
             HeadToHeadFilter.YEARLY -> date.monthValue - 1
         }
-        if (index in buckets.indices) buckets[index] += match
+        buckets[index] += frame
     }
     return labels to buckets.map { it.toList() }
-}
-
-private fun matchArchiveBucketMatches(matches: List<MatchRecord>, filter: HeadToHeadFilter): List<List<MatchRecord>> =
-    matchArchiveBuckets(matches, filter).second
-
-private fun matchArchiveChart(
-    matches: List<MatchRecord>,
-    filter: HeadToHeadFilter
-): Triple<List<Int>, List<Int>, List<String>> {
-    val (labels, buckets) = matchArchiveBuckets(matches, filter)
-    val one = buckets.map { bucket -> bucket.count { it.winner == PlayerId.ONE } }
-    val two = buckets.map { bucket -> bucket.count { it.winner == PlayerId.TWO } }
-    return Triple(one, two, labels)
 }
 
 @Composable
