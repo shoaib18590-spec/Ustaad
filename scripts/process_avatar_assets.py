@@ -27,18 +27,13 @@ for player in ('shoaib', 'naeem'):
         image.putalpha(mask)
         image.save(OUT / f'{player}_{mood}_blend.png', optimize=True)
 
-# Keep the original crest artwork, but replace the white outside-corners with transparency.
-logo = Image.open(DRAWABLE / 'ustaad_logo_original.jpg').convert('RGBA')
-pixels = logo.load()
-for y in range(logo.height):
-    for x in range(logo.width):
-        red, green, blue, alpha = pixels[x, y]
-        if red > 242 and green > 242 and blue > 242:
-            pixels[x, y] = (red, green, blue, 0)
-# Adaptive icons are masked by Android. Scale the complete crest well inside the safe zone.
+# Use the current, explicitly supplied app icon artwork. Do not regenerate the launcher
+# from the older ustaad_logo_original.jpg crest. Android applies the adaptive mask,
+# so keep the supplied artwork centred within the safe foreground area.
+logo = Image.open(OUT / 'ustaad_app_icon.png').convert('RGBA')
 canvas_size = max(logo.size)
 logo.thumbnail((int(canvas_size * 0.60), int(canvas_size * 0.60)), Image.Resampling.LANCZOS)
 foreground = Image.new('RGBA', (canvas_size, canvas_size), (0, 0, 0, 0))
 foreground.alpha_composite(logo, ((canvas_size - logo.width) // 2, (canvas_size - logo.height) // 2))
 foreground.save(OUT / 'ustaad_launcher_foreground.png', optimize=True)
-print('Prepared 8 feathered avatars and the adaptive launcher foreground.')
+print('Prepared 8 feathered avatars and the supplied adaptive launcher icon.')
