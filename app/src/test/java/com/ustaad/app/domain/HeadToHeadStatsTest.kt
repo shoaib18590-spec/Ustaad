@@ -70,7 +70,7 @@ class HeadToHeadStatsTest {
         val yearly = RivalryStats.calculate(frames, RivalryPeriod.YEARLY, today, zone)
 
         // The open match has no MatchRecord yet, but both completed frames count immediately.
-        assertEquals(1, weekly.shoaib)
+        assertEquals(2, weekly.shoaib)
         assertEquals(1, weekly.naeem)
         assertEquals(2, monthly.shoaib)
         assertEquals(1, monthly.naeem)
