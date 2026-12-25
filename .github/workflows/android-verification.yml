@@ -2,6 +2,8 @@ name: Ustaad Android Verification
 
 on:
   push:
+    branches: [main, work/trial-ux-data-2026-12-22, work/ui-cleanup-black-button-backgrounds-2026-12-23]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -10,7 +12,7 @@ permissions:
 
 jobs:
   verify:
-    name: Unit tests and Android debug build
+    name: Full Android verification
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -68,16 +70,48 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Assemble release APK
+        id: release_apk
+        continue-on-error: true
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Build release Android App Bundle
+        id: release_aab
+        continue-on-error: true
+        run: gradle --no-daemon :app:bundleRelease
+
+      - name: Upload release APK
+        if: steps.release_apk.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ustaad-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release AAB
+        if: steps.release_aab.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ustaad-release-aab
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Report verification result
         if: always()
         env:
           TEST_OUTCOME: ${{ steps.tests.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
           LINT_OUTCOME: ${{ steps.lint.outcome }}
+          RELEASE_APK_OUTCOME: ${{ steps.release_apk.outcome }}
+          RELEASE_AAB_OUTCOME: ${{ steps.release_aab.outcome }}
         run: |
           echo "Unit tests: ${TEST_OUTCOME}"
           echo "Android lint: ${LINT_OUTCOME}"
-          echo "Android build: ${BUILD_OUTCOME}"
-          if [ "${TEST_OUTCOME}" != "success" ] || [ "${LINT_OUTCOME}" != "success" ] || [ "${BUILD_OUTCOME}" != "success" ]; then
+          echo "Debug APK: ${BUILD_OUTCOME}"
+          echo "Release APK: ${RELEASE_APK_OUTCOME}"
+          echo "Release AAB: ${RELEASE_AAB_OUTCOME}"
+          if [ "${TEST_OUTCOME}" != "success" ] || [ "${LINT_OUTCOME}" != "success" ] || [ "${BUILD_OUTCOME}" != "success" ] || [ "${RELEASE_APK_OUTCOME}" != "success" ] || [ "${RELEASE_AAB_OUTCOME}" != "success" ]; then
             exit 1
           fi

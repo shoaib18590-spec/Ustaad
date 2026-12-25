@@ -2,11 +2,18 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
     namespace = "com.ustaad.app"
     compileSdk = 35
+
+    // Generated transparent copies of supplied button artwork are prepared by
+    // scripts/process_avatar_assets.py before CI builds the Android resources.
+    sourceSets.getByName("main").res.srcDir(
+        layout.buildDirectory.dir("generated/ustaadArtworkRes")
+    )
 
     defaultConfig {
         applicationId = "com.ustaad.app"
@@ -29,6 +36,13 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric downloads its Android SDK jars at test runtime. Use the
+        // canonical Maven Central endpoint instead of repo1, which is blocked
+        // by some CI network routes and causes every Robolectric test to fail
+        // before the test code is executed.
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
     }
 }
 
@@ -42,4 +56,13 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    kapt("androidx.room:room-compiler:2.6.1")
+}
+
+
+kapt {
+    correctErrorTypes = true
 }

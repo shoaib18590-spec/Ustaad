@@ -1,8 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:theme="@style/AppTheme"
+        android:theme="@style/SplashTheme"
         android:label="Ustaad"
         android:icon="@mipmap/ustaad_launcher"
+        android:roundIcon="@mipmap/ustaad_launcher"
         android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
