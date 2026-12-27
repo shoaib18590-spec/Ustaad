@@ -9,9 +9,14 @@ android {
     namespace = "com.ustaad.app"
     compileSdk = 36
 
-    // Compile only the optimized, deduplicated resources generated before CI builds.
+    // Keep the checked-in resources available (manifest themes, launcher icon,
+    // and app artwork), while allowing optimized generated resources to overlay
+    // them when that preprocessing output exists.
     sourceSets.getByName("main").res.setSrcDirs(
-        listOf(layout.buildDirectory.dir("generated/ustaadOptimizedRes"))
+        listOf(
+            "src/main/res",
+            layout.buildDirectory.dir("generated/ustaadOptimizedRes")
+        )
     )
 
     defaultConfig {
