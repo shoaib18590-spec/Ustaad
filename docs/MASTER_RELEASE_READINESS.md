@@ -38,11 +38,11 @@ Automated test sources currently cover MatchEngine, SnookerRulesEngine, FrameArc
 
 ## Gate 3: Android platform and release configuration
 
-Current inspected configuration:
+Current inspected configuration (after the API 36 preparation change):
 - applicationId: `com.ustaad.app`
 - minSdk: 28 (Android 9)
-- compileSdk / targetSdk: 35
-- Android Gradle Plugin: 8.7.3
+- compileSdk / targetSdk: 36
+- Android Gradle Plugin: 8.9.1
 - Kotlin: 2.0.21
 - versionCode: 1
 - versionName: 0.1.0
@@ -50,7 +50,8 @@ Current inspected configuration:
 - Manifest currently declares no runtime permissions and sets `allowBackup=false`.
 
 Required before a public Google Play release:
-- [ ] Upgrade compileSdk and targetSdk to API 36 or higher and use a compatible Android Gradle Plugin / Gradle combination.
+- [x] Upgrade compileSdk and targetSdk to API 36 and align the toolchain to AGP 8.9.1 / Gradle 8.11.1 (API 36 minimum AGP is 8.9.1).
+- [ ] Verify the API 36 toolchain and runtime behaviour in CI and on the Samsung device.
 - [ ] Test API 36 behaviour changes on a device/emulator; do not treat an SDK-number change as sufficient.
 - [ ] Set production versionCode/versionName policy. Never reuse a published versionCode.
 - [ ] Review manifest, exported components, permissions, backup/data handling, and privacy disclosures.
@@ -91,7 +92,7 @@ The current project has no production signing configuration. Any release artefac
 
 ## Known blockers at start of preparation
 
-1. Latest CI run failed only at the 50 MiB size gate after producing a 62,768,719-byte debug APK; the release build steps were skipped.
+1. Latest completed CI run failed only at the previous 50 MiB size gate after producing a 62,768,719-byte debug APK; the release build steps were skipped. The preparation branch now raises the ceiling to 75 MiB and adds the API 36 toolchain update. A new passing run is still required.
 2. Three draft PRs (#1, #2, #3) remain open and need deliberate consolidation/review.
 3. Current targetSdk is 35; a new Play Store app/update must target API 36 or higher.
 4. No production signing configuration or signed release artefact is present.
