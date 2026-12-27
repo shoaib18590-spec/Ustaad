@@ -22,9 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ustaad.app.domain.*
 
-private val StatsGold = Color(0xFFD6B45E)
-private val StatsMuted = Color(0xFFA9B7AD)
-private val StatsDeep = Color(0xFF041C14)
+private val StatsGold = Color(0xFFDDBB70)
+private val StatsMuted = Color(0xFFB7C5BA)
+private val StatsDeep = Color(0xFF031A13)
 
 @Composable
 fun ProductionStatisticsScreen(archive: MatchArchive, onBack: () -> Unit) {
