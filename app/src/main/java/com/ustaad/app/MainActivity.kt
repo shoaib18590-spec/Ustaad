@@ -454,12 +454,6 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             val removeBlackBackdrop = artwork == R.drawable.home_button ||
                                 artwork == R.drawable.live_button || artwork == R.drawable.head_to_head_button ||
                                 artwork == R.drawable.match_history
-                            val artworkFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                                1f, 0f, 0f, 0f, 0f,
-                                0f, 1f, 0f, 0f, 0f,
-                                0f, 0f, 1f, 0f, 0f,
-                                1.5f, 1.5f, 1.5f, 0f, -0.42f
-                            ))) else null
                             // painterResource only supports raster images and VectorDrawable XML.
                             // Resolve through Android Resources so other drawable types are supported.
                             // Guard decoding so a bad artwork file can never crash app startup.
