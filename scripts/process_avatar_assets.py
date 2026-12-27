@@ -1,95 +1,122 @@
-from collections import deque
+from hashlib import sha256
 from pathlib import Path
+import shutil
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / 'app' / 'src' / 'main' / 'res'
-DRAWABLE = RES / 'drawable'
-OUT = RES / 'drawable-nodpi'
-OUT.mkdir(parents=True, exist_ok=True)
+RES = ROOT / "app" / "src" / "main" / "res"
+GENERATED_ROOT = ROOT / "app" / "build" / "generated" / "ustaadOptimizedRes"
+GENERATED_NODPI = GENERATED_ROOT / "drawable-nodpi"
+if GENERATED_ROOT.exists():
+    shutil.rmtree(GENERATED_ROOT)
+GENERATED_ROOT.mkdir(parents=True, exist_ok=True)
 
-# Feathered circular cut-outs remove the baked-in square panels and gold avatar rims.
-for player in ('shoaib', 'naeem'):
-    for mood in ('active', 'seated', 'crying', 'grinning'):
-        source = DRAWABLE / f'{player}_{mood}.jpg'
-        image = Image.open(source).convert('RGBA')
+seen = {}
+image_extensions = {".png", ".jpg", ".jpeg", ".webp"}
+
+def max_edge_for(path):
+    name = path.stem.lower()
+    if "avatar" in name or "portrait" in name:
+        return 900
+    if name.startswith("ball_") or name.endswith("_ball"):
+        return 512
+    if "background" in name or "splash" in name or "club" in name:
+        return 1920
+    return 1440
+
+def save_optimized(source, destination, max_edge=None):
+    with Image.open(source) as original:
+        image = original.copy()
+    if max_edge:
+        image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+    if "A" in image.getbands() or "transparency" in image.info:
+        image = image.convert("RGBA")
+        image.save(destination, "WEBP", lossless=True, method=6)
+    else:
+        image = image.convert("RGB")
+        image.save(destination, "WEBP", quality=88, method=6)
+
+# Preserve all Android resource names/IDs, but compile only this optimized tree.
+# Identical source artwork becomes a tiny XML alias instead of another image blob.
+for source in sorted(RES.rglob("*")):
+    if not source.is_file() or source.name == ".gitkeep":
+        continue
+    relative = source.relative_to(RES)
+    target_dir = GENERATED_ROOT / relative.parent
+    target_dir.mkdir(parents=True, exist_ok=True)
+    if source.suffix.lower() not in image_extensions:
+        shutil.copy2(source, target_dir / source.name)
+        continue
+    resource_type = relative.parts[0]
+    digest = sha256(source.read_bytes()).hexdigest()
+    key = (resource_type, digest)
+    if key in seen:
+        canonical = seen[key]
+        (target_dir / f"{source.stem}.xml").write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<bitmap xmlns:android="http://schemas.android.com/apk/res/android" '
+            f'android:src="@drawable/{canonical}" />\n', encoding="utf-8")
+        print(f"Deduplicated {relative} -> {canonical}")
+        continue
+    seen[key] = source.stem
+    destination = target_dir / f"{source.stem}.webp"
+    limit = max_edge_for(source) if resource_type == "drawable-nodpi" else 1200
+    save_optimized(source, destination, limit)
+    print(f"Optimized {relative} -> {destination.relative_to(GENERATED_ROOT)}")
+
+DRAWABLE = RES / "drawable"
+for player in ("shoaib", "naeem"):
+    for mood in ("active", "seated", "crying", "grinning"):
+        with Image.open(DRAWABLE / f"{player}_{mood}.jpg") as opened:
+            image = opened.convert("RGBA")
         width, height = image.size
         side = min(width, height)
         diameter = int(side * 0.78)
         left = (width - diameter) // 2
-        top = int((height - diameter) * 0.43)
-        top = max(0, min(height - diameter, top))
+        top = max(0, min(height - diameter, int((height - diameter) * 0.43)))
         image = image.crop((left, top, left + diameter, top + diameter))
-        mask = Image.new('L', (diameter, diameter), 0)
+        image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+        diameter = image.width
+        mask = Image.new("L", (diameter, diameter), 0)
         draw = ImageDraw.Draw(mask)
         inset = int(diameter * 0.025)
         draw.ellipse((inset, inset, diameter - inset, diameter - inset), fill=255)
-        mask = mask.filter(ImageFilter.GaussianBlur(max(2, int(diameter * 0.025))))
+        mask = mask.filter(ImageFilter.GaussianBlur(max(1, int(diameter * 0.025))))
         image.putalpha(mask)
-        image.save(OUT / f'{player}_{mood}_blend.png', optimize=True)
-
-
-# Prepare clean transparent copies of the supplied button artwork. Only images with
-# an opaque, dark background at all four corners are keyed. Flood fill is constrained
-# to dark pixels connected to the outside edge, so dark green/gold details enclosed
-# by the artwork are retained. Original supplied assets are never overwritten.
-GENERATED = ROOT / 'app' / 'build' / 'generated' / 'ustaadArtworkRes' / 'drawable-nodpi'
-GENERATED.mkdir(parents=True, exist_ok=True)
+        image.save(GENERATED_NODPI / f"{player}_{mood}_blend.webp",
+                   "WEBP", lossless=True, method=6)
 
 BUTTON_ARTWORK = (
-    'live_button.jpg',
-    'action_foul.png',
-    'action_undo.png',
-    'action_end_match.png',
-    'end_frame_button.png',
-    'next_frame_button.jpg',
-    'career_button.png',
-    'current_match_button.png',
-    'shoaib_breaks_button.png',
-    'naeem_breaks_button.png',
-    'screen_all_matches.jpg',
-    'screen_frame_details.jpg',
+    "live_button.jpg", "action_foul.png", "action_undo.png",
+    "action_end_match.png", "end_frame_button.png", "next_frame_button.jpg",
+    "career_button.png", "current_match_button.png", "shoaib_breaks_button.png",
+    "naeem_breaks_button.png", "screen_all_matches.jpg", "screen_frame_details.jpg",
 )
 
-def clean_external_dark_background(source: Path) -> Image.Image:
-    image = Image.open(source).convert('RGBA')
+def clean_external_dark_background(source):
+    image = Image.open(source).convert("RGBA")
     width, height = image.size
     pixels = image.load()
-
-    # Keep existing transparency untouched.
-    if image.getchannel('A').getextrema() != (255, 255):
+    if image.getchannel("A").getextrema() != (255, 255):
         return image
-
-    corners = (
-        pixels[0, 0], pixels[width - 1, 0],
-        pixels[0, height - 1], pixels[width - 1, height - 1],
-    )
-    # Only key neutral black/charcoal. Dark green artwork must never be mistaken
-    # for a black backdrop, even when it touches the image edge.
-    if not all(
-        max(pixel[:3]) <= 120 and max(pixel[:3]) - min(pixel[:3]) <= 48
-        for pixel in corners
-    ):
+    corners = (pixels[0, 0], pixels[width - 1, 0],
+               pixels[0, height - 1], pixels[width - 1, height - 1])
+    if not all(max(pixel[:3]) <= 120 and
+               max(pixel[:3]) - min(pixel[:3]) <= 48 for pixel in corners):
         return image
-
-    # Build a neutral-dark mask in Pillow's native code, then use a scanline
-    # flood fill from the outside edge. This keeps the operation efficient for
-    # large artwork and protects dark green, gold and other coloured details.
-    red, green, blue = image.convert('RGB').split()
+    red, green, blue = image.convert("RGB").split()
     brightest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
     darkest = ImageChops.darker(ImageChops.darker(red, green), blue)
     spread = ImageChops.subtract(brightest, darkest)
-    dark_brightness = brightest.point(lambda value: 255 if value <= 120 else 0)
-    neutral = spread.point(lambda value: 255 if value <= 48 else 0)
+    dark_brightness = brightest.point(lambda v: 255 if v <= 120 else 0)
+    neutral = spread.point(lambda v: 255 if v <= 48 else 0)
     dark = ImageChops.multiply(dark_brightness, neutral).tobytes()
     visited = bytearray(width * height)
     stack = []
-
-    def is_background(x: int, y: int) -> bool:
+    def is_background(x, y):
         index = y * width + x
         return bool(dark[index]) and not visited[index]
-
-    def fill_span(x: int, y: int):
+    def fill_span(x, y):
         if not is_background(x, y):
             return None
         left = x
@@ -102,7 +129,6 @@ def clean_external_dark_background(source: Path) -> Image.Image:
         for current_x in range(left, right + 1):
             visited[row_start + current_x] = 1
         return left, right
-
     for x in range(width):
         if dark[x]:
             stack.append((x, 0))
@@ -112,10 +138,9 @@ def clean_external_dark_background(source: Path) -> Image.Image:
     for y in range(1, height - 1):
         if dark[y * width]:
             stack.append((0, y))
-        right_edge = y * width + width - 1
-        if dark[right_edge]:
+        edge = y * width + width - 1
+        if dark[edge]:
             stack.append((width - 1, y))
-
     while stack:
         x, y = stack.pop()
         span = fill_span(x, y)
@@ -123,7 +148,7 @@ def clean_external_dark_background(source: Path) -> Image.Image:
             continue
         left, right = span
         for adjacent_y in (y - 1, y + 1):
-            if adjacent_y < 0 or adjacent_y >= height:
+            if not 0 <= adjacent_y < height:
                 continue
             scan_x = max(0, left - 1)
             scan_end = min(width - 1, right + 1)
@@ -133,39 +158,35 @@ def clean_external_dark_background(source: Path) -> Image.Image:
                     while scan_x <= scan_end and is_background(scan_x, adjacent_y):
                         scan_x += 1
                 scan_x += 1
-
     removed = sum(visited)
     if removed == 0 or removed > width * height * 0.95:
         return image
-
-    alpha = Image.new('L', (width, height), 255)
+    alpha = Image.new("L", (width, height), 255)
     alpha_pixels = alpha.load()
     for index, is_background in enumerate(visited):
         if is_background:
             alpha_pixels[index % width, index // width] = 0
-
-    # A sub-pixel feather smooths the cut edge without applying a colour filter
-    # to the supplied gold, green, white or lettering artwork.
-    alpha = alpha.filter(ImageFilter.GaussianBlur(radius=0.7))
-    image.putalpha(alpha)
+    image.putalpha(alpha.filter(ImageFilter.GaussianBlur(radius=0.7)))
     return image
 
 for filename in BUTTON_ARTWORK:
-    source = OUT / filename
+    source = RES / "drawable-nodpi" / filename
     if not source.exists():
-        raise FileNotFoundError(f'Required supplied button artwork is missing: {source}')
+        raise FileNotFoundError(f"Required button artwork missing: {source}")
     cleaned = clean_external_dark_background(source)
-    output = GENERATED / f'{source.stem}_clean.png'
-    cleaned.save(output, optimize=True)
-    print(f'Prepared {output.name} from {filename}')
+    cleaned.thumbnail((1440, 1440), Image.Resampling.LANCZOS)
+    cleaned.save(GENERATED_NODPI / f"{source.stem}_clean.webp",
+                 "WEBP", lossless=True, method=6)
 
-# Use the current, explicitly supplied app icon artwork. Do not regenerate the launcher
-# from the older ustaad_logo_original.jpg crest. Android applies the adaptive mask,
-# so keep the supplied artwork centred within the safe foreground area.
-logo = Image.open(OUT / 'ustaad_app_icon.png').convert('RGBA')
+with Image.open(RES / "drawable-nodpi" / "ustaad_app_icon.png") as opened:
+    logo = opened.convert("RGBA")
 canvas_size = max(logo.size)
-logo.thumbnail((int(canvas_size * 0.60), int(canvas_size * 0.60)), Image.Resampling.LANCZOS)
-foreground = Image.new('RGBA', (canvas_size, canvas_size), (0, 0, 0, 0))
-foreground.alpha_composite(logo, ((canvas_size - logo.width) // 2, (canvas_size - logo.height) // 2))
-foreground.save(OUT / 'ustaad_launcher_foreground.png', optimize=True)
-print('Prepared 8 feathered avatars and the supplied adaptive launcher icon.')
+logo.thumbnail((int(canvas_size * 0.60), int(canvas_size * 0.60)),
+               Image.Resampling.LANCZOS)
+foreground = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+foreground.alpha_composite(logo, ((canvas_size - logo.width) // 2,
+                                  (canvas_size - logo.height) // 2))
+foreground.thumbnail((768, 768), Image.Resampling.LANCZOS)
+foreground.save(GENERATED_ROOT / "drawable" / "ustaad_launcher_foreground.webp",
+                "WEBP", lossless=True, method=6)
+print(f"Optimized Android resources ready: {GENERATED_ROOT}")
