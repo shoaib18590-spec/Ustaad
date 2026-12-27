@@ -61,11 +61,11 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Baize = Color(0xFF082D20)
-private val CardGreen = Color(0xFF12432F)
-private val Gold = Color(0xFFE5BD68)
-private val Cream = Color(0xFFFFF5DD)
-private val Muted = Color(0xFFB8C8BE)
+private val Baize = Color(0xFF061F18)
+private val CardGreen = Color(0xFF103B2B)
+private val Gold = Color(0xFFDDBB70)
+private val Cream = Color(0xFFFFF4DF)
+private val Muted = Color(0xFFB7C5BA)
 private val LocalCompactLayout = staticCompositionLocalOf { false }
 private val LocalSoundEnabled = staticCompositionLocalOf { false }
 private val LocalHapticsEnabled = staticCompositionLocalOf { true }
@@ -259,7 +259,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                     }
                 }
                 .shadow(12.dp, RoundedCornerShape(18.dp))
-                .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
+                .border(1.6.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
@@ -392,26 +392,14 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             Row(
                 Modifier.fillMaxWidth()
                     .shadow(14.dp, RoundedCornerShape(17.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF8A642D), Color(0xFF352719), Color(0xFF171A14))), RoundedCornerShape(17.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF70512A), Color(0xFF30261A), Color(0xFF101A14))), RoundedCornerShape(17.dp))
                     .border(2.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE9A8), Color(0xFFB47B2B), Color(0xFFFFF0B9), Color(0xFF81551E))), RoundedCornerShape(17.dp))
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.BACKUP_RESTORE && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS && it != AppTab.BREAK_DETAILS && it != AppTab.FRAME_COMPLETE }.forEach { tab ->
                     val active = selectedTab == tab
-                    val glow = when(tab) {
-                        AppTab.DASHBOARD -> Gold
-                        AppTab.SCOREBOARD -> Color(0xFF38F477)
-                        AppTab.RIVALRY -> Color(0xFF43D8FF)
-                        AppTab.HISTORY -> Gold
-                        AppTab.RECORDS -> Color(0xFFD6A5FF)
-                        AppTab.BACKUP_RESTORE -> Gold
-                        AppTab.MATCH_SUMMARY -> Gold
-                        AppTab.STATISTICS -> Gold
-                        AppTab.PLAYER_ANALYTICS -> Gold
-                        AppTab.BREAK_DETAILS -> Gold
-                        AppTab.FRAME_COMPLETE -> Gold
-                    }
+                    val glow = Gold
                     Surface(
                         onClick = { selectedTab = tab },
                         modifier = Modifier.weight(1f)
@@ -420,19 +408,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         shape = RoundedCornerShape(11.dp),
                         color = Color.Transparent
                     ) {
-                        val selectedFace = when(tab) {
-                            AppTab.DASHBOARD -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                            AppTab.SCOREBOARD -> listOf(Color(0xFF0B512E), Color(0xFF073B25), Color(0xFF042719))
-                            AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
-                            AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
-                            AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
-                            AppTab.BACKUP_RESTORE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                            AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                            AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
-                            AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
-                            AppTab.BREAK_DETAILS -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
-                            AppTab.FRAME_COMPLETE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                        }
+                        val selectedFace = listOf(Color(0xFF174431), Color(0xFF0D3022), Color(0xFF061F18))
                         val artwork = when (tab) {
                             AppTab.DASHBOARD -> R.drawable.home_button
                             AppTab.SCOREBOARD -> R.drawable.live_button
@@ -1108,12 +1084,12 @@ private fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(portraitSize).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(portraitSize).shadow(6.dp, CircleShape).clip(CircleShape).border(1.5.dp, Gold.copy(alpha = .92f), CircleShape), contentScale = ContentScale.Crop)
                     Text("SHOAIB", color = Gold, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
                 }
                 Text("VS", color = Gold, fontSize = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Black)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(portraitSize).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(portraitSize).shadow(6.dp, CircleShape).clip(CircleShape).border(1.5.dp, Gold.copy(alpha = .92f), CircleShape), contentScale = ContentScale.Crop)
                     Text("NAEEM", color = Gold, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
                 }
             }
@@ -1196,7 +1172,7 @@ private fun DashboardImageTile(
                                         1.5f, 1.5f, 1.5f, 0f, -0.42f
                                     ))) else null
             )
-            if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
+            if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Gold))
         }
     }
 }
@@ -1574,7 +1550,7 @@ private fun PlayerScorePanel(
     isBreaker: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val edge = if (isActive) Color(0xFF39F36A) else Color(0xFFB54A4A)
+    val edge = if (isActive) Gold else Muted
     Card(
         modifier.shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
             .border(if (isActive) 1.8.dp else 1.dp, edge.copy(alpha = if (isActive) .9f else .35f), RoundedCornerShape(20.dp)),
@@ -1682,13 +1658,13 @@ private fun RivalryScreen(
             val total = wins.shoaib + wins.naeem
             val shPercent = wins.shoaib * 100 / total
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("SHO  $shPercent%", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 Text("FRAME WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("NAE  ${100-shPercent}%", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
-            Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
-                Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
-                Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
+            Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF263D33))) {
+                Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Gold))
+                Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Muted))
             }
         }
         NeonPanel("FRAMES WON • ${filter.name}") {
@@ -1708,8 +1684,8 @@ private fun RivalryScreen(
                     color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RecordDisplayCompact("SHO", "FRAMES WON", shFramesWon.toString(), Color(0xFF35E45D), Modifier.weight(1f))
-                    RecordDisplayCompact("NAE", "FRAMES WON", naFramesWon.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+                    RecordDisplayCompact("SHO", "FRAMES WON", shFramesWon.toString(), Gold, Modifier.weight(1f))
+                    RecordDisplayCompact("NAE", "FRAMES WON", naFramesWon.toString(), Muted, Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("PERIOD POINTS SCORED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -1731,8 +1707,8 @@ private fun RivalryScreen(
                 Text("Select a period on the chart to see its frame breakdown here.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                LegendDot(Color(0xFF28E45D), "Shoaib")
-                LegendDot(Color(0xFFFF4A50), "Naeem")
+                LegendDot(Gold, "Shoaib")
+                LegendDot(Muted, "Naeem")
                 Spacer(Modifier.weight(1f))
                 Text("${wins.shoaib + wins.naeem} completed frames", color = Muted, fontSize = 10.sp)
             }
@@ -1780,7 +1756,7 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
         Image(
             painterResource(playerPortraitResource(player)),
             contentDescription = null,
-            modifier = Modifier.size(128.dp).clip(CircleShape)
+            modifier = Modifier.size(128.dp).shadow(8.dp, CircleShape).clip(CircleShape).border(2.dp, Gold.copy(alpha = .85f), CircleShape)
         )
         Text(wins.toString(), color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black)
     }
@@ -2052,9 +2028,18 @@ private fun playerPortraitResource(player: PlayerId): Int = when (player) {
 
 @Composable
 private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val panelShape = RoundedCornerShape(18.dp)
     Box(
-        Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
-            .border(2.dp, Gold.copy(alpha = .78f), RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth()
+            .shadow(10.dp, panelShape)
+            .clip(panelShape)
+            .border(
+                1.35.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFFFFE7B0), Color(0xFFB58A45), Color(0xFFE7C982), Color(0xFF765522))
+                ),
+                panelShape
+            )
     ) {
         Image(
             painter = painterResource(R.drawable.ustaad_content_panel_background),
@@ -2063,10 +2048,26 @@ private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit
             contentScale = ContentScale.Crop
         )
         Column(
-            Modifier.fillMaxWidth().background(Color(0x88031D14)).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xAA061F18), Color(0xD9061A13), Color(0xEE03140F))
+                    )
+                )
+                .padding(horizontal = 15.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            Text(
+                title,
+                color = Gold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.15.sp
+            )
+            Box(
+                Modifier.fillMaxWidth(.22f).height(1.dp)
+                    .background(Gold.copy(alpha = .68f), RoundedCornerShape(1.dp))
+            )
             content()
         }
     }
@@ -2097,8 +2098,8 @@ private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<St
             val center = groupWidth * (i + .5f)
             val h1 = (shoaib.getOrElse(i) { 0 }.toFloat() / maxValue) * (baseline - 8.dp.toPx())
             val h2 = (naeem.getOrElse(i) { 0 }.toFloat() / maxValue) * (baseline - 8.dp.toPx())
-            drawRoundRect(Color(0xFF28E45D), Offset(center - barWidth - 2.dp.toPx(), baseline - h1), androidx.compose.ui.geometry.Size(barWidth, h1), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
-            drawRoundRect(Color(0xFFFF4A50), Offset(center + 2.dp.toPx(), baseline - h2), androidx.compose.ui.geometry.Size(barWidth, h2), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+            drawRoundRect(Gold, Offset(center - barWidth - 2.dp.toPx(), baseline - h1), androidx.compose.ui.geometry.Size(barWidth, h1), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+            drawRoundRect(Muted.copy(alpha = .82f), Offset(center + 2.dp.toPx(), baseline - h2), androidx.compose.ui.geometry.Size(barWidth, h2), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -2129,8 +2130,8 @@ private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>, onMonthSelecte
             pts.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, 3.dp.toPx()) }
             pts.forEach { drawCircle(color, 4.dp.toPx(), it) }
         }
-        drawSeries(shoaib, Color(0xFF28E45D))
-        drawSeries(naeem, Color(0xFFFF4A50))
+        drawSeries(shoaib, Gold)
+        drawSeries(naeem, Muted)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D").forEach { Text(it, color = Muted, fontSize = 9.sp) }
@@ -2143,7 +2144,7 @@ private fun NeonActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accent: Color = Color(0xFF39F477),
+    accent: Color = Gold,
     enabled: Boolean = true,
     compact: Boolean = false,
     selected: Boolean = false,
@@ -2172,11 +2173,11 @@ private fun NeonActionButton(
         enabled = enabled,
         modifier = modifier
             .heightIn(min = if (compactMode) 58.dp else 64.dp)
-            .shadow(if (enabled) 17.dp else 0.dp, shape)
-            .border(if (selected) 3.5.dp else 3.dp, accent.copy(alpha = if (enabled) .98f else .22f), shape),
+            .shadow(if (enabled) 9.dp else 0.dp, shape)
+            .border(if (selected) 2.dp else 1.35.dp, accent.copy(alpha = if (enabled) .92f else .22f), shape),
         shape = shape,
         color = face,
-        shadowElevation = if (enabled) 13.dp else 0.dp
+        shadowElevation = if (enabled) 7.dp else 0.dp
     ) {
         Box(
             Modifier
