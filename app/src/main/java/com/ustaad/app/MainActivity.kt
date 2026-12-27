@@ -472,16 +472,10 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                             if (artworkDrawable != null) {
                                 Box(
                                     modifier = Modifier.fillMaxSize().drawBehind {
-                                        val intrinsicWidth = artworkDrawable.intrinsicWidth
-                                        val intrinsicHeight = artworkDrawable.intrinsicHeight
-                                        val sourceWidth = if (intrinsicWidth > 0) intrinsicWidth.toFloat() else size.width
-                                        val sourceHeight = if (intrinsicHeight > 0) intrinsicHeight.toFloat() else size.height
-                                        val scale = minOf(size.width / sourceWidth, size.height / sourceHeight)
-                                        val drawWidth = (sourceWidth * scale).toInt()
-                                        val drawHeight = (sourceHeight * scale).toInt()
-                                        val left = (size.width.toInt() - drawWidth) / 2
-                                        val top = (size.height.toInt() - drawHeight) / 2
-                                        artworkDrawable.setBounds(left, top, left + drawWidth, top + drawHeight)
+                                        // The supplied navigation artwork includes its own gold frame.
+                                        // Draw it edge-to-edge inside the tab's gold outline so the two
+                                        // frames align instead of leaving letterbox gaps.
+                                        artworkDrawable.setBounds(0, 0, size.width.toInt(), size.height.toInt())
                                         drawIntoCanvas { canvas ->
                                             artworkDrawable.draw(canvas.nativeCanvas)
                                         }
