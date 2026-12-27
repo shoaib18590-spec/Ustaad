@@ -46,20 +46,20 @@ jobs:
           python -m pip install --quiet pillow
           python scripts/process_avatar_assets.py
 
-      - name: Run unit tests
+      - name: Run unit tests with diagnostic stack traces
         id: tests
         continue-on-error: true
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
 
-      - name: Run Android lint
+      - name: Run Android lint with diagnostic stack traces
         id: lint
         continue-on-error: true
-        run: gradle --no-daemon :app:lintDebug
+        run: gradle --no-daemon --stacktrace :app:lintDebug
 
       - name: Assemble debug APK
         id: build
         continue-on-error: true
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
 
       - name: Upload debug APK
         if: steps.build.outcome == 'success'
@@ -82,12 +82,12 @@ jobs:
       - name: Assemble release APK
         id: release_apk
         continue-on-error: true
-        run: gradle --no-daemon :app:assembleRelease
+        run: gradle --no-daemon --stacktrace :app:assembleRelease
 
       - name: Build release Android App Bundle
         id: release_aab
         continue-on-error: true
-        run: gradle --no-daemon :app:bundleRelease
+        run: gradle --no-daemon --stacktrace :app:bundleRelease
 
       - name: Upload release APK
         if: steps.release_apk.outcome == 'success'
