@@ -1,60 +1,42 @@
-# Ustaad
+# USTAAD
 
-Native Android snooker scoring and rivalry tracker for Shoaib and Naeem.
+Native Android snooker scoring and match-history app for Shoaib and Naeem.
 
-> **Development status:** Core scoring, archive, persistence and Android debug-build checks are under active verification. CI success does not replace a real Samsung-device interaction test. This repository currently produces a debug APK, not a signed release.
+## Product decisions
 
-## Confirmed product decisions
+- Kotlin + Jetpack Compose, Android 9 and later.
+- Two fixed players: Shoaib and Naeem.
+- Open-ended matches, no best-of selector and no frame limit.
+- Combined live scoreboard with ball-by-ball scoring.
+- No replay screen or separate match-report screen.
+- Offline-first records and active-match recovery.
+- Emerald club visual identity, metallic gold accents and the supplied USTAAD artwork.
 
-- Native Android app using Kotlin and Jetpack Compose.
-- Offline-first local match scoring.
-- Fixed players: Shoaib and Naeem.
-- Manual point entry and dedicated 4, 5, 6 and 7-point foul controls.
-- Unlimited frames, with no best-of limit.
-- Four tabs: Scoreboard, The Rivalry, History and Records.
-- The player who breaks in a frame stays on the left for that frame. The next frame's breaker alternates sides.
-- The active player's avatar is larger and marked as at the table; the other player remains on the opposite side.
-- Original user-supplied logo and avatar artwork are used without redesign.
+## Implemented
 
-## Implemented in source
+- Branded splash and Match Centre dashboard.
+- Inline break-off selection, New Match and Resume Match.
+- Seven ball controls, single-stroke multiple-red count selection, reds remaining, visits, four foul penalties and undo.
+- Frame completion, match ending and match summary.
+- Match history, records, head-to-head and player analytics.
+- Break details with selectable scoring events.
+- Statistics and records for breaks, fouls, pot colours, frame scores and match results.
+- Settings for sound, haptics and compact controls.
+- Validated JSON backup/restore through files and clipboard.
+- Room persistence for completed frames, completed matches and the active match, with SharedPreferences recovery.
+- Supplied club background, content-panel image, launcher icon, player portraits/avatars, ball images and action artwork.
 
-- Manual scoring, foul awards, turn switching and undo.
-- Optional foul-turn decision: opponent plays next or fouling player plays again.
-- Respotted-black flow: choose first player, potting the black wins the frame, and a foul loses the frame.
-- Frame-breaker state stored independently from frame winner and active player.
-- Automatic alternating break order when a new frame starts.
-- Avatar-state resolution from score, turn and frame result.
-- Completed-frame scorecards with timestamps, scores, winner, event history and highest break.
-- Daily, weekly, monthly and yearly rivalry aggregation.
-- Records totals for completed frames, wins and highest recorded breaks.
-- SharedPreferences JSON persistence for the active match, undo snapshots and completed-frame archive, with last-known-good recovery backups.
-- Backward-compatible defaults for older saved sessions without frame-breaker or frame-event fields.
-- JVM unit tests for core scoring, fouls, respotted black, undo, frame-break alternation, avatar states and rivalry periods.
+## Verification and release status
 
-## Verification and remaining work
+The final user-requested verification programme remains deferred. A working-branch push trigger in the Android workflow unintentionally started several GitHub Actions runs during implementation. Those runs are not treated as final acceptance because the source was still changing. The trigger has now been restricted to `main` pushes, pull requests into `main`, and manual dispatch, so working-branch implementation commits no longer start runs.
 
-- GitHub Actions run `49914406490` completed successfully on commit `bf54e3a9c4cb0db75123d9f0387b4533e5ea00ec`: unit-test task, Android debug APK assembly and artifact upload all passed.
-- The APK artifact from that run is retained in GitHub Actions until 30 December 2026.
-- The archive-retention and persistence regression tests passed in run #32.
-- JVM and Robolectric unit tests, Android lint and debug APK assembly run in GitHub Actions on pushes to `main` and manual dispatch.
-- A real Samsung-device test is still required for scoring flows, app restart recovery, navigation, visual layout and data retention.
-- No emulator or instrumentation test has been completed.
-- No signed release APK has been produced.
+A fresh final verification programme and real Samsung-device acceptance are still required. This repository does not claim a signed production release.
 
 ## Build configuration
 
 - Package: `com.ustaad.app`
-- Minimum Android: API 28 (Android 9)
+- Minimum SDK: 28
 - Compile/target SDK: 35
 - Android Gradle Plugin: 8.7.3
 - Kotlin: 2.0.21
-- CI uses Gradle 8.9 installed by the workflow; a Gradle wrapper is generated inside the optional Codespaces development container.
-
-## Development rule
-
-Do not describe a feature or build as verified until the relevant implementation and tests have actually run. Keep credentials, signing keys and personal information out of this public repository.
-
-
-### Test-data cleanup
-
-Synthetic sample frames are no longer generated. On first launch after this update, only records explicitly tagged as sample test data are removed from both the saved archive and its recovery backup. Genuine completed frames and active match data are preserved.
+- Room: 2.6.1
