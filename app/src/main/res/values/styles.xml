@@ -6,4 +6,5 @@
         <item name="android:statusBarColor">#082D20</item>
         <item name="android:navigationBarColor">#041D15</item>
     </style>
+    <style name="SplashTheme" parent="AppTheme" />
 </resources>
