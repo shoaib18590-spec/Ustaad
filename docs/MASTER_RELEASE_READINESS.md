@@ -38,12 +38,12 @@ Automated test sources currently cover MatchEngine, SnookerRulesEngine, FrameArc
 
 ## Gate 3: Android platform and release configuration
 
-Current inspected configuration (after the API 36 preparation change):
+Current inspected configuration (after the API 36 preparation change and Kotlin compatibility alignment):
 - applicationId: `com.ustaad.app`
 - minSdk: 28 (Android 9)
 - compileSdk / targetSdk: 36
 - Android Gradle Plugin: 8.9.1
-- Kotlin: 2.0.21
+- Kotlin: 2.2.21
 - versionCode: 1
 - versionName: 0.1.0
 - Room database: version 1, schema export disabled
@@ -92,7 +92,7 @@ The current project has no production signing configuration. Any release artefac
 
 ## Known blockers at start of preparation
 
-1. Latest completed CI run failed only at the previous 50 MiB size gate after producing a 62,768,719-byte debug APK; the release build steps were skipped. The preparation branch now raises the ceiling to 75 MiB and adds the API 36 toolchain update. A new passing run is still required.
+1. Latest completed CI run #494 passed tests, lint, debug APK, release APK and AAB assembly on the API 36 toolchain. Kotlin has now been aligned to the supported compatibility range; a fresh run on this exact update is required.
 2. Three draft PRs (#1, #2, #3) remain open and need deliberate consolidation/review.
 3. Current targetSdk is 35; a new Play Store app/update must target API 36 or higher.
 4. No production signing configuration or signed release artefact is present.
