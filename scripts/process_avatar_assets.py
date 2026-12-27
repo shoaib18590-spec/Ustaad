@@ -52,6 +52,10 @@ for source in sorted(RES.rglob("*")):
     target_dir = GENERATED_ROOT / relative.parent
     target_dir.mkdir(parents=True, exist_ok=True)
     if source.suffix.lower() not in image_extensions:
+        # The optimized launcher foreground is generated below as WebP.
+        # Do not also copy its XML drawable alias with the same resource name.
+        if relative.as_posix() == "drawable/ustaad_launcher_foreground.xml":
+            continue
         shutil.copy2(source, target_dir / source.name)
         continue
     resource_type = relative.parts[0]
