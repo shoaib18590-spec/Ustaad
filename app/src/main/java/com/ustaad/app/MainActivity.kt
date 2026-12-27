@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -441,30 +443,58 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .height(62.dp)
-                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    if (active) selectedFace
-                                    else listOf(Color(0xFFB18A4C).copy(alpha = .30f), Color(0xFF403322), Color(0xFF171A14))
-                                ))
-                                .padding(3.dp),
+                                .height(62.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             val removeBlackBackdrop = artwork == R.drawable.home_button ||
                                 artwork == R.drawable.live_button || artwork == R.drawable.head_to_head_button ||
                                 artwork == R.drawable.match_history
-                            val artworkFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                                1f, 0f, 0f, 0f, 0f,
-                                0f, 1f, 0f, 0f, 0f,
-                                0f, 0f, 1f, 0f, 0f,
-                                1.5f, 1.5f, 1.5f, 0f, -0.42f
-                            ))) else null
-                            Image(
-                                painter = painterResource(artwork),
-                                contentDescription = tab.label,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit,
-                                colorFilter = artworkFilter
-                            )
+                            // painterResource only supports raster images and VectorDrawable XML.
+                            // Resolve through Android Resources so other drawable types are supported.
+                            // Guard decoding so a bad artwork file can never crash app startup.
+                            val artworkContext = LocalContext.current
+                            val artworkDrawable = remember(artwork, artworkContext, removeBlackBackdrop) {
+                                runCatching {
+                                    artworkContext.getDrawable(artwork)?.mutate()?.apply {
+                                        if (removeBlackBackdrop) {
+                                            colorFilter = android.graphics.ColorMatrixColorFilter(
+                                                android.graphics.ColorMatrix(floatArrayOf(
+                                                    1f, 0f, 0f, 0f, 0f,
+                                                    0f, 1f, 0f, 0f, 0f,
+                                                    0f, 0f, 1f, 0f, 0f,
+                                                    1.5f, 1.5f, 1.5f, 0f, -0.42f
+                                                ))
+                                            )
+                                        }
+                                    }
+                                }.getOrNull()
+                            }
+                            if (artworkDrawable != null) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize().drawBehind {
+                                        // The supplied navigation artwork includes its own gold frame.
+                                        // Draw it edge-to-edge inside the tab's gold outline so the two
+                                        // frames align instead of leaving letterbox gaps.
+                                        artworkDrawable.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                                        drawIntoCanvas { canvas ->
+                                            artworkDrawable.draw(canvas.nativeCanvas)
+                                        }
+                                    }
+                                )
+                            } else {
+                                // Keep navigation usable if an individual artwork asset is invalid.
+                                Box(
+                                    modifier = Modifier.fillMaxSize()
+                                        .background(Color(0xFF17231B)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = tab.label.uppercase(),
+                                        color = Gold,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -514,7 +544,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                 }, Modifier.width(112.dp))
             },
             dismissButton = {
-                ArtworkButton(R.drawable.action_cancel, "Continue match", { showEndMatchConfirm = false }, Modifier.width(112.dp))
+                ArtworkButton(R.drawable.action_cancel, "Continue match", { showEndMatchConfirm = false }, Modifier.width(112.dp), removeBlackBackdrop = true)
             }
         )
     }
@@ -696,7 +726,7 @@ private fun FrameCompleteScreen(
                 }
             }
         }
-        DashboardImageTile(R.drawable.next_frame_button, "NEXT FRAME", "Continue the open-ended match", onNextFrame)
+        DashboardImageTile(R.drawable.next_frame_button, "NEXT FRAME", "Continue the open-ended match", onNextFrame, removeBlackBackdrop = true)
         DashboardImageTile(R.drawable.action_end_match, "END MATCH", "Finish and view match summary", onEndMatch)
     }
 }
@@ -1111,7 +1141,8 @@ private fun DashboardScreen(
                         DashboardImageTile(
                             image, label, "", callback,
                             Modifier.weight(1f).fillMaxHeight(),
-                            enabled = label != "Resume Match" || active
+                            enabled = label != "Resume Match" || active,
+                            removeBlackBackdrop = image == R.drawable.screen_all_matches || image == R.drawable.screen_frame_details
                         )
                     }
                 }
@@ -1120,21 +1151,10 @@ private fun DashboardScreen(
     }
 }
 
-private fun cleanArtworkResource(image: Int): Int = when (image) {
-    R.drawable.live_button -> R.drawable.live_button_clean
-    R.drawable.action_foul -> R.drawable.action_foul_clean
-    R.drawable.action_undo -> R.drawable.action_undo_clean
-    R.drawable.action_end_match -> R.drawable.action_end_match_clean
-    R.drawable.end_frame_button -> R.drawable.end_frame_button_clean
-    R.drawable.next_frame_button -> R.drawable.next_frame_button_clean
-    R.drawable.career_button -> R.drawable.career_button_clean
-    R.drawable.current_match_button -> R.drawable.current_match_button_clean
-    R.drawable.shoaib_breaks_button -> R.drawable.shoaib_breaks_button_clean
-    R.drawable.naeem_breaks_button -> R.drawable.naeem_breaks_button_clean
-    R.drawable.screen_all_matches -> R.drawable.screen_all_matches_clean
-    R.drawable.screen_frame_details -> R.drawable.screen_frame_details_clean
-    else -> image
-}
+// The checked-in artwork is the authoritative image set. The optional
+// *_clean variants are not present in this project revision, so keep the
+// original resource IDs rather than referencing generated, missing resources.
+private fun cleanArtworkResource(image: Int): Int = image
 
 @Composable
 private fun DashboardImageTile(
@@ -1144,7 +1164,8 @@ private fun DashboardImageTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier.height(146.dp),
     selected: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    removeBlackBackdrop: Boolean = false
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
@@ -1167,7 +1188,13 @@ private fun DashboardImageTile(
                 painter = painterResource(cleanArtworkResource(image)),
                 contentDescription = title,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
+                colorFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                        1f, 0f, 0f, 0f, 0f,
+                                        0f, 1f, 0f, 0f, 0f,
+                                        0f, 0f, 1f, 0f, 0f,
+                                        1.5f, 1.5f, 1.5f, 0f, -0.42f
+                                    ))) else null
             )
             if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
         }
@@ -1181,7 +1208,8 @@ private fun ArtworkButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    selected: Boolean = false
+    selected: Boolean = false,
+    removeBlackBackdrop: Boolean = false
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current
@@ -1204,7 +1232,13 @@ private fun ArtworkButton(
             painter = painterResource(cleanArtworkResource(image)),
             contentDescription = label,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Fit,
+            colorFilter = if (removeBlackBackdrop) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                        1f, 0f, 0f, 0f, 0f,
+                                        0f, 1f, 0f, 0f, 0f,
+                                        0f, 0f, 1f, 0f, 0f,
+                                        1.5f, 1.5f, 1.5f, 0f, -0.42f
+                                    ))) else null
         )
         if (selected) {
             Box(
@@ -1416,27 +1450,15 @@ private fun ScoreboardScreen(
                 ArtworkButton(R.drawable.action_foul, "Foul", { showFoulEntry = true }, Modifier.weight(1f), enabled = !rules.frameFinished)
                 ArtworkButton(R.drawable.action_undo, "Undo", onUndo, Modifier.weight(1f), enabled = session.undo.isNotEmpty())
             }
-            if (rules.frameFinished) {
-                Text("FRAME RECORDED", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                ArtworkButton(R.drawable.next_frame_button, "Next frame", onNewFrame, Modifier.fillMaxWidth())
-            }
-        }
-        if (state.frameFinished && rules == null) ArtworkButton(R.drawable.next_frame_button, "Next frame", onNewFrame, Modifier.fillMaxWidth())
-        else if (!state.frameFinished) ArtworkButton(R.drawable.end_frame_button, "End frame", onEnd, Modifier.fillMaxWidth())
-        if (rules != null && !rules.frameFinished) {
-            Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
-        }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.width(240.dp))
-        }
-    }
-    if (showFoulEntry) {
-        AlertDialog(
-            onDismissRequest = { showFoulEntry = false },
-            title = { Text("FOUL PENALTY") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("SELECT THE PENALTY", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
+            if (showFoulEntry && !rules.frameFinished) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .border(1.dp, Gold.copy(alpha = .75f), RoundedCornerShape(12.dp))
+                        .background(Color(0xAA031D14), RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("SELECT FOUL PENALTY", color = Gold, fontWeight = FontWeight.Black, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (4..7).forEach { penalty ->
                             val artwork = when (penalty) {
@@ -1451,27 +1473,40 @@ private fun ScoreboardScreen(
                                     showFoulEntry = false
                                 },
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Image(
                                     painter = painterResource(artwork),
                                     contentDescription = "Award $penalty foul points",
-                                    modifier = Modifier.fillMaxWidth().height(66.dp),
-                                    contentScale = ContentScale.Fit
+                                    modifier = Modifier.fillMaxWidth().height(62.dp),
+                                    contentScale = ContentScale.Fit,
+                                    colorFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                        1f, 0f, 0f, 0f, 0f,
+                                        0f, 1f, 0f, 0f, 0f,
+                                        0f, 0f, 1f, 0f, 0f,
+                                        1.5f, 1.5f, 1.5f, 0f, -0.42f
+                                    )))
                                 )
-                                Text("$penalty POINTS", color = Cream, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("$penalty POINTS", color = Cream, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {},
-            dismissButton = {
-                ArtworkButton(R.drawable.action_cancel, "Cancel foul", { showFoulEntry = false }, Modifier.width(112.dp))
             }
-        )
+            if (rules.frameFinished) {
+                Text("FRAME RECORDED", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                ArtworkButton(R.drawable.next_frame_button, "Next frame", onNewFrame, Modifier.fillMaxWidth(), removeBlackBackdrop = true)
+            }
+        }
+        if (state.frameFinished && rules == null) ArtworkButton(R.drawable.next_frame_button, "Next frame", onNewFrame, Modifier.fillMaxWidth())
+        else if (!state.frameFinished) ArtworkButton(R.drawable.end_frame_button, "End frame", onEnd, Modifier.fillMaxWidth())
+        if (rules != null && !rules.frameFinished) {
+            Text("UNDO restores the previous score, table state and event history.", color = Muted, fontSize = 9.sp)
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            ArtworkButton(R.drawable.action_end_match, "End match", onEndMatch, Modifier.width(240.dp))
+        }
     }
-
 }
 
 @Composable
@@ -1631,7 +1666,8 @@ private fun RivalryScreen(
                     label = option.name,
                     onClick = { onFilter(option) },
                     modifier = Modifier.weight(1f),
-                    selected = filter == option
+                    selected = filter == option,
+                    removeBlackBackdrop = true
                 )
             }
         }
