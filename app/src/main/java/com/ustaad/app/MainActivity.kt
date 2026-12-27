@@ -1161,21 +1161,10 @@ private fun DashboardScreen(
     }
 }
 
-private fun cleanArtworkResource(image: Int): Int = when (image) {
-    R.drawable.live_button -> R.drawable.live_button_clean
-    R.drawable.action_foul -> R.drawable.action_foul_clean
-    R.drawable.action_undo -> R.drawable.action_undo_clean
-    R.drawable.action_end_match -> R.drawable.action_end_match_clean
-    R.drawable.end_frame_button -> R.drawable.end_frame_button_clean
-    R.drawable.next_frame_button -> R.drawable.next_frame_button_clean
-    R.drawable.career_button -> R.drawable.career_button_clean
-    R.drawable.current_match_button -> R.drawable.current_match_button_clean
-    R.drawable.shoaib_breaks_button -> R.drawable.shoaib_breaks_button_clean
-    R.drawable.naeem_breaks_button -> R.drawable.naeem_breaks_button_clean
-    R.drawable.screen_all_matches -> R.drawable.screen_all_matches_clean
-    R.drawable.screen_frame_details -> R.drawable.screen_frame_details_clean
-    else -> image
-}
+// The checked-in artwork is the authoritative image set. The optional
+// *_clean variants are not present in this project revision, so keep the
+// original resource IDs rather than referencing generated, missing resources.
+private fun cleanArtworkResource(image: Int): Int = image
 
 @Composable
 private fun DashboardImageTile(
