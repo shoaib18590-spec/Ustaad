@@ -1658,13 +1658,13 @@ private fun RivalryScreen(
             val total = wins.shoaib + wins.naeem
             val shPercent = wins.shoaib * 100 / total
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("SHO  $shPercent%", color = Color(0xFF42F477), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("SHO  $shPercent%", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 Text("FRAME WIN RATIO", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("NAE  ${100-shPercent}%", color = Color(0xFFFF6268), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("NAE  ${100-shPercent}%", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
-            Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF7B343A))) {
-                Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFF35E96C)))
-                Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Color(0xFFFF555D)))
+            Row(Modifier.fillMaxWidth().height(11.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF263D33))) {
+                Box(Modifier.weight(wins.shoaib.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Gold))
+                Box(Modifier.weight(wins.naeem.toFloat().coerceAtLeast(.001f)).fillMaxHeight().background(Muted))
             }
         }
         NeonPanel("FRAMES WON • ${filter.name}") {
@@ -1684,8 +1684,8 @@ private fun RivalryScreen(
                     color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RecordDisplayCompact("SHO", "FRAMES WON", shFramesWon.toString(), Color(0xFF35E45D), Modifier.weight(1f))
-                    RecordDisplayCompact("NAE", "FRAMES WON", naFramesWon.toString(), Color(0xFFFF555D), Modifier.weight(1f))
+                    RecordDisplayCompact("SHO", "FRAMES WON", shFramesWon.toString(), Gold, Modifier.weight(1f))
+                    RecordDisplayCompact("NAE", "FRAMES WON", naFramesWon.toString(), Muted, Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("PERIOD POINTS SCORED", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -1707,8 +1707,8 @@ private fun RivalryScreen(
                 Text("Select a period on the chart to see its frame breakdown here.", color = Muted, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                LegendDot(Color(0xFF28E45D), "Shoaib")
-                LegendDot(Color(0xFFFF4A50), "Naeem")
+                LegendDot(Gold, "Shoaib")
+                LegendDot(Muted, "Naeem")
                 Spacer(Modifier.weight(1f))
                 Text("${wins.shoaib + wins.naeem} completed frames", color = Muted, fontSize = 10.sp)
             }
@@ -1756,7 +1756,7 @@ private fun RivalryPlayer(player: PlayerId, wins: Int, leader: Boolean) {
         Image(
             painterResource(playerPortraitResource(player)),
             contentDescription = null,
-            modifier = Modifier.size(128.dp).clip(CircleShape)
+            modifier = Modifier.size(128.dp).shadow(8.dp, CircleShape).clip(CircleShape).border(2.dp, Gold.copy(alpha = .85f), CircleShape)
         )
         Text(wins.toString(), color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black)
     }
