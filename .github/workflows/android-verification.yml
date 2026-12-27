@@ -70,6 +70,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Enforce APK size budget
+        if: steps.build.outcome == 'success'
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          SIZE=$(stat -c%s "$APK")
+          LIMIT=$((50 * 1024 * 1024))
+          echo "Debug APK size: $SIZE bytes (limit: $LIMIT bytes)"
+          test "$SIZE" -le "$LIMIT"
+
       - name: Assemble release APK
         id: release_apk
         continue-on-error: true
