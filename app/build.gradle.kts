@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.ustaad.app"
-    compileSdk = 35
+    compileSdk = 36
 
     // Compile only the optimized, deduplicated resources generated before CI builds.
     sourceSets.getByName("main").res.setSrcDirs(
@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.ustaad.app"
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
     }
