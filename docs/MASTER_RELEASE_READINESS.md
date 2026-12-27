@@ -4,7 +4,7 @@ Status: PREPARATION IN PROGRESS
 Baseline: `bf2344f92a1aac2083fa92a1dac1bea57c5ac814`
 Preparation branch: `work/master-release-preparation-2026-12-27`
 
-This checklist is the release gate for the native Android USTAAD application. It does not authorise a production release, Play Store submission, or replacement of the current app until every required gate is signed off.
+This checklist is for a private, one-off USTAAD APK for installation on the user's Samsung device. There is no Google Play submission or planned update path. Use the automatically signed debug APK for the private trial; do not introduce production keystore or CI signing-secret work.
 
 ## Product invariants
 
@@ -38,18 +38,18 @@ Automated test sources currently cover MatchEngine, SnookerRulesEngine, FrameArc
 
 ## Gate 3: Android platform and release configuration
 
-Current inspected configuration (after the API 36 preparation change and Kotlin compatibility alignment):
+Current inspected configuration:
 - applicationId: `com.ustaad.app`
 - minSdk: 28 (Android 9)
 - compileSdk / targetSdk: 36
 - Android Gradle Plugin: 8.9.1
-- Kotlin: 2.2.21
+- Kotlin: 2.0.21 (kept compatible with the current Room 2.6.1 annotation processor)
 - versionCode: 1
 - versionName: 0.1.0
 - Room database: version 1, schema export disabled
 - Manifest currently declares no runtime permissions and sets `allowBackup=false`.
 
-Required before a public Google Play release:
+Device checks still required for this private build:
 - [x] Upgrade compileSdk and targetSdk to API 36 and align the toolchain to AGP 8.9.1 / Gradle 8.11.1 (API 36 minimum AGP is 8.9.1).
 - [ ] Verify the API 36 toolchain and runtime behaviour in CI and on the Samsung device.
 - [ ] Test API 36 behaviour changes on a device/emulator; do not treat an SDK-number change as sufficient.
@@ -58,9 +58,9 @@ Required before a public Google Play release:
 - [ ] Enable Room schema export and add migration tests before any schema changes are shipped.
 - [ ] Add release minification/resource shrinking only after verifying the release build and all artwork.
 
-Google Play policy requires new apps and app updates to target Android 16 (API 36) or higher from 31 August 2026. See https://support.google.com/googleplay/android-developer/answer/11926878
+No Play Store policy or publishing work is required for this private-use app.
 
-## Gate 4: Build, signing, and artefacts
+## Gate 4: Build and private APK
 
 - [x] Replace the 50 MiB hard stop with a 75 MiB preparation ceiling. The last measured debug APK was 62,768,719 bytes; the smaller size target was not a user requirement and must not damage supplied artwork.
 - [ ] Run unit tests and Android lint successfully on the release candidate.
@@ -70,11 +70,11 @@ Google Play policy requires new apps and app updates to target Android 16 (API 3
 - [ ] Verify the signed APK certificate and AAB signing identity; retain secure backup of the production key.
 - [ ] Produce checksums and retain the exact signed release artefacts.
 
-The current project has no production signing configuration. Any release artefact built before signing is configured is a verification artefact only, not a distributable master release.
+No production signing configuration is needed. The debug APK is signed automatically for private installation. The unsigned release APK/AAB are not the deliverables for this project.
 
 ## Gate 5: Real-device acceptance
 
-- [ ] Install the signed release candidate on the user's Samsung device.
+- [ ] Install the automatically signed debug APK on the user's Samsung device.
 - [ ] Run a complete real match including fouls, undo, frame changes, match end, and history.
 - [ ] Force-close/reopen during an active match and verify recovery.
 - [ ] Test backup and restore with real match history.
@@ -87,12 +87,12 @@ The current project has no production signing configuration. Any release artefac
 - [ ] All real-device acceptance checks pass.
 - [ ] No open release-blocking defects.
 - [ ] Create a protected, immutable master checkpoint/tag.
-- [ ] Publish the final signed APK and AAB with checksums and release notes.
+- [ ] Provide the final tested debug-signed APK. No AAB or Play Store package is required.
 - [ ] Only then mark USTAAD MASTER RELEASE as complete.
 
 ## Known blockers at start of preparation
 
-1. Latest completed CI run #494 passed tests, lint, debug APK, release APK and AAB assembly on the API 36 toolchain. Kotlin has now been aligned to the supported compatibility range; a fresh run on this exact update is required.
+1. Run #496 exposed a Room 2.6.1 metadata limitation with Kotlin 2.2.21. Kotlin has been returned to 2.0.21, the toolchain used by the previously successful Run #494; a fresh run on this exact update is required.
 2. Three draft PRs (#1, #2, #3) remain open and need deliberate consolidation/review.
 3. Current targetSdk is 35; a new Play Store app/update must target API 36 or higher.
 4. No production signing configuration or signed release artefact is present.
@@ -101,4 +101,4 @@ The current project has no production signing configuration. Any release artefac
 
 ## Release decision
 
-Do not merge to `main`, tag a master release, or describe any current APK as production-ready until Gates 1-6 are complete.
+Do not call the app finished until automated checks pass and the private APK has been installed and exercised on the Samsung device.
