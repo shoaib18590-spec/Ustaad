@@ -66,7 +66,7 @@ fun ProductionStatisticsScreen(archive: MatchArchive, onBack: () -> Unit) {
                 val image = entry.second
                 Surface(onClick = { player = id }, modifier = Modifier.weight(1f).shadow(if (player == id) 7.dp else 2.dp, RoundedCornerShape(14.dp)).border(if (player == id) 1.8.dp else 1.dp, if (player == id) StatsGold else StatsMuted.copy(alpha = .3f), RoundedCornerShape(14.dp)), color = StatsDeep, shape = RoundedCornerShape(14.dp)) {
                     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Image(painterResource(image), contentDescription = label, modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                        Image(painterResource(image), contentDescription = label, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, StatsGold.copy(alpha = .8f), RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                         Text(label, color = if (player == id) StatsGold else StatsMuted, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
                 }
@@ -79,7 +79,7 @@ fun ProductionStatisticsScreen(archive: MatchArchive, onBack: () -> Unit) {
             StatsMetric("HIGH BREAK", highestBreak.toString(), Modifier.weight(1f))
         }
         Column(Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0xCC031A13)).border(1.2.dp, StatsGold.copy(alpha = .72f), RoundedCornerShape(16.dp)).padding(14.dp)) {
-            Text("POTS BY COLOUR", color = StatsGold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+            Text("POTS BY COLOUR", color = StatsGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
             Text("${selectedBall.name}  •  ${pots[selectedBall] ?: 0} pots", color = StatsMuted, fontSize = 10.sp)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().height(132.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
@@ -102,8 +102,8 @@ fun ProductionStatisticsScreen(archive: MatchArchive, onBack: () -> Unit) {
 @Composable
 private fun StatsMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.shadow(5.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).paint(painterResource(R.drawable.content_panel_background), contentScale = ContentScale.Crop).background(Color(0xCC031A13)).border(1.dp, StatsGold.copy(alpha = .55f), RoundedCornerShape(12.dp)).padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = StatsGold, fontSize = 17.sp, fontWeight = FontWeight.Black)
-        Text(label, color = StatsMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = StatsGold, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = .2.sp)
+        Text(label, color = StatsMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .35.sp, maxLines = 1)
     }
 }
 
