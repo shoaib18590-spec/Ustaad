@@ -399,19 +399,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             ) {
                 AppTab.values().filter { it != AppTab.RECORDS && it != AppTab.BACKUP_RESTORE && it != AppTab.MATCH_SUMMARY && it != AppTab.STATISTICS && it != AppTab.PLAYER_ANALYTICS && it != AppTab.BREAK_DETAILS && it != AppTab.FRAME_COMPLETE }.forEach { tab ->
                     val active = selectedTab == tab
-                    val glow = when(tab) {
-                        AppTab.DASHBOARD -> Gold
-                        AppTab.SCOREBOARD -> Color(0xFF38F477)
-                        AppTab.RIVALRY -> Color(0xFF43D8FF)
-                        AppTab.HISTORY -> Gold
-                        AppTab.RECORDS -> Color(0xFFD6A5FF)
-                        AppTab.BACKUP_RESTORE -> Gold
-                        AppTab.MATCH_SUMMARY -> Gold
-                        AppTab.STATISTICS -> Gold
-                        AppTab.PLAYER_ANALYTICS -> Gold
-                        AppTab.BREAK_DETAILS -> Gold
-                        AppTab.FRAME_COMPLETE -> Gold
-                    }
+                    val glow = Gold
                     Surface(
                         onClick = { selectedTab = tab },
                         modifier = Modifier.weight(1f)
@@ -420,19 +408,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                         shape = RoundedCornerShape(11.dp),
                         color = Color.Transparent
                     ) {
-                        val selectedFace = when(tab) {
-                            AppTab.DASHBOARD -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                            AppTab.SCOREBOARD -> listOf(Color(0xFF0B512E), Color(0xFF073B25), Color(0xFF042719))
-                            AppTab.RIVALRY -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
-                            AppTab.HISTORY -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
-                            AppTab.RECORDS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
-                            AppTab.BACKUP_RESTORE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                            AppTab.MATCH_SUMMARY -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                            AppTab.STATISTICS -> listOf(Color(0xFF0B4563), Color(0xFF082F4B), Color(0xFF051F33))
-                            AppTab.PLAYER_ANALYTICS -> listOf(Color(0xFF503365), Color(0xFF352044), Color(0xFF24142F))
-                            AppTab.BREAK_DETAILS -> listOf(Color(0xFF624A19), Color(0xFF493512), Color(0xFF2E210B))
-                            AppTab.FRAME_COMPLETE -> listOf(Color(0xFF6A4C18), Color(0xFF49330F), Color(0xFF2E210B))
-                        }
+                        val selectedFace = listOf(Color(0xFF174431), Color(0xFF0D3022), Color(0xFF061F18))
                         val artwork = when (tab) {
                             AppTab.DASHBOARD -> R.drawable.home_button
                             AppTab.SCOREBOARD -> R.drawable.live_button
@@ -1196,7 +1172,7 @@ private fun DashboardImageTile(
                                         1.5f, 1.5f, 1.5f, 0f, -0.42f
                                     ))) else null
             )
-            if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color(0xFF39F477)))
+            if (selected) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Gold))
         }
     }
 }
@@ -2052,9 +2028,18 @@ private fun playerPortraitResource(player: PlayerId): Int = when (player) {
 
 @Composable
 private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val panelShape = RoundedCornerShape(18.dp)
     Box(
-        Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp))
-            .border(2.dp, Gold.copy(alpha = .78f), RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth()
+            .shadow(10.dp, panelShape)
+            .clip(panelShape)
+            .border(
+                1.35.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFFFFE7B0), Color(0xFFB58A45), Color(0xFFE7C982), Color(0xFF765522))
+                ),
+                panelShape
+            )
     ) {
         Image(
             painter = painterResource(R.drawable.ustaad_content_panel_background),
@@ -2063,10 +2048,26 @@ private fun NeonPanel(title: String, content: @Composable ColumnScope.() -> Unit
             contentScale = ContentScale.Crop
         )
         Column(
-            Modifier.fillMaxWidth().background(Color(0x88031D14)).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xAA061F18), Color(0xD9061A13), Color(0xEE03140F))
+                    )
+                )
+                .padding(horizontal = 15.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            Text(title, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            Text(
+                title,
+                color = Gold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.15.sp
+            )
+            Box(
+                Modifier.fillMaxWidth(.22f).height(1.dp)
+                    .background(Gold.copy(alpha = .68f), RoundedCornerShape(1.dp))
+            )
             content()
         }
     }
@@ -2143,7 +2144,7 @@ private fun NeonActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accent: Color = Color(0xFF39F477),
+    accent: Color = Gold,
     enabled: Boolean = true,
     compact: Boolean = false,
     selected: Boolean = false,
@@ -2172,11 +2173,11 @@ private fun NeonActionButton(
         enabled = enabled,
         modifier = modifier
             .heightIn(min = if (compactMode) 58.dp else 64.dp)
-            .shadow(if (enabled) 17.dp else 0.dp, shape)
-            .border(if (selected) 3.5.dp else 3.dp, accent.copy(alpha = if (enabled) .98f else .22f), shape),
+            .shadow(if (enabled) 9.dp else 0.dp, shape)
+            .border(if (selected) 2.dp else 1.35.dp, accent.copy(alpha = if (enabled) .92f else .22f), shape),
         shape = shape,
         color = face,
-        shadowElevation = if (enabled) 13.dp else 0.dp
+        shadowElevation = if (enabled) 7.dp else 0.dp
     ) {
         Box(
             Modifier
