@@ -24,13 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.DrawablePainter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -459,26 +460,46 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                                 0f, 0f, 1f, 0f, 0f,
                                 1.5f, 1.5f, 1.5f, 0f, -0.42f
                             ))) else null
-                            // Resolve the Android Drawable directly instead of using painterResource.
-                            // painterResource only accepts bitmap/vector resources and crashes on
-                            // other valid Android drawable types (the startup crash reported on S23).
+                            // painterResource only supports raster images and VectorDrawable XML.
+                            // Resolve through Android Resources so other drawable types are supported.
+                            // Guard decoding so a bad artwork file can never crash app startup.
                             val artworkContext = LocalContext.current
-                            val artworkPainter = remember(artwork, artworkContext) {
-                                runCatching { artworkContext.getDrawable(artwork) }
-                                    .getOrNull()
-                                    ?.let(::DrawablePainter)
+                            val artworkDrawable = remember(artwork, artworkContext, removeBlackBackdrop) {
+                                runCatching {
+                                    artworkContext.getDrawable(artwork)?.mutate()?.apply {
+                                        if (removeBlackBackdrop) {
+                                            colorFilter = android.graphics.ColorMatrixColorFilter(
+                                                android.graphics.ColorMatrix(floatArrayOf(
+                                                    1f, 0f, 0f, 0f, 0f,
+                                                    0f, 1f, 0f, 0f, 0f,
+                                                    0f, 0f, 1f, 0f, 0f,
+                                                    1.5f, 1.5f, 1.5f, 0f, -0.42f
+                                                ))
+                                            )
+                                        }
+                                    }
+                                }.getOrNull()
                             }
-                            if (artworkPainter != null) {
-                                Image(
-                                    painter = artworkPainter,
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Fit,
-                                    colorFilter = artworkFilter
+                            if (artworkDrawable != null) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize().drawBehind {
+                                        val intrinsicWidth = artworkDrawable.intrinsicWidth
+                                        val intrinsicHeight = artworkDrawable.intrinsicHeight
+                                        val sourceWidth = if (intrinsicWidth > 0) intrinsicWidth.toFloat() else size.width
+                                        val sourceHeight = if (intrinsicHeight > 0) intrinsicHeight.toFloat() else size.height
+                                        val scale = minOf(size.width / sourceWidth, size.height / sourceHeight)
+                                        val drawWidth = (sourceWidth * scale).toInt()
+                                        val drawHeight = (sourceHeight * scale).toInt()
+                                        val left = (size.width.toInt() - drawWidth) / 2
+                                        val top = (size.height.toInt() - drawHeight) / 2
+                                        artworkDrawable.setBounds(left, top, left + drawWidth, top + drawHeight)
+                                        drawIntoCanvas { canvas ->
+                                            artworkDrawable.draw(canvas.nativeCanvas)
+                                        }
+                                    }
                                 )
                             } else {
-                                // A missing/unsupported artwork file must never prevent navigation
-                                // or crash the app. Keep a readable branded fallback in its place.
+                                // Keep navigation usable if an individual artwork asset is invalid.
                                 Box(
                                     modifier = Modifier.fillMaxSize()
                                         .background(Color(0xFF17231B)),
