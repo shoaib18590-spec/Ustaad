@@ -28,7 +28,7 @@ Native Android snooker scoring and match-history app for Shoaib and Naeem.
 
 ## Verification and release status
 
-The final user-requested verification programme remains deferred. A working-branch push trigger in the Android workflow unintentionally started several GitHub Actions runs during implementation. Those runs are not treated as final acceptance because the source was still changing. The trigger has now been restricted to `main` pushes, pull requests into `main`, and manual dispatch, so working-branch implementation commits no longer start runs.
+The final user-requested verification programme remains deferred. The Android workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. Master-release preparation is being carried out on a separate working branch; working-branch commits do not trigger release verification.
 
 A fresh final verification programme and real Samsung-device acceptance are still required. This repository does not claim a signed production release.
 
