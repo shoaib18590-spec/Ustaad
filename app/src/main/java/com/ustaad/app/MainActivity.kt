@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.DrawablePainter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -458,13 +459,38 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                                 0f, 0f, 1f, 0f, 0f,
                                 1.5f, 1.5f, 1.5f, 0f, -0.42f
                             ))) else null
-                            Image(
-                                painter = painterResource(artwork),
-                                contentDescription = tab.label,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit,
-                                colorFilter = artworkFilter
-                            )
+                            // Resolve the Android Drawable directly instead of using painterResource.
+                            // painterResource only accepts bitmap/vector resources and crashes on
+                            // other valid Android drawable types (the startup crash reported on S23).
+                            val artworkContext = LocalContext.current
+                            val artworkPainter = remember(artwork, artworkContext) {
+                                runCatching { artworkContext.getDrawable(artwork) }
+                                    .getOrNull()
+                                    ?.let(::DrawablePainter)
+                            }
+                            if (artworkPainter != null) {
+                                Image(
+                                    painter = artworkPainter,
+                                    contentDescription = tab.label,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit,
+                                    colorFilter = artworkFilter
+                                )
+                            } else {
+                                // A missing/unsupported artwork file must never prevent navigation
+                                // or crash the app. Keep a readable branded fallback in its place.
+                                Box(
+                                    modifier = Modifier.fillMaxSize()
+                                        .background(Color(0xFF17231B)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = tab.label.uppercase(),
+                                        color = Gold,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
                         }
                     }
                 }
