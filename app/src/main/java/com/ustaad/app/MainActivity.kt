@@ -1089,7 +1089,7 @@ private fun DashboardScreen(
                 }
                 Text("VS", color = Gold, fontSize = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Black)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(portraitSize).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Image(painterResource(R.drawable.naeem_player_portrait), "Naeem", Modifier.size(portraitSize).shadow(6.dp, CircleShape).clip(CircleShape).border(1.5.dp, Gold.copy(alpha = .92f), CircleShape), contentScale = ContentScale.Crop)
                     Text("NAEEM", color = Gold, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
                 }
             }
@@ -1550,7 +1550,7 @@ private fun PlayerScorePanel(
     isBreaker: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val edge = if (isActive) Color(0xFF39F36A) else Color(0xFFB54A4A)
+    val edge = if (isActive) Gold else Muted
     Card(
         modifier.shadow(if (isActive) 14.dp else 5.dp, RoundedCornerShape(20.dp))
             .border(if (isActive) 1.8.dp else 1.dp, edge.copy(alpha = if (isActive) .9f else .35f), RoundedCornerShape(20.dp)),
@@ -2098,8 +2098,8 @@ private fun RivalryBarChart(shoaib: List<Int>, naeem: List<Int>, labels: List<St
             val center = groupWidth * (i + .5f)
             val h1 = (shoaib.getOrElse(i) { 0 }.toFloat() / maxValue) * (baseline - 8.dp.toPx())
             val h2 = (naeem.getOrElse(i) { 0 }.toFloat() / maxValue) * (baseline - 8.dp.toPx())
-            drawRoundRect(Color(0xFF28E45D), Offset(center - barWidth - 2.dp.toPx(), baseline - h1), androidx.compose.ui.geometry.Size(barWidth, h1), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
-            drawRoundRect(Color(0xFFFF4A50), Offset(center + 2.dp.toPx(), baseline - h2), androidx.compose.ui.geometry.Size(barWidth, h2), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+            drawRoundRect(Gold, Offset(center - barWidth - 2.dp.toPx(), baseline - h1), androidx.compose.ui.geometry.Size(barWidth, h1), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
+            drawRoundRect(Muted.copy(alpha = .82f), Offset(center + 2.dp.toPx(), baseline - h2), androidx.compose.ui.geometry.Size(barWidth, h2), androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -2130,8 +2130,8 @@ private fun RivalryLineChart(shoaib: List<Int>, naeem: List<Int>, onMonthSelecte
             pts.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, 3.dp.toPx()) }
             pts.forEach { drawCircle(color, 4.dp.toPx(), it) }
         }
-        drawSeries(shoaib, Color(0xFF28E45D))
-        drawSeries(naeem, Color(0xFFFF4A50))
+        drawSeries(shoaib, Gold)
+        drawSeries(naeem, Muted)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D").forEach { Text(it, color = Muted, fontSize = 9.sp) }
