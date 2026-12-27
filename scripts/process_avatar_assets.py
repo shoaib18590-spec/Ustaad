@@ -25,8 +25,15 @@ def max_edge_for(path):
     return 1440
 
 def save_optimized(source, destination, max_edge=None):
-    with Image.open(source) as original:
-        image = original.copy()
+    try:
+        with Image.open(source) as original:
+            image = original.copy()
+    except Exception as error:
+        # Retain unusual legacy texture resources byte-for-byte. They were
+        # accepted by Android's resource compiler in the previous build.
+        shutil.copy2(source, destination.with_suffix(source.suffix.lower()))
+        print(f"Kept original resource {source.name}: {error}")
+        return
     if max_edge:
         image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
     if "A" in image.getbands() or "transparency" in image.info:
