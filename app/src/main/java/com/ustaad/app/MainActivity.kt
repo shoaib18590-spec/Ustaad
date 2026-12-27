@@ -61,11 +61,11 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Baize = Color(0xFF082D20)
-private val CardGreen = Color(0xFF12432F)
-private val Gold = Color(0xFFE5BD68)
-private val Cream = Color(0xFFFFF5DD)
-private val Muted = Color(0xFFB8C8BE)
+private val Baize = Color(0xFF061F18)
+private val CardGreen = Color(0xFF103B2B)
+private val Gold = Color(0xFFDDBB70)
+private val Cream = Color(0xFFFFF4DF)
+private val Muted = Color(0xFFB7C5BA)
 private val LocalCompactLayout = staticCompositionLocalOf { false }
 private val LocalSoundEnabled = staticCompositionLocalOf { false }
 private val LocalHapticsEnabled = staticCompositionLocalOf { true }
