@@ -259,7 +259,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
                     }
                 }
                 .shadow(12.dp, RoundedCornerShape(18.dp))
-                .border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
+                .border(1.6.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE7A0), Color(0xFFB9822E), Color(0xFFFFF0B5), Color(0xFF9B6A24))), RoundedCornerShape(18.dp))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
@@ -392,7 +392,7 @@ fun UstaadApp(store: LocalMatchStore, roomRepository: RoomMatchRepository) {
             Row(
                 Modifier.fillMaxWidth()
                     .shadow(14.dp, RoundedCornerShape(17.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF8A642D), Color(0xFF352719), Color(0xFF171A14))), RoundedCornerShape(17.dp))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF70512A), Color(0xFF30261A), Color(0xFF101A14))), RoundedCornerShape(17.dp))
                     .border(2.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFE9A8), Color(0xFFB47B2B), Color(0xFFFFF0B9), Color(0xFF81551E))), RoundedCornerShape(17.dp))
                     .padding(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1084,7 +1084,7 @@ private fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(portraitSize).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Image(painterResource(R.drawable.shoaib_player_portrait), "Shoaib", Modifier.size(portraitSize).shadow(6.dp, CircleShape).clip(CircleShape).border(1.5.dp, Gold.copy(alpha = .92f), CircleShape), contentScale = ContentScale.Crop)
                     Text("SHOAIB", color = Gold, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black)
                 }
                 Text("VS", color = Gold, fontSize = if (compact) 17.sp else 20.sp, fontWeight = FontWeight.Black)
