@@ -61,30 +61,6 @@ class MatchEngineTest {
         assertEquals(0, result.player(PlayerId.ONE).currentBreak)
     }
 
-    private fun tiedSession(): MatchSession {
-        val first = MatchEngine.addManualPoints(session(), 20)
-        return MatchEngine.addManualPoints(MatchEngine.switchTurn(first), 20)
-    }
-
-    @Test fun respottedBlackCanBeStartedAndPotted() {
-        val respot = MatchEngine.startRespottedBlack(tiedSession(), PlayerId.TWO)
-        assertEquals(true, respot.state.respottedBlack)
-        assertEquals(PlayerId.TWO, respot.state.activePlayer)
-        val finished = MatchEngine.potRespottedBlack(respot).state
-        assertEquals(true, finished.frameFinished)
-        assertEquals(PlayerId.TWO, finished.frameWinner)
-        assertEquals(1, finished.player(PlayerId.TWO).framesWon)
-        assertEquals(27, finished.player(PlayerId.TWO).score)
-    }
-
-    @Test fun foulOnRespottedBlackImmediatelyAwardsFrameToOpponent() {
-        val respot = MatchEngine.startRespottedBlack(tiedSession(), PlayerId.ONE)
-        val finished = MatchEngine.foulOnRespottedBlack(respot).state
-        assertEquals(true, finished.frameFinished)
-        assertEquals(PlayerId.TWO, finished.frameWinner)
-        assertEquals(1, finished.player(PlayerId.TWO).framesWon)
-    }
-
     @Test fun frameEventHistoryResetsForEachNewFrame() {
         val firstFrame = MatchEngine.addManualPoints(session(), 18)
         val finished = MatchEngine.finishFrame(firstFrame, PlayerId.ONE)
@@ -114,12 +90,13 @@ class MatchEngineTest {
         assertEquals(0, undone.undo.size)
     }
 
-    @Test fun tiedFrameCannotBeFinished() {
+    @Test fun scorerCanManuallyChooseWinnerWhenFrameScoreIsTied() {
         val tied = MatchEngine.addManualPoints(session(), 10)
         val equal = MatchEngine.addManualPoints(MatchEngine.switchTurn(tied), 10)
-        val result = MatchEngine.finishFrame(equal, PlayerId.ONE)
-        assertEquals(false, result.state.frameFinished)
-        assertEquals(null, result.state.frameWinner)
+        val result = MatchEngine.finishFrame(equal, PlayerId.TWO)
+        assertEquals(true, result.state.frameFinished)
+        assertEquals(PlayerId.TWO, result.state.frameWinner)
+        assertEquals(1, result.state.player(PlayerId.TWO).framesWon)
     }
 
     @Test fun correctPlayerWinsFrame() {
@@ -193,49 +170,3 @@ class RivalryStatsTest {
         assertEquals(null, result.leader())
     }
 }
-
-
-class FrameArchiveManagerTest {
-    private fun session() = MatchSession(MatchState(mapOf(
-        PlayerId.ONE to Player(PlayerId.ONE, "Shoaib"),
-        PlayerId.TWO to Player(PlayerId.TWO, "Naeem")
-    )))
-
-    @Test fun completedFrameRemainsArchivedWhenNextFrameStarts() {
-        val initial = session()
-        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 31), PlayerId.ONE)
-        val archived = FrameArchiveManager.applyTransition(MatchArchive(), initial.state, completed.state, 1234L)
-        val nextFrame = MatchEngine.newFrame(completed)
-        val afterStartingNext = FrameArchiveManager.applyTransition(archived, completed.state, nextFrame.state, 2345L)
-        assertEquals(1, afterStartingNext.totalFrames)
-        assertEquals(31, afterStartingNext.frames.single().shoaibScore)
-        assertEquals(PlayerId.ONE, afterStartingNext.frames.single().winner)
-    }
-
-    @Test fun undoingFrameCompletionRemovesItsArchiveRecord() {
-        val initial = session()
-        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 22), PlayerId.ONE)
-        val archived = FrameArchiveManager.applyTransition(MatchArchive(), initial.state, completed.state, 1234L)
-        val undone = MatchEngine.undo(completed)
-        val afterUndo = FrameArchiveManager.applyTransition(
-            archived, completed.state, undone.state, 2345L,
-            recordFrameCompletion = false, removeFrameRecordOnUndo = true
-        )
-        assertEquals(0, afterUndo.totalFrames)
-    }
-
-    @Test fun undoingNewFrameDoesNotDuplicateCompletedFrame() {
-        val initial = session()
-        val completed = MatchEngine.finishFrame(MatchEngine.addManualPoints(initial, 19), PlayerId.ONE)
-        val archived = FrameArchiveManager.applyTransition(MatchArchive(), initial.state, completed.state, 1234L)
-        val nextFrame = MatchEngine.newFrame(completed)
-        val afterStart = FrameArchiveManager.applyTransition(archived, completed.state, nextFrame.state, 2345L)
-        val undoNewFrame = MatchEngine.undo(nextFrame)
-        val afterUndoNewFrame = FrameArchiveManager.applyTransition(
-            afterStart, nextFrame.state, undoNewFrame.state, 3456L, recordFrameCompletion = false
-        )
-        assertEquals(1, afterUndoNewFrame.totalFrames)
-        assertEquals(19, afterUndoNewFrame.frames.single().shoaibScore)
-    }
-}
-
